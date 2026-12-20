@@ -15,6 +15,8 @@ from unittest.mock import patch
 import frappe
 import frappe.client
 import frappe.share
+from frappe.custom.doctype.custom_field.custom_field import create_custom_field
+from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 from frappe.desk.doctype.tag.tag import add_tag
 from frappe.desk.form import assign_to, linked_with
 from frappe.desk.form.load import getdoc
@@ -312,6 +314,18 @@ class TestPrivateRecords(IntegrationTestCase):
 					self.assertRaises(PrivateRecordError),
 				):
 					frappe.get_doc(record).insert()
+
+	def test_customize_form_cannot_change_a_private_doctype(self):
+		# Track changes would copy each friend into a Version, and a custom field would hold data
+		# that the privacy rules do not cover.
+		for doctype in PRIVATE_DOCTYPES:
+			with self.subTest(doctype=doctype), self.assertRaises(PrivateRecordError):
+				make_property_setter(doctype, None, "track_changes", 1, "Check", for_doctype=True)
+
+			with self.subTest(doctype=doctype), self.assertRaises(PrivateRecordError):
+				create_custom_field(doctype, {"fieldname": "phone", "label": "Phone", "fieldtype": "Data"})
+
+		self.assertFalse(frappe.get_meta("Eit Friend").track_changes)
 
 	def test_a_member_downloads_only_their_own_friends(self):
 		names = {row["name"] for row in json.loads(get_user_data(MEMBER_A))["Eit Friend"]}

@@ -17,16 +17,20 @@ PRIVATE_DOCTYPES = ("Eit Friend", "Eit Log")
 
 # The field that names the target doctype, for each doctype that can point to, show, copy or send
 # records. A saved Report runs as any user that an Auto Email Report names, so it is refused too.
+# Customize Form makes Property Setters and Custom Fields: one could turn on versions or global
+# search, or add a field that the privacy rules do not cover.
 REFERENCE_FIELDS = {
 	"Assignment Rule": "document_type",
 	"Automation Flow": "document_type",
 	"Comment": "reference_doctype",
 	"Communication": "reference_doctype",
+	"Custom Field": "dt",
 	"DuckDB Sync": "doc_type",
 	"File": "attached_to_doctype",
 	"Flow Knowledge Source": "reference_doctype",
 	"Milestone Tracker": "document_type",
 	"Notification": "document_type",
+	"Property Setter": "doc_type",
 	"Report": "ref_doctype",
 	"Tag Link": "document_type",
 	"ToDo": "reference_type",
