@@ -1,0 +1,88 @@
+{
+ "actions": [],
+ "creation": "2026-12-19 23:00:00.000000",
+ "description": "A door where the resident asked for no visits. It covers every church and team on the site and is never purged.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "door_key",
+  "channel",
+  "column_break_status",
+  "status",
+  "lift_reason"
+ ],
+ "fields": [
+  {
+   "description": "The street and house number, as the area gives them.",
+   "fieldname": "door_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Door",
+   "reqd": 1,
+   "set_only_once": 1
+  },
+  {
+   "default": "Door",
+   "description": "What the resident asked to stop: a knock at the door, or tracts and letters in the mail.",
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "label": "Channel",
+   "options": "Door\nMail"
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Active\nLifted"
+  },
+  {
+   "depends_on": "eval:doc.status=='Lifted'",
+   "fieldname": "lift_reason",
+   "fieldtype": "Select",
+   "label": "Lift Reason",
+   "mandatory_depends_on": "eval:doc.status=='Lifted'",
+   "options": "\nResident asked\nMistake\nMoved away"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Do Not Visit",
+ "naming_rule": "By script",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Evangelism Leader",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "All"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

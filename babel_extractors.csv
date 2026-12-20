@@ -1,0 +1,2 @@
+frontend/src/**.ts,frappe.gettext.extractors.javascript.extract
+frontend/src/**.vue,evangelizeit.gettext_extractors.extract_vue

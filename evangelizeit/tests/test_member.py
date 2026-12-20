@@ -1,0 +1,85 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""A member's own settings in user defaults, and the endpoints of the You sheet and the Start screen."""
+
+from unittest.mock import patch
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+from evangelizeit import member
+from evangelizeit.api import member as api
+from evangelizeit.tests.users import MEMBER_A, MEMBER_B, make_test_users
+
+
+class TestMemberSettings(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		make_test_users()
+
+	def test_a_new_member_gets_the_defaults(self):
+		self.assertEqual(
+			member.get_settings(MEMBER_B),
+			{
+				"people_per_day": 5,
+				"reminder_hour": 7,
+				"reminders_on": True,
+				"safe_mode": False,
+				"name_on_links": True,
+				"connect_hidden_until": None,
+			},
+		)
+
+	def test_a_member_changes_only_their_own_settings(self):
+		with self.set_user(MEMBER_A):
+			settings = api.set_settings(people_per_day=3, reminder_hour=0, safe_mode=True, reminders_on=False)
+
+		self.assertEqual(
+			(
+				settings["people_per_day"],
+				settings["reminder_hour"],
+				settings["safe_mode"],
+				settings["reminders_on"],
+			),
+			(3, 0, True, False),
+		)
+		self.assertTrue(settings["name_on_links"])
+		self.assertEqual(member.get_settings(MEMBER_B)["people_per_day"], 5)
+
+	def test_values_outside_the_choices_are_refused(self):
+		with self.set_user(MEMBER_A):
+			for values in ({"people_per_day": 4}, {"reminder_hour": 24}, {"reminder_hour": -1}):
+				with self.subTest(values=values), self.assertRaises(frappe.ValidationError):
+					api.set_settings(**values)
+
+			with self.assertRaises(frappe.ValidationError):
+				api.set_settings(connect_hidden_until="not a date")
+
+	def test_not_now_hides_the_connect_card_until_a_date(self):
+		with self.set_user(MEMBER_A):
+			self.assertEqual(
+				api.set_settings(connect_hidden_until="2027-01-19")["connect_hidden_until"], "2027-01-19"
+			)
+			self.assertIsNone(api.set_settings(connect_hidden_until="")["connect_hidden_until"])
+
+	def test_the_start_question_sets_the_age_when_no_provider_knows_it(self):
+		with self.set_user(MEMBER_A), self.patch_hooks({"ibt_people_provider": []}):
+			self.assertEqual(api.set_age(False)["age"], "minor")
+			self.assertEqual(api.set_age(True)["age"], "adult")
+
+	def test_a_new_link_key_replaces_the_old_one(self):
+		with self.set_user(MEMBER_A):
+			old = api.get_member(MEMBER_A)["share_key"]
+			new = api.new_share_key()
+
+		self.assertNotEqual(old, new)
+		self.assertEqual(member.get_share_key(MEMBER_A), new)
+		self.assertNotEqual(member.get_share_key(MEMBER_B), new)
+
+	def test_sign_out_other_devices_keeps_this_session(self):
+		with self.set_user(MEMBER_A), patch("frappe.sessions.clear_sessions") as clear_sessions:
+			api.sign_out_other_devices()
+
+		clear_sessions.assert_called_once_with(user=MEMBER_A, keep_current=True, force=True)

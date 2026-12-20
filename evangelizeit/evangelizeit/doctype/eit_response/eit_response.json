@@ -1,0 +1,319 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-19 23:00:00.000000",
+ "description": "A reply that a friend sent from a page, or that a member records with the friend's consent. Leaders follow it up.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "first_name",
+  "last_name",
+  "contact",
+  "address",
+  "language",
+  "column_break_wants",
+  "wants",
+  "message",
+  "consent_section",
+  "consent_method",
+  "consent_wording",
+  "consented_at",
+  "column_break_adult",
+  "is_adult",
+  "church_news",
+  "withdraw_token",
+  "source_section",
+  "source",
+  "source_label",
+  "page",
+  "column_break_shared",
+  "shared_by",
+  "church",
+  "follow_up_section",
+  "status",
+  "outcome",
+  "result_note",
+  "column_break_due",
+  "due_at",
+  "contacted_at",
+  "reminded_at",
+  "closed_at",
+  "hand_over_section",
+  "hand_over",
+  "handed_over_at",
+  "column_break_record",
+  "record_type",
+  "record",
+  "hand_over_error"
+ ],
+ "fields": [
+  {
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "First Name",
+   "length": 40
+  },
+  {
+   "fieldname": "last_name",
+   "fieldtype": "Data",
+   "label": "Last Name"
+  },
+  {
+   "description": "An email address or a phone number.",
+   "fieldname": "contact",
+   "fieldtype": "Data",
+   "label": "Phone or Email"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Link",
+   "label": "Language",
+   "options": "Language"
+  },
+  {
+   "fieldname": "column_break_wants",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "One code on each line: pray, question, trusted, visit.",
+   "fieldname": "wants",
+   "fieldtype": "Small Text",
+   "label": "Wants"
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message"
+  },
+  {
+   "fieldname": "consent_section",
+   "fieldtype": "Section Break",
+   "label": "Consent"
+  },
+  {
+   "description": "How the friend agreed: on the page, or in person to a member.",
+   "fieldname": "consent_method",
+   "fieldtype": "Select",
+   "label": "Consent Method",
+   "options": "On the page\nTold a member"
+  },
+  {
+   "description": "The consent text that the friend saw or heard.",
+   "fieldname": "consent_wording",
+   "fieldtype": "Small Text",
+   "label": "Consent Wording"
+  },
+  {
+   "fieldname": "consented_at",
+   "fieldtype": "Datetime",
+   "label": "Consented At"
+  },
+  {
+   "fieldname": "column_break_adult",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The friend is 18 or older. A reply of someone under 18 holds no contact and is never handed over.",
+   "fieldname": "is_adult",
+   "fieldtype": "Check",
+   "label": "18 or Older"
+  },
+  {
+   "description": "The friend also asked for church news. This is a separate tick.",
+   "fieldname": "church_news",
+   "fieldtype": "Check",
+   "label": "Church News"
+  },
+  {
+   "description": "Opens the page at /g/withdraw/<token> where the friend withdraws the reply.",
+   "fieldname": "withdraw_token",
+   "fieldtype": "Data",
+   "label": "Withdraw Token",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "source_section",
+   "fieldtype": "Section Break",
+   "label": "Source"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Source",
+   "options": "Personal link\nChurch link\nTold a member\nDoor\nPaper card"
+  },
+  {
+   "description": "A short name of the source, for example the name of a church link.",
+   "fieldname": "source_label",
+   "fieldtype": "Data",
+   "label": "Source Label"
+  },
+  {
+   "fieldname": "page",
+   "fieldtype": "Link",
+   "label": "Page",
+   "options": "Eit Page"
+  },
+  {
+   "fieldname": "column_break_shared",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The member whose link the friend opened. Empty for a church link.",
+   "fieldname": "shared_by",
+   "fieldtype": "Link",
+   "label": "Shared By",
+   "options": "User"
+  },
+  {
+   "description": "The church that the reply goes to, as the people provider names it. Empty on a site with one church.",
+   "fieldname": "church",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Church"
+  },
+  {
+   "fieldname": "follow_up_section",
+   "fieldtype": "Section Break",
+   "label": "Follow-up"
+  },
+  {
+   "default": "Waiting",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Waiting\nAssigned\nContacted\nClosed"
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Select",
+   "label": "Outcome",
+   "options": "\nReached\nNo reply\nWrong contact\nNot interested\nWithdrawn"
+  },
+  {
+   "description": "A short note from the assignee at the close.",
+   "fieldname": "result_note",
+   "fieldtype": "Small Text",
+   "label": "What Happened"
+  },
+  {
+   "fieldname": "column_break_due",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The first contact is due by this time.",
+   "fieldname": "due_at",
+   "fieldtype": "Datetime",
+   "label": "Due At"
+  },
+  {
+   "fieldname": "contacted_at",
+   "fieldtype": "Datetime",
+   "label": "Contacted At"
+  },
+  {
+   "description": "When the reminder for a late first contact went out. It goes out once.",
+   "fieldname": "reminded_at",
+   "fieldtype": "Datetime",
+   "label": "Reminded At"
+  },
+  {
+   "fieldname": "closed_at",
+   "fieldtype": "Datetime",
+   "label": "Closed At"
+  },
+  {
+   "fieldname": "hand_over_section",
+   "fieldtype": "Section Break",
+   "label": "Hand-over"
+  },
+  {
+   "default": "Not needed",
+   "fieldname": "hand_over",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Hand-over",
+   "options": "Not needed\nWaiting\nQueued\nSent\nFailed\nWithdrawn"
+  },
+  {
+   "fieldname": "handed_over_at",
+   "fieldtype": "Datetime",
+   "label": "Handed Over At"
+  },
+  {
+   "fieldname": "column_break_record",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The doctype of the record that the hand-over made in the people app.",
+   "fieldname": "record_type",
+   "fieldtype": "Data",
+   "label": "Record Type"
+  },
+  {
+   "description": "The name of the record that the hand-over made in the people app.",
+   "fieldname": "record",
+   "fieldtype": "Data",
+   "label": "Record"
+  },
+  {
+   "description": "Why the last hand-over failed.",
+   "fieldname": "hand_over_error",
+   "fieldtype": "Small Text",
+   "label": "Hand-over Error"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 00:20:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Response",
+ "naming_rule": "UUID",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Evangelism Leader",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "All"
+  }
+ ],
+ "row_format": "Dynamic",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "first_name",
+ "track_changes": 0
+}

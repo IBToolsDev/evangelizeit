@@ -1,0 +1,80 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-19 23:00:00.000000",
+ "description": "Something that a member did, such as Prayed or Talked. Only the member who logs it can see it, and a log is never changed.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "occurred_at",
+  "column_break_friend",
+  "friend",
+  "page",
+  "note"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Kind",
+   "options": "Prayed\nTalked\nShared the gospel\nGave a tract\nInvited\nVisited\nHelped\nSent a page",
+   "reqd": 1
+  },
+  {
+   "default": "Now",
+   "fieldname": "occurred_at",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "When",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_friend",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "friend",
+   "fieldtype": "Link",
+   "label": "Friend",
+   "options": "Eit Friend"
+  },
+  {
+   "fieldname": "page",
+   "fieldtype": "Link",
+   "label": "Page",
+   "options": "Eit Page"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Data",
+   "label": "Note",
+   "length": 140
+  }
+ ],
+ "hide_toolbar": 1,
+ "links": [],
+ "modified": "2026-12-20 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Log",
+ "naming_rule": "UUID",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "if_owner": 1,
+   "read": 1,
+   "role": "All"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "track_seen": 0,
+ "track_views": 0
+}

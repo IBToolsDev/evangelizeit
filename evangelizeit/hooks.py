@@ -1,3 +1,6 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
 app_name = "evangelizeit"
 app_title = "EvangelizeIT"
 app_publisher = "IBTools"
@@ -5,275 +8,130 @@ app_description = "Personal evangelism: pray for people, share the gospel, follo
 app_email = "church@meichthys.com"
 app_license = "mit"
 
-# Apps
-# ------------------
+# Pages
+# -----
 
-# required_apps = []
+add_to_apps_screen = [
+	{
+		"name": "evangelizeit",
+		"logo": "/assets/evangelizeit/images/logo.svg",
+		"title": "EvangelizeIT",
+		"route": "/evangelize",
+		"has_permission": "evangelizeit.roles.has_app_permission",
+	}
+]
 
-# Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "evangelizeit",
-# 		"logo": "/assets/evangelizeit/logo.png",
-# 		"title": "EvangelizeIT",
-# 		"route": "/evangelizeit",
-# 		"has_permission": "evangelizeit.api.permission.has_app_permission",
-# 	}
-# ]
+website_route_rules = [
+	# The member app (frontend/) at /evangelize and every path under it.
+	{"from_route": "/evangelize/<path:app_path>", "to_route": "evangelize"},
+	# Guest pages (P2): a page, one chapter of a book, and the withdraw link of a reply.
+	{"from_route": "/g/withdraw/<token>", "to_route": "g_withdraw"},
+	{"from_route": "/g/<slug>/<int:part>", "to_route": "g"},
+	{"from_route": "/g/<slug>", "to_route": "g"},
+]
 
-# The dock, the rail down the left of the desk, is a document rather than a hook. Author it in
-# Manage Dock on a developer-mode site and press Export to App, and it is written to
-# `evangelizeit/dock/evangelizeit/evangelizeit.json` for git to carry. An app that ships none has no
-# rail: its sidebar gets a switcher in the header instead.
-#
-# A companion app, one that extends a host app rather than standing on its own, says so with
-# `mount_on` on that same record, and its entries are appended to the host's rail. Mounting keeps
-# the companion off the apps screen, so it takes precedence over any add_to_apps_screen above.
+# Portal Settings removes an item whose reference_doctype is not a doctype.
+standard_portal_menu_items = [
+	{"title": "EvangelizeIT", "route": "/evangelize", "reference_doctype": "Eit Friend"},
+]
 
-# Includes in <head>
-# ------------------
+# Install
+# -------
 
-# include js, css files in header of desk.html
-# app_include_css = "/assets/evangelizeit/css/evangelizeit.css"
-# app_include_js = "/assets/evangelizeit/js/evangelizeit.js"
+after_install = [
+	"evangelizeit.roles.make_leader_role",
+	"evangelizeit.evangelizeit.doctype.eit_settings.eit_settings.save_defaults",
+	"evangelizeit.evangelizeit.doctype.eit_page.eit_page.insert_starter_pages",
+]
 
-# include js, css files in header of web template
-# web_include_css = "/assets/evangelizeit/css/evangelizeit.css"
-# web_include_js = "/assets/evangelizeit/js/evangelizeit.js"
+after_migrate = [
+	"evangelizeit.roles.make_leader_role",
+	"evangelizeit.evangelizeit.doctype.eit_settings.eit_settings.save_defaults",
+]
 
-# include custom scss in every website theme (without file extension ".scss")
-# website_theme_scss = "evangelizeit/public/scss/website"
-
-# include js, css files in header of web form
-# webform_include_js = {"doctype": "public/js/doctype.js"}
-# webform_include_css = {"doctype": "public/css/doctype.css"}
-
-# include js in page
-# page_js = {"page" : "public/js/file.js"}
-
-# include js in doctype views
-# doctype_js = {"doctype" : "public/js/doctype.js"}
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
-# doctype_kanban_js = {"doctype" : "public/js/doctype_kanban.js"}
-# doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
-# doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
-
-# Svg Icons
-# ------------------
-# include app icons in desk
-# app_include_icons = "evangelizeit/public/icons.svg"
-
-# Home Pages
-# ----------
-
-# application home page (will override Website Settings)
-# home_page = "login"
-
-# website user home page (by Role)
-# role_home_page = {
-# 	"Role": "home_page"
-# }
-
-# Generators
-# ----------
-
-# automatically create page for each record of this doctype
-# website_generators = ["Web Page"]
-
-# automatically load and sync documents of this doctype from downstream apps
-# importable_doctypes = [doctype_1]
-
-# Jinja
-# ----------
-
-# add methods and filters to jinja environment
-# jinja = {
-# 	"methods": "evangelizeit.utils.jinja_methods",
-# 	"filters": "evangelizeit.utils.jinja_filters"
-# }
-
-# Installation
-# ------------
-
-# before_install = "evangelizeit.install.before_install"
-# after_install = "evangelizeit.install.after_install"
-
-# Uninstallation
-# ------------
-
-# before_uninstall = "evangelizeit.uninstall.before_uninstall"
-# after_uninstall = "evangelizeit.uninstall.after_uninstall"
-
-# Integration Setup
-# ------------------
-# To set up dependencies/integrations with other apps
-# Name of the app being installed is passed as an argument
-
-# before_app_install = "evangelizeit.utils.before_app_install"
-# after_app_install = "evangelizeit.utils.after_app_install"
-
-# Integration Cleanup
-# -------------------
-# To clean up dependencies/integrations with other apps
-# Name of the app being uninstalled is passed as an argument
-
-# before_app_uninstall = "evangelizeit.utils.before_app_uninstall"
-# after_app_uninstall = "evangelizeit.utils.after_app_uninstall"
-
-# Build
-# ------------------
-# To hook into the build process
-
-# after_build = "evangelizeit.build.after_build"
-
-# To hook into the build process of other apps
-# The list of apps being built is passed as an argument
-
-# after_app_build = "evangelizeit.build.after_app_build"
-
-# Desk Notifications
-# ------------------
-# See frappe.core.notifications.get_notification_config
-
-# notification_config = "evangelizeit.notifications.get_notification_config"
-
-# Awesome Bar
-# -----------
-# Extra search results: list of dicts with label, description, route, index.
-# route: ["List", "ToDo"], "/desk/docs/some/page", or "https://example.com"
-# awesomebar_search = ["evangelizeit.search.awesomebar_results"]
+extend_bootinfo = ["evangelizeit.connections.extend_bootinfo"]
 
 # Permissions
 # -----------
-# Permissions evaluated in scripted ways
+# Private records (Eit Friend, Eit Log): the owner only. The others: stubs of the phase that owns them.
 
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+has_permission = {
+	"Eit Friend": "evangelizeit.private.has_permission",
+	"Eit Log": "evangelizeit.private.has_permission",
+	"Eit Page": "evangelizeit.evangelizeit.doctype.eit_page.eit_page.has_permission",
+	"Eit Response": "evangelizeit.evangelizeit.doctype.eit_response.eit_response.has_permission",
+	"Eit Area": "evangelizeit.evangelizeit.doctype.eit_area.eit_area.has_permission",
+	"Eit Door Visit": "evangelizeit.evangelizeit.doctype.eit_door_visit.eit_door_visit.has_permission",
+	"Eit Do Not Visit": "evangelizeit.evangelizeit.doctype.eit_do_not_visit.eit_do_not_visit.has_permission",
+}
 
-# Document Events
-# ---------------
-# Hook on document methods and events
+permission_query_conditions = {
+	"Eit Friend": "evangelizeit.private.get_permission_query_conditions",
+	"Eit Log": "evangelizeit.private.get_permission_query_conditions",
+	"Eit Page": "evangelizeit.evangelizeit.doctype.eit_page.eit_page.get_permission_query_conditions",
+	"Eit Response": "evangelizeit.evangelizeit.doctype.eit_response.eit_response.get_permission_query_conditions",
+	"Eit Area": "evangelizeit.evangelizeit.doctype.eit_area.eit_area.get_permission_query_conditions",
+	"Eit Door Visit": "evangelizeit.evangelizeit.doctype.eit_door_visit.eit_door_visit.get_permission_query_conditions",
+	"Eit Do Not Visit": "evangelizeit.evangelizeit.doctype.eit_do_not_visit.eit_do_not_visit.get_permission_query_conditions",
+}
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+# Records that point to a doctype refuse the private doctypes (private.REFERENCE_FIELDS).
+doc_events = {
+	"Assignment Rule": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Automation Flow": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Comment": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Communication": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"DuckDB Sync": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"File": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Flow Knowledge Source": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Milestone Tracker": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Notification": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Report": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Tag Link": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"ToDo": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"Webhook": {"validate": "evangelizeit.private.refuse_private_reference"},
+	"User": {
+		"on_trash": [
+			"evangelizeit.private.delete_user_records",
+			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.forget_sharer",
+		]
+	},
+}
 
-# Scheduled Tasks
-# ---------------
+# A log keeps its owner, kind, date and page when its friend goes.
+ignore_links_on_delete = ["Eit Log"]
 
-# scheduler_events = {
-# 	"all": [
-# 		"evangelizeit.tasks.all"
-# 	],
-# 	"daily": [
-# 		"evangelizeit.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"evangelizeit.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"evangelizeit.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"evangelizeit.tasks.monthly"
-# 	],
-# }
+# Download My Data gives a member the list. A data deletion request blanks the text.
+user_data_fields = [
+	{"doctype": "Eit Friend", "redact_fields": ["first_name", "how_known", "next_step", "response_id"]},
+	{"doctype": "Eit Log", "redact_fields": ["note"]},
+]
 
-# Testing
-# -------
+# Days that Log Settings keeps a row, through each controller's clear_old_logs.
+default_log_clearing_doctypes = {
+	"Eit Response": 730,
+	"Eit Door Visit": 730,
+}
 
-# before_tests = "evangelizeit.install.before_tests"
+# Scheduled jobs
+# --------------
 
-# Extend DocType Class
-# ------------------------------
-#
-# Specify custom mixins to extend the standard doctype controller.
-# extend_doctype_class = {
-# 	"Task": "evangelizeit.custom.task.CustomTaskMixin"
-# }
+scheduler_events = {
+	"cron": {
+		"*/5 * * * *": ["evangelizeit.jobs.hand_over.run"],
+	},
+	"hourly": [
+		"evangelizeit.jobs.reminders.send_member_digests",
+		"evangelizeit.jobs.follow_up.send_follow_up_reminders",
+	],
+	"daily": [
+		"evangelizeit.jobs.purge.remove_expired_friends",
+		"evangelizeit.jobs.follow_up.blank_closed_replies",
+	],
+}
 
-# Overriding Methods
-# ------------------------------
-#
-# override_whitelisted_methods = {
-# 	"frappe.desk.doctype.event.event.get_events": "evangelizeit.event.get_events"
-# }
-#
-# each overriding function accepts a `data` argument;
-# generated from the base implementation of the doctype dashboard,
-# along with any modifications made in other Frappe apps
-# override_doctype_dashboards = {
-# 	"Task": "evangelizeit.task.get_dashboard_data"
-# }
+# IBTools connections (AGENTS.md, "Connections")
+# ----------------------------------------------
 
-# exempt linked doctypes from being automatically cancelled
-#
-# auto_cancel_exempted_doctypes = ["Auto Repeat"]
-
-# Ignore links to specified DocTypes when deleting documents
-# -----------------------------------------------------------
-
-# ignore_links_on_delete = ["Communication", "ToDo"]
-
-# Request Events
-# ----------------
-# before_request = ["evangelizeit.utils.before_request"]
-# after_request = ["evangelizeit.utils.after_request"]
-
-# Job Events
-# ----------
-# before_job = ["evangelizeit.utils.before_job"]
-# after_job = ["evangelizeit.utils.after_job"]
-
-# User Data Protection
-# --------------------
-
-# user_data_fields = [
-# 	{
-# 		"doctype": "{doctype_1}",
-# 		"filter_by": "{filter_by}",
-# 		"redact_fields": ["{field_1}", "{field_2}"],
-# 		"partial": 1,
-# 	},
-# 	{
-# 		"doctype": "{doctype_2}",
-# 		"filter_by": "{filter_by}",
-# 		"partial": 1,
-# 	},
-# 	{
-# 		"doctype": "{doctype_3}",
-# 		"strict": False,
-# 	},
-# 	{
-# 		"doctype": "{doctype_4}"
-# 	}
-# ]
-
-# Authentication and authorization
-# --------------------------------
-
-# auth_hooks = [
-# 	"evangelizeit.auth.validate"
-# ]
-
-# Automatically update python controller files with type annotations for this app.
-# export_python_type_annotations = True
-
-# default_log_clearing_doctypes = {
-# 	"Logging DocType Name": 30  # days to retain logs
-# }
-
-# Translation
-# ------------
-# List of apps whose translatable strings should be excluded from this app's translations.
-# ignore_translatable_strings_from = []
-
+# missionsit's Outreach page shows the member's own totals from this function.
+ibt_outreach_totals = "evangelizeit.connections.get_my_totals"

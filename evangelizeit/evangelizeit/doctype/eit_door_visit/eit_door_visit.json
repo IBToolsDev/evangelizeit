@@ -1,0 +1,109 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-19 23:00:00.000000",
+ "description": "One knock at one door. A visit is never changed: the newest visit gives the state of the door.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "area",
+  "door_key",
+  "outcome",
+  "column_break_when",
+  "occurred_at",
+  "come_back_on",
+  "page",
+  "is_after_refusal"
+ ],
+ "fields": [
+  {
+   "fieldname": "area",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Area",
+   "options": "Eit Area",
+   "reqd": 1
+  },
+  {
+   "description": "The street and house number, as the area gives them.",
+   "fieldname": "door_key",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Door",
+   "reqd": 1
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Outcome",
+   "options": "No answer\nTalked\nLeft a tract\nCome back\nDo not visit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_when",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Now",
+   "fieldname": "occurred_at",
+   "fieldtype": "Datetime",
+   "label": "When",
+   "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.outcome=='Come back'",
+   "fieldname": "come_back_on",
+   "fieldtype": "Date",
+   "label": "Come Back On"
+  },
+  {
+   "fieldname": "page",
+   "fieldtype": "Link",
+   "label": "Tract or Page",
+   "options": "Eit Page"
+  },
+  {
+   "description": "This visit came after an active Do not visit. A leader sees it.",
+   "fieldname": "is_after_refusal",
+   "fieldtype": "Check",
+   "label": "After a Refusal",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Door Visit",
+ "naming_rule": "UUID",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager"
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Evangelism Leader"
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "All"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

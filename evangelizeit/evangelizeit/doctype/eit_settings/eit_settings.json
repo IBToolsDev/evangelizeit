@@ -1,0 +1,162 @@
+{
+ "actions": [],
+ "creation": "2026-12-19 23:00:00.000000",
+ "description": "EvangelizeIT settings for the whole site: replies, privacy, consent and connections to other IBTools apps.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ministry_section",
+  "ministry_name",
+  "default_page",
+  "contact_line",
+  "replies_section",
+  "first_contact_hours",
+  "hand_over_at_once",
+  "privacy_section",
+  "keep_friend_days",
+  "safe_mode_for_everyone",
+  "column_break_consent",
+  "consent_text",
+  "consent_version",
+  "connections_section",
+  "connect_people",
+  "connect_outreach",
+  "connect_church_finder"
+ ],
+ "fields": [
+  {
+   "fieldname": "ministry_section",
+   "fieldtype": "Section Break",
+   "label": "Ministry"
+  },
+  {
+   "description": "The name that guest pages show.",
+   "fieldname": "ministry_name",
+   "fieldtype": "Data",
+   "label": "Ministry Name"
+  },
+  {
+   "description": "The page that members share first.",
+   "fieldname": "default_page",
+   "fieldtype": "Link",
+   "label": "Default Page",
+   "options": "Eit Page"
+  },
+  {
+   "description": "A phone number or email address that a guest sees when a reply cannot be sent.",
+   "fieldname": "contact_line",
+   "fieldtype": "Data",
+   "label": "Contact Line for Guests"
+  },
+  {
+   "fieldname": "replies_section",
+   "fieldtype": "Section Break",
+   "label": "Replies"
+  },
+  {
+   "default": "48",
+   "description": "The time that a member has to make the first contact with a friend who replied.",
+   "fieldname": "first_contact_hours",
+   "fieldtype": "Int",
+   "label": "Hours to First Contact"
+  },
+  {
+   "default": "0",
+   "description": "Send each reply to the church before the first contact. Spam that passes the form checks then also goes to the church.",
+   "fieldname": "hand_over_at_once",
+   "fieldtype": "Check",
+   "label": "Hand Over as Soon as It Arrives"
+  },
+  {
+   "fieldname": "privacy_section",
+   "fieldtype": "Section Break",
+   "label": "Privacy"
+  },
+  {
+   "default": "90",
+   "description": "Days that a friend stays on a member's list after the last touch. A prayer is a touch.",
+   "fieldname": "keep_friend_days",
+   "fieldtype": "Int",
+   "label": "Days to Keep a Friend"
+  },
+  {
+   "description": "Keep nothing private on phones and put no names on links, for every member.",
+   "fieldname": "safe_mode_for_everyone",
+   "fieldtype": "Check",
+   "label": "Safe Mode for Everyone"
+  },
+  {
+   "fieldname": "column_break_consent",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The words that a friend agrees to when they reply.",
+   "fieldname": "consent_text",
+   "fieldtype": "Small Text",
+   "label": "Consent Text"
+  },
+  {
+   "default": "0",
+   "description": "Goes up by one each time the consent text changes.",
+   "fieldname": "consent_version",
+   "fieldtype": "Int",
+   "label": "Consent Version",
+   "read_only": 1
+  },
+  {
+   "description": "A switch shows only when its app is on this site.",
+   "fieldname": "connections_section",
+   "fieldtype": "Section Break",
+   "label": "Connections"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:frappe.boot.evangelizeit_connections && frappe.boot.evangelizeit_connections.people",
+   "description": "Hand each reply to the people app of this site after the first contact, and use its churches and push.",
+   "fieldname": "connect_people",
+   "fieldtype": "Check",
+   "label": "Connect People"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:frappe.boot.evangelizeit_connections && frappe.boot.evangelizeit_connections.outreach",
+   "description": "Show each member's own totals on the Outreach page of the missions app.",
+   "fieldname": "connect_outreach",
+   "fieldtype": "Check",
+   "label": "Connect Outreach"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:frappe.boot.evangelizeit_connections && frappe.boot.evangelizeit_connections.church_finder",
+   "description": "Show the nearest churches from the missions app on guest pages.",
+   "fieldname": "connect_church_finder",
+   "fieldtype": "Check",
+   "label": "Connect Church Finder"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-20 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Evangelism Leader",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

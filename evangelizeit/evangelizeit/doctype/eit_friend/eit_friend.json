@@ -1,0 +1,117 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-19 23:00:00.000000",
+ "description": "A person whom a member prays for and reaches. Only the member who adds a friend can see it.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "first_name",
+  "how_known",
+  "on_prayer_list",
+  "column_break_next",
+  "next_step",
+  "next_on",
+  "dates_section",
+  "last_prayed_on",
+  "last_touched_on",
+  "column_break_keep",
+  "keep_until",
+  "response_id"
+ ],
+ "fields": [
+  {
+   "description": "Only a first name. Never a last name, phone number, email or address.",
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "First Name",
+   "length": 40,
+   "reqd": 1
+  },
+  {
+   "description": "A few words, such as Work or Neighbour.",
+   "fieldname": "how_known",
+   "fieldtype": "Data",
+   "label": "How You Know Them"
+  },
+  {
+   "default": "1",
+   "fieldname": "on_prayer_list",
+   "fieldtype": "Check",
+   "label": "On My Prayer List"
+  },
+  {
+   "fieldname": "column_break_next",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Pray, Care, Share or your own words.",
+   "fieldname": "next_step",
+   "fieldtype": "Data",
+   "label": "Next Step"
+  },
+  {
+   "fieldname": "next_on",
+   "fieldtype": "Date",
+   "label": "Next Step On"
+  },
+  {
+   "fieldname": "dates_section",
+   "fieldtype": "Section Break",
+   "label": "Dates"
+  },
+  {
+   "fieldname": "last_prayed_on",
+   "fieldtype": "Date",
+   "label": "Last Prayed On"
+  },
+  {
+   "description": "The last prayer, log or change.",
+   "fieldname": "last_touched_on",
+   "fieldtype": "Date",
+   "label": "Last Touched On"
+  },
+  {
+   "fieldname": "column_break_keep",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "After this date the friend is removed, unless the member keeps them.",
+   "fieldname": "keep_until",
+   "fieldtype": "Date",
+   "label": "Keep Until"
+  },
+  {
+   "description": "The name of the reply that this friend sent. It is not a link, so a church record never shows this list.",
+   "fieldname": "response_id",
+   "fieldtype": "Data",
+   "label": "Reply"
+  }
+ ],
+ "hide_toolbar": 1,
+ "links": [],
+ "modified": "2026-12-20 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Friend",
+ "naming_rule": "UUID",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "if_owner": 1,
+   "read": 1,
+   "role": "All",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "track_seen": 0,
+ "track_views": 0
+}

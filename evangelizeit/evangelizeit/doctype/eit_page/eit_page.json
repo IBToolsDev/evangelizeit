@@ -1,0 +1,213 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "Prompt",
+ "creation": "2026-12-19 23:00:00.000000",
+ "description": "A gospel page, card, guide, tract, book or Scripture that members present and send. A guest reads a published page at /g/<name>.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "kind",
+  "audience",
+  "is_published",
+  "asks_for_reply",
+  "column_break_language",
+  "language",
+  "translation",
+  "variant_of",
+  "about_section",
+  "summary",
+  "cover",
+  "author",
+  "first_published",
+  "column_break_rights",
+  "rights",
+  "reading_minutes",
+  "source_note",
+  "order_url",
+  "steps_section",
+  "steps"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "default": "Gospel",
+   "description": "A Book or Scripture page has one step for each chapter.",
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Kind",
+   "options": "Gospel\nCard\nGuide\nPrayer guide\nInvite\nTract\nBook\nScripture",
+   "reqd": 1
+  },
+  {
+   "default": "For a friend",
+   "fieldname": "audience",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Audience",
+   "options": "For a friend\nFor members",
+   "reqd": 1
+  },
+  {
+   "description": "Members see a published page in the app, and a guest can open its link.",
+   "fieldname": "is_published",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Published"
+  },
+  {
+   "description": "The guest page ends with a short reply form.",
+   "fieldname": "asks_for_reply",
+   "fieldtype": "Check",
+   "label": "Ask for a Reply"
+  },
+  {
+   "fieldname": "column_break_language",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "en",
+   "fieldname": "language",
+   "fieldtype": "Link",
+   "label": "Language",
+   "options": "Language",
+   "reqd": 1
+  },
+  {
+   "description": "The Bible text of the verses on this page. A site in the United Kingdom uses WEB.",
+   "fieldname": "translation",
+   "fieldtype": "Select",
+   "label": "Bible Text",
+   "options": "\nKJV\nWEB\nRV1909"
+  },
+  {
+   "description": "The page that this page gives in another language or Bible text.",
+   "fieldname": "variant_of",
+   "fieldtype": "Link",
+   "label": "Variant Of",
+   "options": "Eit Page"
+  },
+  {
+   "fieldname": "about_section",
+   "fieldtype": "Section Break",
+   "label": "About"
+  },
+  {
+   "fieldname": "summary",
+   "fieldtype": "Small Text",
+   "label": "Summary"
+  },
+  {
+   "fieldname": "cover",
+   "fieldtype": "Attach Image",
+   "label": "Cover"
+  },
+  {
+   "fieldname": "author",
+   "fieldtype": "Data",
+   "label": "Author"
+  },
+  {
+   "description": "A year, such as 1886.",
+   "fieldname": "first_published",
+   "fieldtype": "Data",
+   "label": "First Published"
+  },
+  {
+   "fieldname": "column_break_rights",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Your church",
+   "fieldname": "rights",
+   "fieldtype": "Select",
+   "label": "Rights",
+   "options": "Your church\nWritten for EvangelizeIT\nPublic domain",
+   "reqd": 1
+  },
+  {
+   "description": "Set on save, at 200 words a minute.",
+   "fieldname": "reading_minutes",
+   "fieldtype": "Int",
+   "label": "Reading Minutes",
+   "read_only": 1
+  },
+  {
+   "description": "Where the text and the verses come from, for the review of page editors.",
+   "fieldname": "source_note",
+   "fieldtype": "Small Text",
+   "label": "Sources"
+  },
+  {
+   "fieldname": "order_url",
+   "fieldtype": "Data",
+   "label": "Order Printed Copies",
+   "options": "URL"
+  },
+  {
+   "fieldname": "steps_section",
+   "fieldtype": "Section Break",
+   "label": "Steps"
+  },
+  {
+   "fieldname": "steps",
+   "fieldtype": "Table",
+   "label": "Steps",
+   "options": "Eit Page Step"
+  }
+ ],
+ "image_field": "cover",
+ "links": [],
+ "make_attachments_public": 1,
+ "modified": "2026-12-20 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Page",
+ "naming_rule": "Set by user",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Evangelism Leader",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "All"
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "title",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

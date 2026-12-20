@@ -1,0 +1,110 @@
+{
+ "actions": [],
+ "autoname": "UUID",
+ "creation": "2026-12-19 23:00:00.000000",
+ "description": "A part of town that a team walks door to door, with its streets and house numbers.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "area_name",
+  "town",
+  "church",
+  "column_break_team",
+  "team",
+  "location",
+  "streets_section",
+  "streets"
+ ],
+ "fields": [
+  {
+   "fieldname": "area_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Area Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "town",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Town"
+  },
+  {
+   "fieldname": "church",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Church"
+  },
+  {
+   "fieldname": "column_break_team",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The members who walk this area.",
+   "fieldname": "team",
+   "fieldtype": "Link",
+   "label": "Team",
+   "options": "User Group"
+  },
+  {
+   "description": "Optional. One point for the map of areas.",
+   "fieldname": "location",
+   "fieldtype": "Geolocation",
+   "label": "Location"
+  },
+  {
+   "fieldname": "streets_section",
+   "fieldtype": "Section Break",
+   "label": "Streets"
+  },
+  {
+   "fieldname": "streets",
+   "fieldtype": "Table",
+   "label": "Streets",
+   "options": "Eit Area Street"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Area",
+ "naming_rule": "UUID",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Evangelism Leader",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "All"
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "town",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "area_name",
+ "track_changes": 1
+}
