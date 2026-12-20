@@ -1,0 +1,208 @@
+<template>
+	<FormSheet :open="sheet.open === 'you'" :title="boot.user.full_name" size="sm" @close="closeSheet()">
+		<template v-if="boot.is_leader">
+			<p class="text-base-medium text-ink-gray-6">{{ __("For leaders") }}</p>
+			<ul class="mt-1 divide-y divide-outline-gray-1">
+				<li>
+					<button class="flex min-h-14 w-full items-center gap-4 text-start text-lg text-ink-gray-8" @click="go('/follow-up')">
+						<span class="lucide-message-circle-reply size-5 text-ink-gray-6" aria-hidden="true" /><span class="flex-1">{{ __("Follow-up") }}</span>
+						<span class="text-lg text-accent-ink">{{ __("{0} waiting", [waitingCount]) }}</span>
+					</button>
+				</li>
+				<li>
+					<button class="flex min-h-14 w-full items-center gap-4 text-start text-lg text-ink-gray-8" @click="go('/numbers')">
+						<span class="lucide-chart-no-axes-column size-5 text-ink-gray-6" aria-hidden="true" /><span class="flex-1">{{ __("Numbers") }}</span>
+						<span class="lucide-chevron-right size-5 text-ink-gray-6 rtl:-scale-x-100" aria-hidden="true" />
+					</button>
+				</li>
+			</ul>
+			<p class="mt-5 text-base-medium text-ink-gray-6">{{ __("You") }}</p>
+		</template>
+		<div class="mt-1 grid gap-1">
+			<Switch
+				:model-value="boot.member.reminders_on"
+				class="you-row"
+				size="md"
+				padded
+				icon="lucide-bell"
+				:label="__('Prayer reminder')"
+				:description="boot.member.reminders_on ? __('Every day at {0}, by email', [reminderTime]) : __('Off')"
+				@update:model-value="(value: boolean) => save({ reminders_on: value })"
+			/>
+			<div v-if="boot.member.reminders_on" class="flex min-h-12 items-center gap-4 ps-11">
+				<span class="flex-1 text-lg text-ink-gray-7">{{ __("Time") }}</span>
+				<TimePicker
+					:model-value="reminderTime"
+					class="w-32"
+					size="lg"
+					:interval="60"
+					:typeable="false"
+					:aria-label="__('Reminder time')"
+					@update:model-value="(value: string) => save({ reminder_hour: Number(value.slice(0, 2)) })"
+				/>
+			</div>
+			<div class="flex min-h-14 items-center gap-4 px-2">
+				<span class="lucide-users-round size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
+				<span class="flex-1 text-lg text-ink-gray-8">{{ __("People each day") }}</span>
+				<Select
+					:model-value="String(boot.member.people_per_day)"
+					class="w-32"
+					size="lg"
+					:options="PER_DAY"
+					:aria-label="__('People each day')"
+					@update:model-value="(value) => save({ people_per_day: Number(value) })"
+				/>
+			</div>
+			<div class="flex min-h-14 items-center gap-4 px-2">
+				<span class="lucide-sun-moon size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
+				<span class="flex-1 text-lg text-ink-gray-8">{{ __("Appearance") }}</span>
+				<Select :model-value="colorScheme" class="w-32" size="lg" :options="SCHEMES" :aria-label="__('Appearance')" @update:model-value="(value) => setColorScheme(value as ColorScheme)" />
+			</div>
+			<Switch
+				:model-value="isSafeMode"
+				class="you-row"
+				size="md"
+				padded
+				icon="lucide-eye-off"
+				:disabled="boot.settings.safe_mode_for_everyone"
+				:label="__('Keep nothing on this phone')"
+				:description="
+					boot.settings.safe_mode_for_everyone
+						? __('Your church turned this on for everyone.')
+						: __('Lists load and save only with a signal. Links do not show your name.')
+				"
+				@update:model-value="(value: boolean) => save({ safe_mode: value })"
+			/>
+			<Switch
+				:model-value="boot.member.name_on_links && !isSafeMode"
+				class="you-row"
+				size="md"
+				padded
+				icon="lucide-id-card"
+				:disabled="isSafeMode"
+				:label="__('Show my first name on my links')"
+				:description="__('“Shared by {0}” under a page you send', [boot.user.first_name])"
+				@update:model-value="(value: boolean) => save({ name_on_links: value })"
+			/>
+		</div>
+
+		<ConnectionsList />
+
+		<section v-if="unsentCount || refusedItems.length || otherUsersItems.length" class="mt-5" :aria-label="__('Saved on this phone')">
+			<p class="text-base-medium text-ink-gray-6">{{ __("Saved on this phone") }}</p>
+			<div v-if="unsentCount" class="mt-1 flex min-h-14 items-center gap-4 px-2">
+				<span class="lucide-cloud-upload size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
+				<span class="flex-1 text-lg text-ink-gray-8">{{
+					unsentCount === 1 ? __("1 entry waits to send") : __("{0} entries wait to send", [unsentCount])
+				}}</span>
+				<Button size="lg" variant="subtle" class="min-h-11" :label="__('Send now')" :loading="isSending" :disabled="isOffline" @click="replay()" />
+			</div>
+			<ul v-if="refusedItems.length" class="mt-1 divide-y divide-outline-gray-1">
+				<li v-for="item in refusedItems" :key="item.id" class="py-3">
+					<p class="text-lg-medium text-ink-gray-9">{{ item.label }}</p>
+					<p class="mt-0.5 text-p-base text-ink-red-7">{{ item.refused }}</p>
+					<div class="mt-2 flex gap-2">
+						<Button size="lg" variant="subtle" class="min-h-11" :label="__('Try again')" @click="retry(item)" />
+						<Button size="lg" variant="ghost" class="min-h-11" :label="__('Discard')" @click="discard(item)" />
+					</div>
+				</li>
+			</ul>
+			<div v-if="otherUsersItems.length" class="mt-1 flex min-h-14 items-center gap-4 px-2">
+				<span class="lucide-user-x size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
+				<span class="flex-1 text-lg text-ink-gray-8">{{
+					otherUsersItems.length === 1
+						? __("1 entry saved by another user")
+						: __("{0} entries saved by another user", [otherUsersItems.length])
+				}}</span>
+				<Button size="lg" variant="ghost" class="min-h-11" :label="__('Discard')" @click="discardOthers()" />
+			</div>
+		</section>
+
+		<ul class="mt-2 divide-y divide-outline-gray-1 border-t border-outline-gray-1">
+			<li v-for="row in rows" :key="row.label">
+				<button class="flex min-h-14 w-full items-center gap-4 px-2 text-start text-lg text-ink-gray-8" @click="row.run()">
+					<span :class="row.icon" class="size-5 text-ink-gray-6" aria-hidden="true" /><span class="flex-1">{{ row.label }}</span>
+					<span v-if="row.isMore" class="lucide-chevron-right size-5 text-ink-gray-6 rtl:-scale-x-100" aria-hidden="true" />
+				</button>
+			</li>
+		</ul>
+	</FormSheet>
+</template>
+
+<script setup lang="ts">
+import { Button, type ColorScheme, Select, Switch, TimePicker, dialog, toast, useColorScheme } from "frappe-ui";
+import { computed } from "vue";
+import { useRouter } from "vue-router";
+
+import { isOffline } from "@/data/api";
+import { boot } from "@/data/boot";
+import { type EditableSettings, isSafeMode, setSettings, signOutOtherDevices } from "@/data/member";
+import { discard, isSending, otherUsersItems, refusedItems, replay, retry, unsentCount } from "@/data/outbox";
+import { waitingCount } from "@/data/replies";
+import { signOut } from "@/data/session";
+import { __ } from "@/data/translate";
+import ConnectionsList from "@/parts/ConnectionsList.vue";
+import FormSheet from "@/parts/FormSheet.vue";
+import { closeSheet, openSheet, sheet, showError } from "@/ui";
+
+const router = useRouter();
+const { colorScheme, setColorScheme } = useColorScheme();
+const PER_DAY = ["3", "5"].map((value) => ({ label: value, value }));
+const SCHEMES = [
+	{ label: __("Light"), value: "light" },
+	{ label: __("Dark"), value: "dark" },
+	{ label: __("System"), value: "system" },
+];
+const reminderTime = computed(() => `${String(boot.member.reminder_hour).padStart(2, "0")}:00`);
+
+const rows = computed(() => [
+	{ label: __("What your church can see"), icon: "lucide-shield-check", isMore: true, run: () => openSheet("sees") },
+	{ label: __("Download my list"), icon: "lucide-download", isMore: false, run: () => toast.success(__("Your list is ready to download")) },
+	{ label: __("Sign out other devices"), icon: "lucide-smartphone", isMore: false, run: () => endOtherSessions() },
+	{ label: __("Sign out"), icon: "lucide-log-out", isMore: false, run: () => confirmSignOut() },
+]);
+
+async function save(values: Partial<EditableSettings>): Promise<void> {
+	try {
+		await setSettings(values);
+	} catch (error) {
+		showError(error);
+	}
+}
+
+function go(path: string): void {
+	closeSheet();
+	router.push(path);
+}
+
+async function discardOthers(): Promise<void> {
+	for (const item of otherUsersItems.value) await discard(item);
+}
+
+async function endOtherSessions(): Promise<void> {
+	try {
+		await signOutOtherDevices();
+		toast.success(__("Your other phones and computers are signed out"));
+	} catch (error) {
+		showError(error);
+	}
+}
+
+/** Signing out deletes what waits on this phone, so the member confirms when something has not gone yet. */
+function confirmSignOut(): void {
+	const count = unsentCount.value + refusedItems.value.length;
+	if (!count) {
+		signOut();
+		return;
+	}
+	dialog.danger({
+		title: __("Sign out?"),
+		message:
+			count === 1
+				? __("1 entry on this phone is not sent yet. Signing out deletes it.")
+				: __("{0} entries on this phone are not sent yet. Signing out deletes them.", [count]),
+		confirmLabel: __("Sign out"),
+		onConfirm: () => signOut(),
+	});
+}
+</script>

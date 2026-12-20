@@ -1,0 +1,16 @@
+{
+	"id": "/evangelize",
+	"name": "EvangelizeIT",
+	"short_name": "EvangelizeIT",
+	"description": "Pray for the people near you, share the gospel and follow up with your church.",
+	"start_url": "/evangelize",
+	"scope": "/evangelize",
+	"display": "standalone",
+	"background_color": "#ffffff",
+	"theme_color": "#ffffff",
+	"icons": [
+		{ "src": "/assets/evangelizeit/images/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "/assets/evangelizeit/images/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "/assets/evangelizeit/images/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}

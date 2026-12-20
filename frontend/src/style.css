@@ -1,0 +1,150 @@
+@import "frappe-ui/style.css";
+
+/* Frappe UI's own neutral tokens, plus one accent: the orange of the EvangelizeIT mark. */
+:root {
+	--accent: #e8520c;
+	--accent-ink: #b83a06;
+	--accent-wash: oklch(0.974 0.018 52);
+	--accent-line: oklch(0.89 0.07 50);
+}
+/* Frappe UI's quiet text is 4.17:1 on white. WCAG AA asks for 4.5:1, so these inks go one shade darker. */
+:root:not([data-theme="dark"]) {
+	--ink-gray-5: oklch(0.53 0 0);
+	--ink-amber-7: oklch(0.5 0.12 55);
+	--ink-blue-7: oklch(0.52 0.16 252);
+}
+[data-theme="dark"] {
+	--accent: #f26a24;
+	--accent-ink: #ff9a5e;
+	--accent-wash: oklch(0.27 0.045 45);
+	--accent-line: oklch(0.42 0.09 45);
+	--ink-gray-5: oklch(0.66 0 0);
+}
+
+html,
+body,
+#app {
+	height: 100%;
+	overscroll-behavior: none;
+}
+body {
+	background-color: var(--surface-base);
+	color: var(--ink-gray-8);
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* A grid item may shrink below its longest line, so truncated rows stay on a phone screen. */
+.grid > * {
+	min-width: 0;
+}
+
+/* A phone zooms the page when an input's text is under 16px. */
+@media (max-width: 767.98px) {
+	input:not([type="checkbox"]):not([type="radio"]),
+	textarea,
+	select {
+		font-size: 16px !important;
+	}
+	[data-sonner-toaster] {
+		--mobile-offset-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+	}
+}
+
+/* A thumb needs 44 px. Frappe UI draws its controls for a mouse pointer, so a phone gets taller ones. */
+@media (max-width: 1023.98px) {
+	.tap,
+	[data-slot="actions"] button {
+		min-height: 44px;
+		min-width: 44px;
+	}
+	input:not([type="checkbox"]):not([type="radio"]),
+	button[role="combobox"] {
+		min-height: 44px;
+	}
+}
+
+/* Settings rows: Frappe UI's padded Switch, at the size of the other rows in the sheet. */
+.you-row {
+	min-height: 3.5rem;
+	justify-content: center;
+	padding-inline: 0.5rem;
+}
+.you-row [data-slot="label"] {
+	font-size: 1rem;
+	color: var(--ink-gray-8);
+}
+.you-row span[class*="lucide-"] {
+	width: 1.25rem;
+	height: 1.25rem;
+	margin-inline-end: 1rem;
+}
+.you-row [data-slot="description"] {
+	padding-inline-start: 2.25rem;
+	font-size: 0.875rem;
+}
+
+/* A field as tall as the button beside it. */
+.tall,
+.tall input,
+input.tall {
+	min-height: 48px;
+}
+/* Segments a thumb can hit. */
+.segments [role="tab"],
+.segments [role="radio"],
+.segments button {
+	min-height: 44px;
+}
+/* Less space inside each segment, so that "Contacted 1" is not cut on a 320 px phone. */
+.segments [data-slot="tab-button"] > span {
+	padding-inline: 0.25rem;
+}
+
+/* Phone tabs: a label an older member can read. */
+[data-slot="mobile-nav-item"] .text-xs-medium {
+	font-size: 12.5px;
+}
+[data-slot="mobile-nav-item"][data-state="inactive"] .text-ink-gray-5 {
+	color: var(--ink-gray-6);
+}
+
+.card-swap-enter-active,
+.card-swap-leave-active {
+	transition:
+		transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
+		opacity 0.2s ease;
+}
+.card-swap-enter-from {
+	opacity: 0;
+	transform: translateX(28px) scale(0.98);
+}
+.card-swap-leave-to {
+	opacity: 0;
+	transform: translateX(-28px) scale(0.98);
+}
+.card-swap-leave-active {
+	position: absolute;
+	inset: 0;
+}
+
+.snap-row {
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+.snap-row::-webkit-scrollbar {
+	display: none;
+}
+.snap-row > * {
+	scroll-snap-align: start;
+	min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}

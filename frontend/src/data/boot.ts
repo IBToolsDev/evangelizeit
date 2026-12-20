@@ -1,0 +1,139 @@
+import { reactive } from "vue";
+
+import { ApiError, call } from "./api";
+import { setTranslations } from "./translate";
+
+/** The other IBTools apps that EvangelizeIT can connect to (connections.py on the server). */
+export type ConnectionName = "people" | "outreach" | "church_finder";
+
+/** Another IBTools app on the site, found through its ibt_* hook. */
+export interface Connection {
+	available: boolean;
+	connected: boolean;
+	title: string;
+	learn_more: string;
+}
+
+/** The member's own settings, kept in user defaults on the server. */
+export interface MemberSettings {
+	people_per_day: number;
+	reminder_hour: number;
+	reminders_on: boolean;
+	safe_mode: boolean;
+	name_on_links: boolean;
+	share_key: string;
+	/** From the people provider, else the Start question; null until known. */
+	age: "adult" | "minor" | null;
+	/** The connect card on Follow-up stays hidden until this date (YYYY-MM-DD). */
+	connect_hidden_until: string | null;
+}
+
+/** What evangelizeit.api.boot.get_boot answers. It holds no private data, so the phone keeps a copy. */
+export interface Boot {
+	user: { name: string; first_name: string; full_name: string; image: string | null };
+	csrf_token: string;
+	is_leader: boolean;
+	is_page_editor: boolean;
+	is_system_manager: boolean;
+	settings: {
+		ministry_name: string;
+		first_contact_hours: number;
+		keep_friend_days: number;
+		safe_mode_for_everyone: boolean;
+		default_page: string;
+		document_sharing: boolean;
+	};
+	member: MemberSettings;
+	connections: Record<ConnectionName, Connection>;
+	/** A <style> element with the website palette, from an ibt_palette_style hook, or "". */
+	palette_style: string;
+	lang: string;
+	rtl: boolean;
+	translations: Record<string, string>;
+	verse_translation: "KJV" | "WEB";
+	date_format: string;
+	time_format: string;
+	first_day_of_the_week: string;
+	time_zone: string;
+	site_name: string;
+}
+
+const KEPT = "evangelizeit-boot";
+
+/** The boot of the signed-in member. Reactive, so a changed setting shows on every screen. */
+export const boot = reactive({}) as Boot;
+
+/**
+ * Load the boot, or the copy kept on this phone when there is no signal. A guest goes to the sign-in page,
+ * and the answer is false. With no signal and no kept copy, it fails with an ApiError.
+ */
+export async function loadBoot(): Promise<boolean> {
+	let loaded: Boot | null;
+	try {
+		loaded = await fetchBoot();
+	} catch (error) {
+		const kept = localStorage.getItem(KEPT);
+		if (!(error instanceof ApiError && error.isNetworkError && kept)) throw error;
+		loaded = JSON.parse(kept) as Boot;
+	}
+	if (!loaded) {
+		const here = window.location.pathname + window.location.search;
+		window.location.replace(`/login?redirect-to=${encodeURIComponent(here)}`);
+		return false;
+	}
+	applyBoot(loaded);
+	return true;
+}
+
+/** Get a fresh boot, for a new CSRF token after a sign-in or when the signal comes back. */
+export async function refreshBoot(): Promise<void> {
+	const fresh = await fetchBoot();
+	if (fresh) applyBoot(fresh);
+}
+
+/** Change the member's settings in the boot and in the kept copy, after the server took them. */
+export function updateMember(values: Partial<MemberSettings>): void {
+	Object.assign(boot.member, values);
+	keepBoot();
+}
+
+/** Forget the kept copy, when the member signs out. */
+export function forgetBoot(): void {
+	localStorage.removeItem(KEPT);
+}
+
+async function fetchBoot(): Promise<Boot | null> {
+	const fresh = await call<Boot | { user: null }>("evangelizeit.api.boot.get_boot", {}, "GET");
+	if (!fresh.user) {
+		forgetBoot();
+		return null;
+	}
+	return fresh as Boot;
+}
+
+function applyBoot(loaded: Boot): void {
+	Object.assign(boot, loaded);
+	if (loaded.csrf_token) window.csrf_token = loaded.csrf_token;
+	setTranslations(loaded.translations);
+	document.documentElement.lang = loaded.lang;
+	document.documentElement.dir = loaded.rtl ? "rtl" : "ltr";
+	for (const old of document.head.querySelectorAll("style[data-palette]")) old.remove();
+	const palette = document.createElement("div");
+	palette.innerHTML = loaded.palette_style || "";
+	for (const style of palette.querySelectorAll("style")) {
+		style.dataset.palette = "";
+		document.head.append(style);
+	}
+	keepBoot();
+}
+
+/** Keep a copy for a start with no signal. The CSRF token stays out: it belongs to one session. */
+export function keepBoot(): void {
+	try {
+		localStorage.setItem(KEPT, JSON.stringify({ ...boot, csrf_token: "" }));
+	} catch (error) {
+		if (!(error instanceof DOMException && error.name === "QuotaExceededError")) throw error;
+		// Full storage keeps no copy, so an older copy (perhaps of another user) cannot open with no signal.
+		localStorage.removeItem(KEPT);
+	}
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<!-- The same page for every user (www/evangelize.py), so the service worker can keep it for use with no signal. -->
+		<title>EvangelizeIT</title>
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)" />
+		<link rel="manifest" href="/assets/evangelizeit/manifest.json" />
+		<link rel="icon" href="/assets/evangelizeit/images/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/assets/evangelizeit/images/apple-touch-icon.png" />
+		<script>
+			// Paint the saved light or dark scheme before the app loads (frappe-ui useColorScheme owns it after).
+			try {
+				var scheme = localStorage.getItem("theme");
+				if (scheme !== "light" && scheme !== "dark") {
+					scheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+				}
+				document.documentElement.setAttribute("data-theme", scheme);
+			} catch (error) {}
+		</script>
+	</head>
+	<body>
+		<div id="app"></div>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>
