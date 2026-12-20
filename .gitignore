@@ -13,7 +13,7 @@ downloads/
 eggs/
 .eggs/
 lib64/
-parts/
+/parts/
 sdist/
 var/
 wheels/
@@ -53,3 +53,9 @@ jspm_packages/
 
 # Aider AI Chat
 .aider*
+
+# The member app (frontend/) builds these; bench build makes them on install and deploy.
+evangelizeit/public/frontend/
+evangelizeit/www/evangelize.html
+evangelizeit/www/evangelize-sw.js
+frontend/node_modules/
