@@ -1,0 +1,104 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-20 23:30:00.000000",
+ "description": "The link of a member to their account on a church website.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "site",
+  "status",
+  "member_key",
+  "column_break_facts",
+  "church",
+  "age_status",
+  "leader_churches",
+  "checked_at"
+ ],
+ "fields": [
+  {
+   "description": "Empty after the user was deleted.",
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "User",
+   "options": "User"
+  },
+  {
+   "fieldname": "site",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Church Website",
+   "options": "Eit Church Site",
+   "reqd": 1
+  },
+  {
+   "default": "Waiting",
+   "description": "Waiting until the church office approves this site. Unlinking until the church website knows that the link ended.",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Waiting\nLinked\nUnlinking"
+  },
+  {
+   "fieldname": "member_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Member Key",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "column_break_facts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The church of the member on the church website, with its host.",
+   "fieldname": "church",
+   "fieldtype": "Data",
+   "label": "Church"
+  },
+  {
+   "description": "The age group that the church website gave: adult (18 or older) or minor.",
+   "fieldname": "age_status",
+   "fieldtype": "Select",
+   "label": "Age Group",
+   "options": "\nadult\nminor"
+  },
+  {
+   "description": "The churches whose replies the member may see as a leader, with their host.",
+   "fieldname": "leader_churches",
+   "fieldtype": "Small Text",
+   "label": "Leader Churches"
+  },
+  {
+   "description": "The time that the church website last gave these facts.",
+   "fieldname": "checked_at",
+   "fieldtype": "Datetime",
+   "label": "Facts From"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 23:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Church Link",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

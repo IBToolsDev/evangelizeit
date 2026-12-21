@@ -96,6 +96,7 @@ doc_events = {
 		"on_trash": [
 			"evangelizeit.private.delete_user_records",
 			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.forget_sharer",
+			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
 		]
 	},
 }
@@ -130,6 +131,7 @@ scheduler_events = {
 		"evangelizeit.jobs.purge.remove_expired_friends",
 		"evangelizeit.jobs.follow_up.blank_closed_replies",
 	],
+	"hourly_long": ["evangelizeit.jobs.church_sites.refresh"],
 }
 
 # IBTools connections (AGENTS.md, "Connections")

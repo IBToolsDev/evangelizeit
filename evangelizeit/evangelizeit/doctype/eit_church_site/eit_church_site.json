@@ -1,0 +1,144 @@
+{
+ "actions": [],
+ "autoname": "field:host",
+ "creation": "2026-12-20 23:30:00.000000",
+ "description": "A church website with churchit that this site sends replies to. The church office approves it once.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "host",
+  "url",
+  "title",
+  "status",
+  "column_break_checked",
+  "checked_at",
+  "last_error",
+  "requested_by",
+  "key_section",
+  "site_id",
+  "site_key",
+  "churches_section",
+  "churches"
+ ],
+ "fields": [
+  {
+   "description": "The address of the church website, in lower case.",
+   "fieldname": "host",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Host",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "label": "Website",
+   "options": "URL",
+   "read_only": 1
+  },
+  {
+   "description": "The name that the church website gives itself.",
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "read_only": 1
+  },
+  {
+   "default": "Registered",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Registered\nWaiting\nConnected\nStopped by the church\nStopped here\nNot approved\nRemoved by the church",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_checked",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The time of the last good answer from the church website.",
+   "fieldname": "checked_at",
+   "fieldtype": "Datetime",
+   "label": "Last Good Answer",
+   "read_only": 1
+  },
+  {
+   "description": "The code of the last problem, such as SiteStopped or unreachable.",
+   "fieldname": "last_error",
+   "fieldtype": "Data",
+   "label": "Last Problem",
+   "read_only": 1
+  },
+  {
+   "description": "The person who connected the church website first.",
+   "fieldname": "requested_by",
+   "fieldtype": "Link",
+   "label": "Connected By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "key_section",
+   "fieldtype": "Section Break",
+   "label": "Key"
+  },
+  {
+   "description": "The ID that the church website gave this site.",
+   "fieldname": "site_id",
+   "fieldtype": "Data",
+   "label": "Site ID",
+   "read_only": 1
+  },
+  {
+   "description": "The key that signs each call to the church website. Only the church website and this site have it.",
+   "fieldname": "site_key",
+   "fieldtype": "Password",
+   "label": "Site Key",
+   "read_only": 1
+  },
+  {
+   "fieldname": "churches_section",
+   "fieldtype": "Section Break",
+   "label": "Churches"
+  },
+  {
+   "description": "The churches of the church website that can get replies from this site.",
+   "fieldname": "churches",
+   "fieldtype": "Table",
+   "label": "Churches",
+   "options": "Eit Church Site Church",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-20 23:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Church Site",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Evangelism Leader"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1
+}

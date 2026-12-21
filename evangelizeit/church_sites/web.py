@@ -1,0 +1,119 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""The guarded way to a church website: host names only, public addresses only, https on port 443.
+
+A person types the address, so this site must not reach its own network (SSRF), or a new address after
+the check (DNS rebinding). requests has no such guard, so a call goes to the checked address with the TLS
+name check of the host, with no redirect, short timeouts and a size limit. It never writes an
+Integration Request, which would keep the whole call.
+
+The site config key eit_allow_local_church_sites (never developer_mode or allow_tests) also allows http,
+a port and localhost names, for a check with two local sites.
+"""
+
+import ipaddress
+import re
+from urllib.parse import urlsplit
+
+import frappe
+from frappe import _
+
+from evangelizeit import connections
+
+MAX_HOST_LENGTH = 100
+LABEL = re.compile(r"[a-z0-9-]+")
+LOCAL_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa", ".onion", ".test", ".invalid")
+
+
+def check_address(address: str) -> str:
+	"""The host of a church website address that a person typed (host, https://host or https://host/).
+
+	It gives the lower case IDNA host, with ":port" only for a local site, or a ValidationError.
+	"""
+	host = get_host(address or "", is_local_allowed())
+	if not host:
+		frappe.throw(_("We cannot find a church website at this address. Check the address and try again."))
+
+	return host
+
+
+def is_local_allowed() -> bool:
+	return bool(frappe.conf.get("eit_allow_local_church_sites"))
+
+
+def get_host(address: str, local: bool) -> str | None:
+	"""The host of an address, or None for an address that a church website cannot have."""
+	text = address.strip()
+	try:
+		parts = urlsplit(text if "://" in text else f"https://{text}")
+		port = parts.port
+	except ValueError:
+		return None
+
+	schemes = ("https", "http") if local else ("https",)
+	if parts.scheme not in schemes:
+		return None
+
+	if parts.username or parts.password or parts.query or parts.fragment or parts.path not in ("", "/"):
+		return None
+
+	if port is not None and not local:
+		return None
+
+	host = get_name(parts.hostname or "", local)
+	return f"{host}:{port}" if host and port is not None else host
+
+
+def get_name(hostname: str, local: bool) -> str | None:
+	"""The IDNA form of a host name, or None for an IP literal, a local name or a name that is not valid."""
+	try:
+		name = hostname.encode("idna").decode("ascii").lower()
+	except UnicodeError:
+		return None
+
+	if not name or is_ip_address(name) or len(name) > MAX_HOST_LENGTH:
+		return None
+
+	labels = name.split(".")
+	if not all(LABEL.fullmatch(label) for label in labels):
+		return None
+
+	if name == "localhost" or name.endswith(LOCAL_SUFFIXES):
+		is_localhost = name == "localhost" or name.endswith(".localhost")
+		return name if local and is_localhost else None
+
+	# A top-level domain starts with a letter: "127.1" or "0x7f.0.0.1" is an IPv4 address for getaddrinfo.
+	return name if len(labels) > 1 and labels[-1][0].isalpha() else None
+
+
+def is_ip_address(name: str) -> bool:
+	try:
+		ipaddress.ip_address(name)
+	except ValueError:
+		return False
+
+	return True
+
+
+def resolve(host: str) -> str:
+	"""One checked public address of a host, to pin the connection to.
+
+	Not built yet: until the guarded client lands, it raises ChurchUnreachable with the code unreachable.
+	"""
+	raise connections.get_error("unreachable", host)
+
+
+def send(
+	host: str, method: str, path: str, body: bytes = b"", headers: dict | None = None
+) -> tuple[int, dict]:
+	"""Send one call to a church website, pinned to an address that resolve checked.
+
+	Returns the HTTP status and the JSON object of the answer ({} when the body is not a JSON object). No
+	answer, a timeout, a DNS or TLS failure or an address that is not public raise ChurchUnreachable with the
+	code unreachable; a body over 256 KB raises ChurchRefused with the code answer.
+
+	Not built yet: until the guarded client lands, every call raises ChurchUnreachable with the code
+	unreachable, as a host that does not answer.
+	"""
+	raise connections.get_error("unreachable", host)

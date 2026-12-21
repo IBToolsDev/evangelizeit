@@ -1,0 +1,57 @@
+{
+ "actions": [],
+ "creation": "2026-12-20 23:30:00.000000",
+ "description": "A church of a church website, with the title and the contact line that this site keeps.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "church_id",
+  "title",
+  "contact_line",
+  "is_listed"
+ ],
+ "fields": [
+  {
+   "description": "The ID of the church on the church website.",
+   "fieldname": "church_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Church ID",
+   "reqd": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title"
+  },
+  {
+   "description": "The public phone or email line of the church. Guest pages show this copy.",
+   "fieldname": "contact_line",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Contact Line"
+  },
+  {
+   "default": "1",
+   "description": "Off when the last answer of the church website did not list the church. The row stays for its title and contact line.",
+   "fieldname": "is_listed",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Listed"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-20 23:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "Eit Church Site Church",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
