@@ -131,7 +131,9 @@ key names. Do not use User Settings: Frappe keeps them in Redis, and a cache cle
 ## Words
 
 - Every string that a user sees goes through `_()` in Python and Jinja, and `__()` in the frontend.
-- Write in ASD-STE100 Simplified Technical English, in short sentences, with no em dashes.
+- Write naturally, the way you would explain it to a colleague: plain words, sentences that flow, and no
+  more detail than the reader needs. Text that a user sees stays short. Never write an em dash or an en
+  dash.
 - The app never says prospect, lead, funnel, conversion, pipeline or seeker. It says friend, Talked,
   Invited, Come back and Hand over.
 
