@@ -135,6 +135,17 @@ export const PRESENT_LANGUAGES = [
 	{ label: "Español", value: "es" },
 ];
 
+/** A reply on one of my personal links, as its sharer sees it: the page and a status word, never the friend. */
+export interface LinkAnswer {
+	name: string;
+	page_title: string;
+	status: "Waiting" | "Contacted" | "With the church" | "Closed";
+	creation: string;
+}
+
+/** The answers to my links, newest first. Phase P2 fills it from the sharer's status endpoint. */
+export const linkAnswers = reactive<LinkAnswer[]>([]);
+
 /** The link that opens a page for a friend, with the member's share key so that replies come to the member. */
 export function getShareLink(page: string): string {
 	const link = new URL(`/g/${encodeURIComponent(page)}`, window.location.origin);
