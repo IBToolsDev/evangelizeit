@@ -26,6 +26,8 @@ export interface OutboxItem {
 	created: number;
 	/** Why the server refused it. Empty while it waits to be sent. */
 	refused: string;
+	/** When the server first failed on it (500), while it still does. */
+	failingSince?: number;
 }
 
 /** "sent" when the server has the record, "saved" when it waits on this phone. */
@@ -35,6 +37,8 @@ export type SaveState = "sent" | "saved";
 export const LIST_DOCTYPES = ["Eit Friend", "Eit Log"];
 /** Safe mode never keeps these on the phone: a reply holds a friend's name and contact. */
 const PRIVATE_DOCTYPES = [...LIST_DOCTYPES, "Eit Response"];
+/** An item that the server fails on for this long steps aside, so that the items behind it can go. */
+const LONGEST_FAULT = 60 * 60 * 1000;
 
 const store = createStore("evangelizeit-outbox", "items");
 /** Plain objects, replaced and never changed in place: IndexedDB cannot keep Vue's reactive proxies. */
@@ -153,7 +157,7 @@ export function startOutbox(): void {
 
 /** Put a refused item back in the queue and send it again. */
 export async function retry(item: OutboxItem): Promise<void> {
-	await keep({ ...item, refused: "" });
+	await keep({ ...item, refused: "", failingSince: undefined });
 	await replay();
 }
 
@@ -226,10 +230,10 @@ async function sendOne(item: OutboxItem): Promise<"sent" | "refused" | "wait"> {
 		});
 	} catch (error) {
 		if (!(error instanceof ApiError)) throw error;
-		if (mustWait(error)) return "wait";
+		if (await canGoLater(item, error)) return "wait";
 		// 409: the record exists, so an earlier run (or another tab) sent it.
 		if (error.status !== 409) {
-			await keep({ ...item, refused: error.message });
+			await keep({ ...item, refused: error.status === 500 ? __("The server cannot save this now. Please try again later.") : error.message });
 			return "refused";
 		}
 	}
@@ -249,8 +253,11 @@ async function remove(item: OutboxItem): Promise<void> {
 }
 
 /** No answer, an ended session, too many requests or a server fault: the same request can go again later. */
-function mustWait(error: ApiError): boolean {
-	return error.isNetworkError || sessionExpired.value || [401, 408, 429].includes(error.status) || error.status >= 500;
+async function canGoLater(item: OutboxItem, error: ApiError): Promise<boolean> {
+	if (error.status !== 500) return error.isNetworkError || sessionExpired.value || [401, 408, 429].includes(error.status) || error.status > 500;
+	const failingSince = item.failingSince ?? Date.now();
+	await keep({ ...item, failingSince });
+	return Date.now() - failingSince < LONGEST_FAULT;
 }
 
 /** One run at a time, also across tabs of the app. */
