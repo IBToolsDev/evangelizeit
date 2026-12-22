@@ -1,65 +1,66 @@
 # AGENTS.md
 
-Notes for anyone (person or agent) who changes EvangelizeIT. `README.md` tells what the app does and
-how to install it. This file gives the rules that a diff does not show. When you break one of these
-rules, nothing fails at once: a private list leaks, or a site without churchit stops working.
-
-Read this file before you add a doctype, a field, a hook, an endpoint, a job or a guest page.
+Notes for anyone, person or agent, who changes EvangelizeIT. `README.md` says what the app does and how
+to install it. This file holds the rules you can't see in a diff. When you break one, nothing fails right
+away: a private list leaks, or a site without churchit stops working. So read it before you add a doctype,
+a field, a hook, an endpoint, a job or a guest page.
 
 ## Where things are
 
 | Path | What it holds |
 | --- | --- |
-| `evangelizeit/evangelizeit/doctype/` | The doctypes of the module EvangelizeIT. Each name starts with "Eit ". |
-| `evangelizeit/private.py` | The private-record rules: the base class, the permission hooks and the refusals. |
-| `evangelizeit/connections.py` | The `ibt_*` hooks of other IBTools apps and the connection switches. |
-| `evangelizeit/member.py` | The settings of a member, kept as user defaults. All key names are here. |
+| `evangelizeit/evangelizeit/doctype/` | The doctypes. Every name starts with "Eit ". |
+| `evangelizeit/private.py` | The rules for private records: the base class, the permission hooks and the refusals. |
+| `evangelizeit/connections.py` | The one way to reach another IBTools app or a church, and the connection switches. |
+| `evangelizeit/church_sites/` | The connection to a churchit site on another server. |
+| `evangelizeit/member.py` | A member's settings, kept as user defaults. Every key name is here. |
 | `evangelizeit/roles.py` | The Evangelism Leader role and the role checks. |
+| `evangelizeit/sharing.py` | The words around a guest page and in its reply form. The guest page and Present both read them. |
 | `evangelizeit/api/` | Whitelisted endpoints. `boot.py` is the GET that starts the member app. |
-| `evangelizeit/jobs/` | Scheduled jobs. `hooks.py` names each job. |
-| `evangelizeit/library/` | The public-domain starter pages, one JSON file for each page. |
+| `evangelizeit/jobs/` | Scheduled jobs. `hooks.py` says when each one runs. |
+| `evangelizeit/library/`, `evangelizeit/setup/pages/` | The pages that come with the app, one JSON file each. |
+| `evangelizeit/setup/` | `sample_data.py` makes invented sample data and removes it again. `uninstall.py` removes what Frappe's uninstall leaves behind. |
 | `evangelizeit/www/` | `/evangelize` (the shell of the member app) and the guest pages under `/g/`. |
-| `frontend/` | The member app (Vue and frappe-ui). The build writes `evangelizeit/public/frontend/` and `evangelizeit/www/evangelize.html`. Git ignores both. |
-| `evangelizeit/tests/` | Tests that cover more than one doctype. The privacy suite is `test_privacy.py`. |
+| `frontend/` | The member app (Vue and frappe-ui). The build writes `evangelizeit/public/frontend/` and `evangelizeit/www/evangelize.html`, and git ignores both. |
+| `frontend/src/data/phone.ts`, `outbox.ts` | What a member's phone keeps, and what waits there to be sent. |
+| `evangelizeit/tests/` | Tests that cover more than one doctype. `test_privacy.py` checks the rules below. |
 
 ## Private records
 
-Eit Friend and Eit Log hold the list of a member. Only the member who made a row, and Administrator,
-can read it. No other member, no leader and no System Manager can open, list, search, export, share,
-assign, comment on or tag a row, in the app or in the desk. A System Manager can still run SQL in the
-System Console and download backups, and the app says so.
+Eit Friend and Eit Log hold a member's list. Only the member who made a row, and Administrator, can read
+it. Nobody else, not a leader and not a System Manager, can open, list, search, export, share, assign,
+comment on or tag a row, in the app or in the desk. A System Manager can still run SQL in the System
+Console and download backups, and the app tells members so.
 
 A private doctype:
 
-- extends `PrivateDocument` (`evangelizeit/private.py`) and is in `PRIVATE_DOCTYPES`.
-- has UUID naming and one permission row: All, if owner. The row has no share, export, print, email,
-  report or import right.
-- has no title field and no field in global search. It does not set `track_changes`, `track_seen`,
-  `track_views`, import, rename, auto repeat or web view.
-- links only to Eit doctypes.
-- has an entry in `has_permission`, `permission_query_conditions` and `user_data_fields` in
-  `hooks.py`.
+- extends `PrivateDocument` and is listed in `PRIVATE_DOCTYPES`, both in `private.py`
+- has UUID naming and one permission row: All, if owner, with no share, export, print, email, report or
+  import right
+- has no title field and nothing in global search, and leaves `track_changes`, `track_seen`,
+  `track_views`, import, rename, auto repeat and web view off
+- links only to other Eit doctypes
+- has an entry in `has_permission`, `permission_query_conditions` and `user_data_fields` in `hooks.py`
 
-`PrivateDocument` sends no realtime event, writes no feed entry and refuses a share. After a delete,
-it blanks every field, so the Deleted Document holds no text. The deletes of the app itself use
-`delete_permanently=True`, so they write no Deleted Document.
+`PrivateDocument` sends no realtime event, writes no feed entry and refuses a share. After a delete it
+blanks every field, so the Deleted Document holds no text. The app's own deletes use
+`delete_permanently=True` and leave no Deleted Document at all.
 
-`refuse_private_reference` refuses each record that points to a private doctype: a Comment, a ToDo, a
-File, a Tag Link, a Notification, a Webhook, an Assignment Rule, a Communication, a Flow Knowledge
-Source, a Report, an Automation Flow, a Milestone Tracker or a DuckDB Sync. A saved Report is refused
-because an Auto Email Report runs it with the permissions of any user that it names. When you find
-another doctype that can point to, show, copy or send records, add it to `REFERENCE_FIELDS` and to
-`doc_events` in `hooks.py`.
+`refuse_private_reference` stops any record that points to a private doctype, such as a Comment, a ToDo,
+a File, a Notification or a Report. A saved Report counts because an Auto Email Report runs it with the
+rights of whichever user it names. If you find another doctype that can point to, show, copy or send
+records, add it to `REFERENCE_FIELDS` and to `doc_events` in `hooks.py`.
 
 Other rules:
 
-- A log never changes: Eit Log has no write right.
-- When a friend is deleted, the logs of that friend keep the owner, the kind, the date and the page.
-  The friend and the note are blanked. The page stays, so the totals by title do not change.
-- A digest, a reminder, a push, an error log and a total hold counts only, never the name of a friend.
-- When a user is deleted, the rows of that user are deleted (`delete_user_records`).
-- `evangelizeit/tests/test_privacy.py` checks these rules. Run it after each change to a private
-  doctype, a permission, a hook or `private.py`.
+- A log never changes, so Eit Log has no write right.
+- When a friend is deleted, their logs keep the owner, kind, date and page, and lose the friend and the
+  note. That way the totals stay the same.
+- A digest, reminder, push, error log or total holds counts only, never a friend's name.
+- When a user is deleted, their rows go too (`delete_user_records`).
+
+Run `evangelizeit/tests/test_privacy.py` after any change to a private doctype, a permission, a hook or
+`private.py`.
 
 ## Roles
 
@@ -69,92 +70,136 @@ Other rules:
 | Leader | Evangelism Leader or System Manager (`roles.is_leader`) | Follow-up, Numbers, areas, connections |
 | Page editor | A System Manager, or a desk user who also has Evangelism Leader (`roles.is_page_editor`) | Pages and settings in the desk |
 
-Evangelism Leader has no desk access. `roles.make_leader_role` runs in `after_install` and
-`after_migrate`. It makes the role when it is missing and sets only `desk_access` to 0. The role is not
-a fixture: Frappe imports a Role fixture with force on each migrate, and that resets each field that an
-admin changed (churchit lost the two-factor setting of its roles in this way).
+Evangelism Leader has no desk access. `roles.make_leader_role` makes the role on install and after each
+migrate if it's missing, and otherwise only sets `desk_access` to 0. The role isn't a fixture, because
+Frappe imports a Role fixture again on every migrate and undoes whatever an admin changed. That's how
+churchit lost the two-factor setting on its roles.
 
-No Eit permission row names a role of another app. On a site without that app, Frappe would make the
-role as a desk role.
+Never name another app's role in an Eit permission row. On a site without that app, Frappe would make it,
+with desk access.
 
 ## Connections to other IBTools apps
 
-EvangelizeIT is complete on a site with only Frappe and EvangelizeIT. Each feature has a path that
-needs no other app: replies stay in EvangelizeIT, the age comes from the Start question, reminders go
-by email, and the site counts as one church.
+EvangelizeIT is complete on a site with only Frappe and EvangelizeIT. Every feature works without another
+app: replies stay in EvangelizeIT, the age comes from the Start question, reminders go out by email, and
+the site counts as one church.
 
-- Find another app only through an `ibt_*` hook, in `connections.py`. The last value of a hook wins.
-  Never check an app name, never import a module of another app, and never write a field name of
-  another app.
-- Each connection has a switch in Eit Settings. The switch is off by default. While it is off, send
-  nothing to that app, and call it for nothing that moves data.
-- The age of a member (a safety rule) and the palette apply when the hook exists, connected or not.
-- A new connection gets an entry in `CONNECTIONS` and a Check field in Eit Settings. The field has a
+- `connections.py` is the only way to a church. It answers the same whether churchit is on this site or
+  on another website, so no other file asks which one it is. On this site it finds the app through an
+  `ibt_*` hook, and the last value of a hook wins. Never check an app name, never import a module of
+  another app, and never write a field name of another app.
+- Each connection has a switch in Eit Settings, off by default. While it is off, send nothing new to that
+  app. `connect_people` covers churchit on this site and church websites. A withdrawal always goes out,
+  even with the switch off, because the friend asked for it.
+- Two things don't wait for the switch: a member's age, which is a safety rule, and the church's colors.
+- A new connection needs an entry in `CONNECTIONS` and a Check field in Eit Settings. Give the field a
   `depends_on` that reads `frappe.boot.evangelizeit_connections`, so the desk shows it only when the
-  app is on the site.
+  other app is on the site.
 
 | Hook | Declared by | Use |
 | --- | --- | --- |
-| `ibt_people_provider` | churchit | Hand-over of replies, age, church of a member, push, contact line |
-| `ibt_palette_style` | churchit | The colours of the church website |
-| `ibt_church_finder` | missionsit | Nearby churches on the guest page |
-| `ibt_outreach_page` | missionsit | Shows the Outreach switch |
-| `ibt_outreach_totals` | EvangelizeIT | The totals of a member on the missionsit Outreach page |
+| `ibt_people_provider` | churchit | Takes over replies, and knows a member's age and church, phone notifications and the contact line |
+| `ibt_palette_style` | churchit | The colors of the church's website |
+| `ibt_church_finder` | missionsit | Churches near the friend, on the guest page |
+| `ibt_outreach_page` | missionsit | Tells EvangelizeIT that there is an Outreach page to connect to |
+| `ibt_outreach_totals` | EvangelizeIT | A member's own totals, for the missionsit Outreach page |
 
-A people provider module sets `INTERFACE = 1`. A provider with another value counts as no provider.
+A people provider module sets `INTERFACE = 1`. A provider with any other value counts as no provider.
 
-## Settings of a member
+### Church websites
 
-The settings of a member (people a day, reminder hour, safe mode, share key, age answer and the
-others) are user defaults. Read and write them only through `evangelizeit/member.py`, which holds all
-key names. Do not use User Settings: Frappe keeps them in Redis, and a cache clear loses them.
+A church can run churchit on its own website. Its row is an Eit Church Site, and each member's sign-in
+there is an Eit Church Link. A church on another website is written as `host/id`.
+
+- Only `connections.py`, `api/church_sites.py`, `jobs/church_sites.py` and the Eit Church Site controller
+  import `church_sites/`. Every request goes through `church_sites/web.py`, which refuses private
+  addresses and redirects. Never call a church website with `requests` or `frappe.integrations`.
+- A site with churchit on it uses that churchit and no church website.
+- Only a leader connects a church website for everybody, and the church office approves it once. A
+  member's sign-in links that member and changes no setting.
+- The site key is a Password field, and the member key is a hidden field that only a System Manager can
+  read. Neither goes to the app, a log or a job argument, and neither does anything about a friend. Log
+  the host and the error code only.
+- `eit_allow_local_church_sites` in the site config lets a development site reach local addresses. Never
+  set it on a real site.
+- Test with `tests/fake_church_site.py`. It checks signatures the way churchit does.
+
+## Follow-up
+
+- `Eit Response.helper` is the person who makes the first contact, and it decides who can open a reply.
+  Never trust `_assign`, because any member can make a ToDo on a reply. The field isn't called
+  `assigned_to`, because Frappe's own assignment fills a field of that name without a check.
+- Change a reply only through `api/follow_up.py` or `jobs/hand_over.py`, which lock its row.
+  `refuse_app_fields` refuses a change to the fields that the app sets, from the desk or over REST.
+- Sent and Contacted means that the church has the record. Sent and Closed means that the church has also
+  processed it.
+- `EitResponse.blank` deletes the comments, files, emails and ToDos of a reply for good. When you add a
+  doctype that can hold a friend's details, add it to `ADDED_DOCTYPES`.
+
+## Visits
+
+- A door is named by its key, `town|street|number` (`eit_area.get_door_key`), and not by its area. That's
+  how a Do not visit holds for every team and every church, and stays when the area is deleted.
+- Leaders work the areas of their own churches, the same way as replies (`eit_area.can_lead_area`). An
+  area with no church is for every leader.
+- An area is assigned with a ToDo, and any member can make a ToDo. So the ToDo only decides what shows on
+  the Visits tab. The team of the area, a User Group, decides who can open it.
+- A door visit has no name and no free text, and it never changes. A phone can send one late or twice, so
+  it comes with the UUID and the time that the phone gave it.
+
+## A member's settings
+
+A member's settings (people a day, reminder hour, safe mode, share key, the 18 or older answer and the
+rest) are user defaults. Read and write them only through `evangelizeit/member.py`, which holds every key
+name. Don't use User Settings: Frappe keeps those in Redis, and a cache clear loses them.
 
 ## Endpoints and the boot
 
-- Keep an endpoint small. Put the rules in a controller or a module, and call them from the endpoint.
-- Give each whitelisted function typed parameters, and no `**kwargs`: Frappe checks typed parameters,
-  and `/api/method` adds `cmd` to the arguments.
-- A read is a GET and a write is a POST. Frappe rolls back a GET, so a GET that must write sets
+- Keep endpoints small. Put the rules in a controller or a module, and call them from the endpoint.
+- Type every parameter of a whitelisted function, because Frappe checks the types. Don't take `**kwargs`:
+  `/api/method` adds `cmd` to the arguments.
+- A read is a GET and a write is a POST. Frappe rolls a GET back, so a GET that has to write sets
   `frappe.local.flags.commit = True`.
-- `api/boot.py` is a contract with `frontend/src/data/boot.ts`. Add keys only. Do not rename or
-  remove a key. The phone keeps a copy of the boot, so it holds nothing private.
+- `api/boot.py` is a contract with `frontend/src/data/boot.ts`. Add keys, but never rename or remove one.
+  The phone keeps a copy of the boot, so it holds nothing private.
 
 ## Guest pages
 
-- The guest pages are `/g/<slug>`, `/g/<slug>/<n>` and `/g/withdraw/<token>`. A page cannot have the
-  slug `withdraw` (`eit_page.RESERVED_SLUGS`).
-- Each response stays under 100 KB. A Book or Scripture page shows one chapter for each request.
-- A library page is public domain: the author died before 1956, and the work was first published
-  before 1931. The text is a faithful copy of an old printing. Scripture is the KJV, with the WEB for
-  sites in the United Kingdom.
+- The guest pages are `/g/<slug>`, `/g/<slug>/<n>`, `/g/yes` and `/g/withdraw/<token>`. No page can have
+  the slug `yes` or `withdraw` (`eit_page.RESERVED_SLUGS`).
+- Keep every response under 100 KB. A Book or Scripture page shows one chapter at a time.
+- A library page is public domain: the author died before 1956, and the work was first published before
+  1931. Its text is a faithful copy of an old printing. Scripture is the KJV, or the WEB on sites in the
+  United Kingdom.
+- `insert_starter_pages` runs on install and never changes a page that exists, so a church's edits are
+  safe. A page you add later reaches existing sites only through a patch.
 
 ## Words
 
-- Every string that a user sees goes through `_()` in Python and Jinja, and `__()` in the frontend.
+- Every string a user sees goes through `_()` in Python and Jinja, and `__()` in the frontend.
 - Write naturally, the way you would explain it to a colleague: plain words, sentences that flow, and no
-  more detail than the reader needs. Text that a user sees stays short. Never write an em dash or an en
-  dash.
+  more detail than the reader needs. Text that a user sees stays short. Use US spelling, and never an em
+  dash or an en dash. Scripture and the old books keep the spelling and dashes of their printing.
 - The app never says prospect, lead, funnel, conversion, pipeline or seeker. It says friend, Talked,
   Invited, Come back and Hand over.
 
 ## Doctype JSON
 
-- When you change a doctype JSON by hand, set `modified` to a later time, or migrate skips the file.
-  Do not set a time in the future.
-- Each doctype has a one-line `description`, and each field that is not obvious has one too.
-- A Link to User stops the delete of that user. Blank the link in a User `on_trash` hook, as
+- When you edit a doctype JSON by hand, set `modified` to a later time, or migrate skips the file. Never
+  set it in the future.
+- Give each doctype a one-line `description`, and each field that isn't obvious one too.
+- A Link to User stops that user from being deleted. Blank the link in a User `on_trash` hook, as
   `eit_response.forget_sharer` does for `shared_by`.
 
 ## Code and tests
 
-- Each Python file starts with the IBTools header:
+- Start each Python file with the IBTools header:
   `# This source code is freely given for the sake of the gospel (Matthew 10:8)` and
   `# and is licensed under MIT No Attribution (MIT-0).`
-- Use native Frappe parts first: doctypes, hooks, permissions, ToDo, User Group, user defaults and
-  Log Settings. Add a new mechanism only for a gap in Frappe or for security, and give the reason in
-  its docstring.
-- Tests use `from frappe.tests import IntegrationTestCase`, invented names and `example.com`
-  addresses.
+- Use what Frappe already has: doctypes, hooks, permissions, ToDo, User Group, user defaults and Log
+  Settings. Add a mechanism of your own only for a gap in Frappe or for security, and say why in its
+  docstring.
+- Tests use `from frappe.tests import IntegrationTestCase`, made-up names and `example.com` addresses.
 - Before a commit, run:
 
 ```bash

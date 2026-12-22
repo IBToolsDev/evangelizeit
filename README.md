@@ -12,60 +12,65 @@ Personal evangelism · part of the [IBTools](https://github.com/IBToolsDev) suit
 
 ## What it is for
 
-EvangelizeIT helps the members of a church tell their friends about Jesus Christ and follow up
-faithfully. A member prays for a few friends each day, notes what happened, and shares a gospel page.
-A friend can reply on that page and ask the church for help. Leaders see the replies that wait for a
-first contact, plan visits from door to door, and see the totals of the work, with no names.
+EvangelizeIT helps church members tell their friends about Jesus Christ and follow up faithfully. You
+pray for a few friends each day, note how a talk went and share a gospel page. A friend can answer on
+that page and ask the church for help. Leaders see who still needs a first contact, plan door-to-door
+visits, and see how the work is going in totals, never in names.
 
-**Who it is for:** individual Christians, soul-winning teams and church outreach ministries.
+**Who it's for:** anyone who wants to share their faith, soul-winning teams and church outreach
+ministries.
 
 ## What it does
 
-Members use the app at `/evangelize` on a phone or a computer. A phone can add it to the home screen,
-and it works with no signal. Members and leaders need no desk access.
+Members use the app at `/evangelize`, on a phone or a computer. It can be added to a phone's home
+screen, and it keeps working without a signal. Nobody needs access to the desk to use it.
 
 | Part | Who | What it does |
 | --- | --- | --- |
-| Today | Member | Up to 5 friends to pray for, in a new order each day, and the next steps that are due. |
-| People | Member | A private list of first names. Each friend has how you know them, a next step and a date. |
-| Log | Member | One tap to note a prayer, a talk, a tract, an invite, a visit or help that you gave. |
-| Share | Member | Gospel pages and a library to show on your phone, send as a link or a QR code, or print. |
-| Visits | Member, leader | The streets that a leader planned, with an outcome for each door and a Do not visit list. |
-| Follow-up | Leader | Replies that wait for a first contact. Assign them, and close them with an outcome. |
-| Numbers | Leader | Totals for 8 weeks, for the church or a team, with no names. |
-| Guest page | Friend | A gospel page at `/g/<page>` that opens with no login, with a short reply form. |
+| Today | Members | A few friends to pray for, in a new order each day, and the next steps that are due. |
+| People | Members | Your own private list of first names, with how you know each one and what comes next. |
+| Log | Members | One tap to note a prayer, a talk, a tract, an invitation, a visit or help you gave. |
+| Share | Members | Gospel pages and a small library to show on your phone, send as a link or a QR code, or print. |
+| Visits | Members, leaders | The streets a leader has planned, a result for each door, and the homes that asked for no more visits. |
+| Follow-up | Leaders | Replies that still need a first contact. Assign them, and close them with an outcome. |
+| Numbers | Leaders | Totals for the last 8 weeks, for the church or a team, with no names. |
+| Guest page | Friends | A gospel page that opens without a login, with a short reply form. |
 
-When something is due, a member gets one email a day, at the hour that the member sets. Reminders
-give counts, never names.
+When something is due, a member gets one email a day at the hour they chose. It gives numbers, never
+names.
 
 ### A library to share
 
-EvangelizeIT ships public-domain tracts, short books and Scripture, for example "All of Grace" by
-C. H. Spurgeon and the Gospel of John. Each author died before 1956, and each work was first published
-before 1931. The text is a faithful copy of an old printing. Scripture is the King James Version, and
-sites in the United Kingdom get the World English Bible. Page editors can add the pages of your
-church, and unpublish or delete the starter pages.
+EvangelizeIT comes with public-domain tracts, short books and Scripture, such as "All of Grace" by
+C. H. Spurgeon and the Gospel of John. Every author died before 1956 and every work was first published
+before 1931, so your church can print and share them freely. Scripture is the King James Version, or the
+World English Bible on sites in the United Kingdom, where the Crown still holds the rights to the KJV.
+You can add your church's own pages, and unpublish or delete the ones that came with the app.
 
 ### Private by design
 
-The list of a member is private. Church leaders cannot open it, search it, export it or get notices
-about it, in the app or in the desk. Nothing about a friend goes to your church until the friend says
-yes. When you remove someone, the app keeps no copy. A System Manager of the site and the people who
+A member's list is their own. Church leaders can't open it, search it or export it, in the app or in the
+desk, and they never get a notice about it. Nothing about a friend reaches the church until that friend
+says yes. When you remove someone, the app keeps no copy. A System Manager of the site and the people who
 run the server can still reach every record, and backups keep copies until they expire.
 
-## Alone or with other IBTools apps
+## On its own or with other IBTools apps
 
 EvangelizeIT is complete on a site with only Frappe and EvangelizeIT. Replies stay in EvangelizeIT,
-reminders go by email, and the site counts as one church.
+reminders go out by email, and the whole site counts as one church.
 
-When another IBTools app is on the same site, a leader or a System Manager can connect it with one tap:
-in the app under You, Connections, or in the desk in **Eit Settings**. Each connection stays off until
-someone turns it on.
+If your church also uses Churchit or MissionsIT, connecting them takes a tap or two, in the app under
+your name or in the desk in **Eit Settings**. Every connection stays off until someone turns it on.
 
 | App | What you get when you connect it |
 | --- | --- |
-| [churchit](https://churchit.app) | After the first contact, each friend who replied goes to the follow-up of your church as a Connection Card. Reminders can also come by push, and leaders see the replies of their own church. Members see EvangelizeIT in the churchit member app. |
-| [missionsit](https://github.com/IBToolsDev/missionsit) | Your own totals show on the missionsit Outreach page. The guest page can show the churches near a friend. |
+| [Churchit](https://churchit.app) | After the first contact, each friend who replied arrives in your church's follow-up as a Connection Card, and leaders see the replies of their own church. |
+| [MissionsIT](https://github.com/IBToolsDev/missionsit) | Your own totals show on the MissionsIT Outreach page, and a guest page can show churches near your friend. |
+
+Your church's Churchit can be on this site or on a website of its own. If it's on its own website, enter
+its address in the app and sign in there. The church office approves the connection once, and after that
+each member can link their own account. When both apps are on one site, reminders can also come as phone
+notifications, and members find EvangelizeIT in the menu of the Churchit member app.
 
 ## Install
 
@@ -86,11 +91,19 @@ On a plain bench, use `bench get-app https://github.com/IBToolsDev/evangelizeit`
 
 After you install it:
 
-1. Give the Evangelism Leader role to your pastor and to the people in charge of outreach. Members
-   need no role: each user who can sign in can use the app.
-2. In the desk, open **Eit Settings**. Set the name of your ministry, the time for a first contact and
-   the consent text that the reply form shows.
-3. Tell your members to open `/evangelize` on their phones.
+1. Give the Evangelism Leader role to your pastor and the people in charge of outreach. Members don't
+   need a role: anyone who can sign in can use the app.
+2. In the desk, open **Eit Settings** and set the name of your ministry, how soon a reply should get a
+   first contact, and the consent text for the reply form.
+3. Ask your members to open `/evangelize` on their phones.
+
+## Manuals
+
+- [For members](docs/members.md)
+- [For leaders](docs/leaders.md)
+- [For page editors](docs/page-editors.md)
+- [Connections to Churchit and MissionsIT](docs/connections.md)
+- [The library](docs/library.md)
 
 ## The IBTools suite
 
