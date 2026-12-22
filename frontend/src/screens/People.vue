@@ -62,14 +62,14 @@
 				<Empty
 					v-if="isListAway"
 					class="mt-6"
-					icon="lucide-cloud-off"
+					art="cloud"
 					:title="__('Your list needs a signal')"
 					:text="__('It loads when you have a signal.')"
 				/>
 				<Empty
 					v-else-if="!friends.length && !isLoading"
 					class="mt-6"
-					icon="lucide-users-round"
+					art="people"
 					:title="__('Who are you praying for?')"
 					:text="__('Start with the people God has put near you. A first name is enough.')"
 				/>
@@ -82,7 +82,7 @@
 					@click="openSheet('add')"
 				/>
 			</div>
-			<div v-if="!isMobile" class="min-h-0 overflow-y-auto"><PersonView :name="selected" /></div>
+			<div v-if="!isMobile && (selected || isLoading)" class="min-h-0 overflow-y-auto"><PersonView :name="selected" /></div>
 		</div>
 	</template>
 </template>

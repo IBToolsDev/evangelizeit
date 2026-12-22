@@ -5,7 +5,7 @@
 			<Skeleton v-for="index in 4" :key="index" class="h-64 rounded-8" />
 		</div>
 		<div v-else-if="!pages.length" class="px-5 lg:px-0">
-			<Empty icon="lucide-book-open" :title="pagesError ? __('The pages did not load') : __('No pages yet')" :text="pagesError || __('A page editor of your church publishes pages in the desk.')">
+			<Empty :art="pagesError ? 'cloud' : 'page'" :title="pagesError ? __('The pages did not load') : __('No pages yet')" :text="pagesError || __('A page editor of your church publishes pages in the desk.')">
 				<Button v-if="pagesError" size="lg" class="mt-4 min-h-11" :label="__('Try again')" @click="loadPages()" />
 			</Empty>
 		</div>
@@ -79,7 +79,7 @@
 					<Empty
 						v-else
 						class="mt-3"
-						icon="lucide-send"
+						art="plane"
 						:title="__('You have not shared a page yet')"
 						:text="__('Share a page, and the replies to your links show here.')"
 					/>

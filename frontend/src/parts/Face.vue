@@ -22,12 +22,14 @@
 			:style="{ width: `${inner}px`, height: `${inner}px`, fontSize: `${inner * 0.36}px` }"
 			>{{ initials }}</span
 		>
-		<span
-			v-if="done"
-			class="absolute -bottom-0.5 -end-0.5 flex size-5 items-center justify-center rounded-full border-2 border-surface-base bg-accent text-white"
-		>
-			<span class="lucide-check size-3" aria-hidden="true" />
-		</span>
+		<Transition name="pop">
+			<span
+				v-if="done"
+				class="absolute -bottom-0.5 -end-0.5 flex size-5 items-center justify-center rounded-full border-2 border-surface-base bg-accent text-white"
+			>
+				<span class="lucide-check size-3" aria-hidden="true" />
+			</span>
+		</Transition>
 	</span>
 </template>
 

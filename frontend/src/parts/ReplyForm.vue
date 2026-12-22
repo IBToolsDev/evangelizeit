@@ -60,7 +60,7 @@
 		</div>
 	</form>
 	<div v-else class="my-auto py-4" role="status">
-		<span class="flex size-14 items-center justify-center rounded-full bg-accent text-white"><span class="lucide-check size-7" aria-hidden="true" /></span>
+		<DoneCheck />
 		<h2 class="mt-5 text-[1.9rem] font-semibold leading-tight tracking-tight text-ink-gray-9">{{ words.thanks_to.replace("{0}", sentTo) }}</h2>
 		<p class="mt-3 text-p-2xl text-ink-gray-6">{{ words.after }}</p>
 		<template v-if="hasReading">
@@ -89,6 +89,7 @@ import { ApiError } from "@/data/api";
 import { FIRST_READING, type PresentWords, getPage } from "@/data/pages";
 import { type Want, addReply } from "@/data/replies";
 import { __ } from "@/data/translate";
+import DoneCheck from "@/parts/DoneCheck.vue";
 import UnderAge from "@/parts/UnderAge.vue";
 import { isContact } from "@/share";
 

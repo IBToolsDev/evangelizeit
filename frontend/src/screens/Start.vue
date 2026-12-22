@@ -14,11 +14,16 @@
 			<p v-if="hint" class="mt-2 text-p-base text-ink-red-7" role="alert">{{ hint }}</p>
 			<ul class="mt-5 space-y-1">
 				<li v-for="(firstName, index) in names" :key="firstName" class="flex min-h-14 items-center gap-3.5">
-					<Face :name="firstName" :tone="TONES[index % TONES.length]" :size="42" />
+					<Face :name="firstName" :tone="TONES[index % TONES.length]" :size="42" class="pop" />
 					<span class="min-w-0 flex-1 truncate text-xl-medium text-ink-gray-9">{{ firstName }}</span>
 					<button class="flex size-11 items-center justify-center text-ink-gray-6" :aria-label="__('Remove {0}', [firstName])" @click="names.splice(index, 1)">
 						<span class="lucide-x size-5" aria-hidden="true" />
 					</button>
+				</li>
+				<!-- Room for the next names. -->
+				<li v-for="index in Math.max(0, 3 - names.length)" :key="index" class="flex min-h-14 items-center gap-3.5" :class="FADES[names.length + index - 1]" aria-hidden="true">
+					<span class="size-[42px] shrink-0 rounded-full border-2 border-dashed border-outline-gray-3" />
+					<span class="h-2.5 w-24 rounded-full bg-surface-gray-3" />
 				</li>
 			</ul>
 			<div class="mt-auto pt-8">
@@ -62,6 +67,7 @@ import Mark from "@/parts/Mark.vue";
 import { showError } from "@/ui";
 
 const TONES: Tone[] = ["amber", "green", "blue", "violet", "red"];
+const FADES = ["", "opacity-60", "opacity-30"];
 const router = useRouter();
 const name = ref("");
 const hint = ref("");

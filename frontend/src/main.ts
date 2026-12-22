@@ -30,8 +30,10 @@ async function start(): Promise<void> {
 	mountApp();
 }
 
-/** With no signal and no copy kept on this phone, the app cannot start. */
+/** With no signal and no copy kept on this phone, the app cannot start. The mark of the opening screen stays. */
 function showStartError(): void {
+	const mark = document.querySelector("#app svg")!;
+	mark.classList.remove("breathing");
 	const box = document.createElement("main");
 	box.className = "flex h-full flex-col items-center justify-center gap-4 px-8 text-center";
 	const message = document.createElement("p");
@@ -41,6 +43,6 @@ function showStartError(): void {
 	button.className = "min-h-12 rounded-6 bg-surface-gray-2 px-6 text-lg-medium text-ink-gray-9";
 	button.textContent = __("Try again");
 	button.addEventListener("click", () => window.location.reload());
-	box.append(message, button);
+	box.append(mark, message, button);
 	document.getElementById("app")?.replaceChildren(box);
 }

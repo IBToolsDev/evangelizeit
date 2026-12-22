@@ -182,6 +182,20 @@ Frappe keeps those in Redis, and a cache clear loses them.
 - `insert_starter_pages` runs on install and never changes a page that exists, so a church's edits are
   safe. A page you add later reaches existing sites only through a patch.
 
+## Drawings and motion
+
+A drawing helps a screen say one thing. Keep them few: at most one on a screen, gray lines with one part in
+`var(--accent)`, and hidden from screen readers.
+
+- `parts/Empty.vue` shows one from `parts/Art.vue` where a screen has nothing to show yet.
+- `parts/Sprout.vue` stands for what God makes grow: after the prayers of the day, in Numbers and in the
+  pull to refresh. `parts/DoneCheck.vue` says that something worked.
+- A motion plays once and is over in about a second. Only while something loads may one repeat. For a
+  member who asks for less motion, `style.css` turns them off.
+- A pull at the top of a phone screen loads the lists again. A screen that loads data of its own hands its
+  load to `onRefresh()` in `data/refresh.ts`.
+- `frontend/index.html` holds the opening screen. Its mark is the drawing of `parts/Mark.vue`.
+
 ## Words
 
 - Every string a user sees goes through `_()` in Python and Jinja, and `__()` in the frontend.

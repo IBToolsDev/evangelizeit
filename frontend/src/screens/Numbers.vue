@@ -1,19 +1,22 @@
 <template>
 	<PageTop :title="__('Numbers')" :back="isMobile ? '/' : ''" />
 	<div class="mx-auto w-full max-w-[40rem] px-5 pb-12 pt-4 lg:max-w-[64rem] lg:px-8 lg:pt-7">
-		<figure class="rounded-8 bg-surface-gray-2 p-5 lg:p-7">
-			<blockquote class="text-p-2xl text-ink-gray-8">{{ __("I have planted, Apollos watered; but God gave the increase.") }}</blockquote>
-			<figcaption class="mt-2 text-lg text-ink-gray-6">{{ __("1 Corinthians 3:6") }}</figcaption>
-		</figure>
+		<div class="flex items-center justify-between gap-4 rounded-8 bg-surface-gray-2 p-5 lg:p-7">
+			<figure>
+				<blockquote class="text-p-2xl text-ink-gray-8">{{ __("I have planted, Apollos watered; but God gave the increase.") }}</blockquote>
+				<figcaption class="mt-2 text-lg text-ink-gray-6">{{ __("1 Corinthians 3:6") }}</figcaption>
+			</figure>
+			<Sprout class="w-20 shrink-0" :is-loading="!numbers && !error" />
+		</div>
 
-		<Empty v-if="error" class="mt-6" icon="lucide-cloud-off" :title="__('Numbers did not load')" :text="error">
+		<Empty v-if="error" class="mt-6" art="cloud" :title="__('Numbers did not load')" :text="error">
 			<Button class="mt-4 min-h-11" size="lg" variant="solid" :label="__('Try again')" @click="load" />
 		</Empty>
 		<p v-else-if="!numbers" role="status" class="mt-6 text-lg text-ink-gray-6">{{ __("Counting...") }}</p>
 		<Empty
 			v-else-if="!numbers.scopes.length"
 			class="mt-6"
-			icon="lucide-chart-column"
+			art="chart"
 			:title="__('No totals yet')"
 			:text="__('You do not lead a church here yet, so there is nothing to count.')"
 		/>
@@ -84,10 +87,12 @@ import { BarChart, NumberCard } from "frappe-ui/charts";
 import { computed, ref, watch } from "vue";
 
 import { type Count, type NumberTotal, type Numbers, getNumbers, toChartValue } from "@/data/numbers";
+import { onRefresh } from "@/data/refresh";
 import { __ } from "@/data/translate";
 import { formatDate } from "@/dates";
 import Empty from "@/parts/Empty.vue";
 import PageTop from "@/parts/PageTop.vue";
+import Sprout from "@/parts/Sprout.vue";
 import { isMobile } from "@/ui";
 
 const GRAY = "#9a9a9a";
@@ -124,4 +129,5 @@ function getShare(value: Count, total: Count): number {
 }
 
 watch(scope, load, { immediate: true });
+onRefresh(load);
 </script>

@@ -119,11 +119,7 @@
 		<Skeleton class="h-24 w-full rounded-6" />
 	</div>
 	<div v-else class="mx-auto max-w-[32rem] px-5 py-16">
-		<Empty
-			icon="lucide-users-round"
-			:title="name ? __('This person is not on your list') : __('No one here yet')"
-			:text="__('Add the people God has put near you. A first name is enough.')"
-		/>
+		<Empty art="people" :title="__('This person is not on your list')" :text="__('Add the people God has put near you. A first name is enough.')" />
 	</div>
 </template>
 
@@ -136,6 +132,7 @@ import { isOffline } from "@/data/api";
 import { boot } from "@/data/boot";
 import { getFriend, hasPrayedToday, isLoading, isMinorMember, prayFor, removeFriend, setNextStep } from "@/data/friends";
 import { LOG_KINDS, addLog, getLogs, loadLogs } from "@/data/logs";
+import { onRefresh } from "@/data/refresh";
 import { __ } from "@/data/translate";
 import { formatDate, getDayLabel, getRemindLabel } from "@/dates";
 import Chip from "@/parts/Chip.vue";
@@ -159,14 +156,8 @@ const NEXT_STEPS = [
 	{ key: "share", label: __("Share"), days: 7, text: (name: string) => __("Share the gospel with {0}", [name]) },
 ];
 
-watch(
-	[() => friend.value?.name, isOffline],
-	async ([name]) => {
-		isAway.value = false;
-		if (name) isAway.value = !(await loadLogs(name));
-	},
-	{ immediate: true },
-);
+watch([() => friend.value?.name, isOffline], loadTimeline, { immediate: true });
+onRefresh(loadTimeline);
 
 const actions = computed(() => [
 	{
@@ -183,6 +174,12 @@ const menu = computed(() => [
 	{ label: __("Change details"), icon: "lucide-pencil", onClick: () => openSheet("edit", { friend: friend.value }) },
 	{ label: __("Remove from my list"), icon: "lucide-trash-2", theme: "red" as const, onClick: () => confirmRemove() },
 ]);
+
+async function loadTimeline(): Promise<void> {
+	const name = friend.value?.name;
+	isAway.value = false;
+	if (name) isAway.value = !(await loadLogs(name));
+}
 
 function confirmRemove(): void {
 	const gone = friend.value!;

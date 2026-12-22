@@ -14,7 +14,7 @@
 					<h1 id="pray-title" class="text-4xl-semibold tracking-tight text-ink-gray-9">
 						{{ shown ? __("Pray") : __("You prayed for everyone") }}
 					</h1>
-					<span class="text-lg tabular-nums text-ink-gray-6 lg:text-base">{{ __("{0} of {1} today", [prayedCount, todaysFriends.length]) }}</span>
+					<span class="shrink-0 text-lg tabular-nums text-ink-gray-6 lg:text-base">{{ __("{0} of {1} today", [prayedCount, todaysFriends.length]) }}</span>
 				</div>
 
 				<ul class="mt-4 flex gap-1.5 lg:gap-4">
@@ -64,10 +64,13 @@
 								<Button size="lg" variant="outline" class="min-h-12 px-5 text-lg-medium" :label="__('Later')" @click="skip()" />
 							</div>
 						</article>
-						<article v-else key="all" class="rounded-8 bg-surface-gray-2 p-5 lg:p-7">
-							<p class="text-p-2xl text-ink-gray-8">{{ getIncreaseVerse()[0] }}</p>
-							<p class="mt-2 text-lg text-ink-gray-6">{{ getIncreaseVerse()[1] }}</p>
-							<p class="mt-5 text-p-lg text-ink-gray-7">{{ __("Tomorrow you pray for {0}.", [tomorrow]) }}</p>
+						<article v-else key="all" class="flex items-center justify-between gap-4 rounded-8 bg-surface-gray-2 p-5 lg:p-7">
+							<div>
+								<p class="text-p-2xl text-ink-gray-8">{{ getIncreaseVerse()[0] }}</p>
+								<p class="mt-2 text-lg text-ink-gray-6">{{ getIncreaseVerse()[1] }}</p>
+								<p class="mt-5 text-p-lg text-ink-gray-7">{{ __("Tomorrow you pray for {0}.", [tomorrow]) }}</p>
+							</div>
+							<Sprout class="w-20 shrink-0" />
 						</article>
 					</Transition>
 				</div>
@@ -79,8 +82,8 @@
 				>
 			</section>
 			<section v-else :aria-label="__('Pray')">
-				<Empty v-if="isListAway" icon="lucide-cloud-off" :title="__('Your list needs a signal')" :text="__('It loads when you have a signal.')" />
-				<Empty v-else icon="lucide-users-round" :title="__('Who are you praying for?')" :text="__('Start with the people God has put near you. A first name is enough.')">
+				<Empty v-if="isListAway" art="cloud" :title="__('Your list needs a signal')" :text="__('It loads when you have a signal.')" />
+				<Empty v-else art="people" :title="__('Who are you praying for?')" :text="__('Start with the people God has put near you. A first name is enough.')">
 					<Button size="lg" variant="solid" class="mt-4 min-h-11 px-5" icon-left="lucide-user-round-plus" :label="__('Add someone')" @click="openSheet('add')" />
 				</Empty>
 				<figure class="mt-6 px-1">
@@ -89,7 +92,7 @@
 				</figure>
 			</section>
 
-			<section :aria-label="__('Next')">
+			<section v-if="next.length || friends.length" :aria-label="__('Next')">
 				<Head :title="__('Next')" />
 				<ul v-if="next.length" class="mt-1 divide-y divide-outline-gray-1">
 					<li v-for="item in next" :key="item.key">
@@ -113,7 +116,7 @@
 						</button>
 					</li>
 				</ul>
-				<Empty v-else class="mt-3" icon="lucide-calendar-check" :title="__('Nothing due')" :text="__('Add a next step on a person, and it shows here on the day.')" />
+				<Empty v-else class="mt-3" art="sun" :title="__('Nothing due')" :text="__('Add a next step on a person, and it shows here on the day.')" />
 			</section>
 		</div>
 	</div>
@@ -136,6 +139,7 @@ import Empty from "@/parts/Empty.vue";
 import Face from "@/parts/Face.vue";
 import Head from "@/parts/Head.vue";
 import PageTop from "@/parts/PageTop.vue";
+import Sprout from "@/parts/Sprout.vue";
 import { openSheet, showError, showSaved } from "@/ui";
 
 const router = useRouter();

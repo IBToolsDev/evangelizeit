@@ -13,7 +13,7 @@
 		<div v-if="isLoadingReplies" class="mt-5 grid gap-6 lg:grid-cols-3" aria-busy="true" :aria-label="__('Loading the replies')">
 			<Skeleton v-for="index in 3" :key="index" class="h-28 w-full rounded-7" />
 		</div>
-		<Empty v-else-if="repliesError && !replies.length" class="mt-5" icon="lucide-message-circle-reply" :title="__('The replies did not load')" :text="repliesError">
+		<Empty v-else-if="repliesError && !replies.length" class="mt-5" art="cloud" :title="__('The replies did not load')" :text="repliesError">
 			<Button size="lg" class="mt-4 min-h-11" :label="__('Try again')" @click="loadReplies()" />
 		</Empty>
 		<template v-else>
@@ -48,7 +48,9 @@
 							</button>
 						</li>
 					</ul>
-					<p v-else class="rounded-7 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-lg text-ink-gray-6 lg:mt-3">{{ column.empty }}</p>
+					<p v-else class="rounded-7 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-lg text-ink-gray-6 lg:mt-3">
+						<Art v-if="column.status === 'Waiting'" name="letter" class="mx-auto mb-3 w-24" />{{ column.empty }}
+					</p>
 				</section>
 			</div>
 		</template>
@@ -76,6 +78,7 @@ import {
 } from "@/data/replies";
 import { __ } from "@/data/translate";
 import { getAgoLabel } from "@/dates";
+import Art from "@/parts/Art.vue";
 import ConnectCard from "@/parts/ConnectCard.vue";
 import Empty from "@/parts/Empty.vue";
 import Face from "@/parts/Face.vue";

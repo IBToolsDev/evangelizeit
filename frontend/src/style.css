@@ -137,6 +137,48 @@ input.tall {
 	color: var(--ink-gray-6);
 }
 
+/* Something worked: its check comes in with a small pop, and a check or a cross with .drawn draws itself. */
+.pop,
+.pop-enter-active,
+[data-sonner-toast][data-type="success"] [data-icon] svg {
+	animation: pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.pop .drawn,
+.breathing .drawn {
+	stroke-dasharray: 1;
+	animation: draw 0.45s 0.25s ease-out backwards;
+}
+[data-sonner-toast][data-type="success"] [data-icon] svg {
+	animation-delay: 0.15s;
+}
+/* The mark while the app or a page loads. It waits a moment, so that a fast start does not flash. */
+.breathing {
+	animation:
+		appear 0.25s 0.15s ease-out backwards,
+		breathe 1.2s 0.8s ease-in-out infinite alternate;
+}
+@keyframes pop {
+	from {
+		opacity: 0;
+		transform: scale(0.4);
+	}
+}
+@keyframes draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes breathe {
+	to {
+		transform: scale(0.9);
+	}
+}
+
 .card-swap-enter-active,
 .card-swap-leave-active {
 	transition:
@@ -169,11 +211,13 @@ input.tall {
 	min-width: 0;
 }
 
+/* Frappe UI's spinner turns slowly for a member who asks for less motion, so it is left alone. */
 @media (prefers-reduced-motion: reduce) {
-	*,
+	*:not(.fui-spinner),
 	*::before,
 	*::after {
 		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 	}
 }
