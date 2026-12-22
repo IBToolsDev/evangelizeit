@@ -25,7 +25,7 @@ STATUSES = {
 
 
 class EitChurchSite(Document):
-	"""A church website with churchit that this site sends replies to (cross_site.md 3.1)."""
+	"""A church website with churchit that this site sends replies to."""
 
 	def on_trash(self):
 		self.check_unused()

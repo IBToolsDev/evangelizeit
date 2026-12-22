@@ -12,7 +12,7 @@ ACTIVE = (connections.WAITING, connections.LINKED)
 
 
 class EitChurchLink(Document):
-	"""The link of a member to their account on a church website (cross_site.md 3.3)."""
+	"""The link of a member to their account on a church website."""
 
 	def validate(self):
 		self.check_one_active_link()
@@ -76,7 +76,7 @@ def link_member(user: str, host: str, member_key: str, facts: dict | None) -> No
 
 
 def forget_user(user, method=None) -> None:
-	"""User on_trash: no link or site keeps the user, so nothing stops the delete (cross_site.md 2.3).
+	"""User on_trash: no link or site keeps the user, so nothing stops the delete.
 
 	Each link loses the user and waits as Unlinking, so the hourly job tells the church website. A link of
 	a site that the church removed has no one to tell, so it goes at once, with no age answer for the user.

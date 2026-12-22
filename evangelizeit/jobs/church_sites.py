@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The hourly refresh of the church websites and of the links of members (cross_site.md 4.7).
+"""The hourly refresh of the church websites and of the links of members.
 
 It never sets the church of this site. Each row is read again and locked after the answer came, and saved
 before the next call, so a slow church website holds no row.

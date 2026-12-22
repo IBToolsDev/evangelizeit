@@ -47,7 +47,7 @@ UNLINKING = "Unlinking"
 CONTACT_STATUSES = ("waiting", "done", "gone")
 GONE = "gone"
 STATUS_BATCH = 100
-# The contact check (cross_site.md 5.3.3)
+# The contact check
 DATA_LENGTH = 140
 # The name of an Eit Response: a UUID in its usual form, as the church website checks it.
 REFERENCE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
@@ -164,8 +164,8 @@ def is_connected(name: str) -> bool:
 def get_connection_states() -> dict:
 	"""For the boot: each connection, whether its app is on the site, whether it is on, and its name.
 
-	people also holds the church website keys of cross_site.md 4.9. The boot never holds a site key, a
-	member key, a site id or a token.
+	people also holds the state of the church website. The boot never holds a site key, a member key, a
+	site id or a token.
 	"""
 	settings = frappe.get_cached_doc("Eit Settings")
 	states = {}
@@ -423,7 +423,7 @@ def split_id(value: str | None) -> tuple[str, str] | None:
 
 
 def check_contact(contact: dict) -> None:
-	"""The contact check of cross_site.md 5.3.3, with Frappe's own phone and email rules, before both paths.
+	"""The contact check, with Frappe's own phone and email rules, before both paths.
 
 	Raises ChurchRefused with the code contact. The message names the field, never its value.
 	"""

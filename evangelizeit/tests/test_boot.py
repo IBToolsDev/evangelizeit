@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The boot GET: the contract with frontend/src/data/boot.ts (build brief, "The boot")."""
+"""The boot GET: the contract with frontend/src/data/boot.ts."""
 
 from unittest.mock import patch
 

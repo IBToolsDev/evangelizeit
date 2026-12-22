@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Connecting a church website: the sign-in with PKCE and the endpoints of the app (cross_site.md 8.1)."""
+"""Connecting a church website: the sign-in with PKCE and the endpoints of the app."""
 
 from contextlib import suppress
 from unittest.mock import patch

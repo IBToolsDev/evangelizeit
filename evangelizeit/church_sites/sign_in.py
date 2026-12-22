@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""How a leader or a member connects a church website: find it, sign in there, come back (cross_site.md 4.7).
+"""How a leader or a member connects a church website: find it, sign in there, come back.
 
 The person signs in on the church website and taps Allow there. This site then trades the code for an
 access token with PKCE, uses the token once in the same request, and keeps no token. The church website

@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The hourly refresh of the church websites and of the links of members (cross_site.md 4.7 and 8.1)."""
+"""The hourly refresh of the church websites and of the links of members."""
 
 from datetime import timedelta
 from unittest.mock import patch

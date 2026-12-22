@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""How the app connects a church website and the account of a member there (cross_site.md 4.8)."""
+"""How the app connects a church website and the account of a member there."""
 
 import frappe
 from frappe import _

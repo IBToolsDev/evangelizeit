@@ -1,11 +1,11 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A churchit site on another server, for tests (connections_api.md 6.2).
+"""A churchit site on another server, for tests.
 
 FakeChurchSite patches evangelizeit.church_sites.web.send and web.resolve, so the layer runs its own signing
 and answer check, and the 10 ibt_people.* functions answer in this process with the JSON, the error classes
-and the HTTP statuses of cross_site.md 5.3.1 to 5.3.4.
+and the HTTP statuses of churchit.
 """
 
 import hmac
@@ -89,7 +89,7 @@ STATE_FIELDS = ("status", "accepts", "down", "refuse", "lose_answers")
 
 
 class Refusal(Exception):
-	"""An error class of the church website (cross_site.md 5.3.4)."""
+	"""An error class of the church website."""
 
 	def __init__(self, exc_type: str):
 		super().__init__(exc_type)
@@ -330,7 +330,7 @@ class FakeChurchSite:
 		return getattr(self, function)(data)
 
 	def check_signature(self, method: str, path: str, query: str, body: bytes, headers: dict) -> None:
-		"""get_signed_site of churchit (cross_site.md 5.3.2), with the real client.sign."""
+		"""get_signed_site of churchit, with the real client.sign."""
 		if method == "POST":
 			assert headers.get("Content-Type") == "application/octet-stream", "A signed POST is a raw body."
 

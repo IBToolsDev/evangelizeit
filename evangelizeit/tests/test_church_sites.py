@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The connection layer alone, with a people provider and with a church website (cross_site.md 8.1)."""
+"""The connection layer alone, with a people provider and with a church website."""
 
 import json
 import time
@@ -1074,7 +1074,7 @@ class TestAddressCheck(IntegrationTestCase):
 
 
 class TestChurchPaths(IntegrationTestCase):
-	"""The example of connections_api.md 7, as it is written there (setUpClass adds the test users)."""
+	"""A member's church and a reply's way to it, on this site and on another website."""
 
 	@classmethod
 	def setUpClass(cls):

@@ -4,7 +4,7 @@
 """A people provider for tests: it answers interface 1 as churchit would through ibt_people_provider.
 
 Its answers come from module state. use_fake_provider(**state) resets the state and points the hooks at
-this module for one block (connections_api.md 6.1).
+this module for one block.
 """
 
 import sys
