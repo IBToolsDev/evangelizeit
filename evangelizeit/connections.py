@@ -629,9 +629,15 @@ def get_church_finder():
 def get_my_totals(user: str, from_date: str, to_date: str) -> list[dict]:
 	"""ibt_outreach_totals: the user's own totals as [{"label", "value"}], [] while connect_outreach is off.
 
-	P5 fills it.
+	from_date and to_date are ISO dates, both inclusive. The labels are translated and each value is an int.
 	"""
-	return []
+	if not is_connected("outreach"):
+		return []
+
+	# Imported here: evangelizeit.numbers imports this module.
+	from evangelizeit.numbers import get_member_totals
+
+	return get_member_totals(user, from_date, to_date)
 
 
 def extend_bootinfo(bootinfo) -> None:
