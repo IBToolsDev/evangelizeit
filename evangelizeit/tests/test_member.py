@@ -10,7 +10,7 @@ from frappe.tests import IntegrationTestCase
 
 from evangelizeit import member
 from evangelizeit.api import member as api
-from evangelizeit.tests.users import MEMBER_A, MEMBER_B, make_test_users
+from evangelizeit.tests.users import MEMBER_A, MEMBER_B, make_test_users, make_user
 
 
 class TestMemberSettings(IntegrationTestCase):
@@ -83,3 +83,14 @@ class TestMemberSettings(IntegrationTestCase):
 			api.sign_out_other_devices()
 
 		clear_sessions.assert_called_once_with(user=MEMBER_A, keep_current=True, force=True)
+
+	def test_a_new_user_with_a_deleted_address_starts_without_the_old_settings(self):
+		address = make_user("eit-leaves@example.com", "Demas")
+		member.set_age_answer(address, True)
+		member.new_share_key(address)
+
+		frappe.delete_doc("User", address, ignore_permissions=True)
+		make_user(address, "Mark")
+
+		self.assertIsNone(member.get_age_answer(address))
+		self.assertIsNone(member.get_share_key(address))

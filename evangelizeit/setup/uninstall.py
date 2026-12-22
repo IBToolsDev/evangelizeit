@@ -1,0 +1,27 @@
+# This source code is freely given for the sake of the gospel (Matthew 10:8)
+# and is licensed under MIT No Attribution (MIT-0).
+
+"""What Frappe's uninstall leaves behind: the leader role, the dock, members' settings and the portal menu item."""
+
+import frappe
+
+from evangelizeit.roles import LEADER
+
+
+def remove_leftovers() -> None:
+	"""before_uninstall: it runs before Frappe commits the uninstall, so a failed uninstall keeps them."""
+	frappe.db.delete("DefaultValue", {"defkey": ("like", r"eit\_%")})
+	frappe.db.delete("Has Role", {"role": LEADER})
+	if frappe.db.exists("Role", LEADER):
+		frappe.delete_doc("Role", LEADER, force=True, ignore_permissions=True, delete_permanently=True)
+
+	# The app's own dock, and the arrangements of it that the site and its users saved.
+	for dock in frappe.get_all("Dock", {"app": "evangelizeit"}, pluck="name"):
+		frappe.delete_doc("Dock", dock, force=True, ignore_permissions=True, delete_permanently=True)
+
+	portal = frappe.get_single("Portal Settings")
+	for item in portal.get_all_menu_items():
+		if item.route == "/evangelize":
+			portal.remove(item)
+
+	portal.save(ignore_permissions=True)

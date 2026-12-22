@@ -51,6 +51,8 @@ after_migrate = [
 	"evangelizeit.evangelizeit.doctype.eit_settings.eit_settings.save_defaults",
 ]
 
+before_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
+
 extend_bootinfo = ["evangelizeit.connections.extend_bootinfo"]
 
 # Permissions
@@ -97,6 +99,7 @@ doc_events = {
 	"User": {
 		"on_trash": [
 			"evangelizeit.private.delete_user_records",
+			"evangelizeit.member.forget_member",
 			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.forget_sharer",
 			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
 		]
