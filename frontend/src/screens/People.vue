@@ -20,6 +20,12 @@
 				<p class="flex items-start gap-2 text-lg text-ink-gray-6 lg:text-base">
 					<span class="lucide-lock mt-1 size-4 shrink-0" aria-hidden="true" />{{ __("Private to you. Church leaders cannot open it in the app.") }}
 				</p>
+				<div v-if="isLoading" class="mt-6 grid gap-3" aria-busy="true" :aria-label="__('Loading your list')">
+					<div v-for="index in 3" :key="index" class="flex items-center gap-3.5">
+						<Skeleton class="size-11 rounded-full" />
+						<div class="grid flex-1 gap-2"><Skeleton class="h-4 w-1/3" /><Skeleton class="h-4 w-2/3" /></div>
+					</div>
+				</div>
 				<Alert
 					v-if="staleFriends.length"
 					class="mt-4"
@@ -54,7 +60,14 @@
 					</ul>
 				</div>
 				<Empty
-					v-if="!friends.length"
+					v-if="isListAway"
+					class="mt-6"
+					icon="lucide-cloud-off"
+					:title="__('Your list needs a signal')"
+					:text="__('It loads when you have a signal.')"
+				/>
+				<Empty
+					v-else-if="!friends.length && !isLoading"
 					class="mt-6"
 					icon="lucide-users-round"
 					:title="__('Who are you praying for?')"
@@ -75,12 +88,11 @@
 </template>
 
 <script setup lang="ts">
-import { Alert, Button } from "frappe-ui";
+import { Alert, Button, Skeleton } from "frappe-ui";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
-import { boot } from "@/data/boot";
-import { type Friend, friends, staleFriends } from "@/data/friends";
+import { type Friend, friends, isListAway, isLoading, staleFriends } from "@/data/friends";
 import { __ } from "@/data/translate";
 import { getDayLabel, getDaysFromToday } from "@/dates";
 import Empty from "@/parts/Empty.vue";
@@ -93,8 +105,7 @@ const route = useRoute();
 const selected = computed(() => String(route.params.name || friends[0]?.name || ""));
 const staleTitle = computed(() => {
 	const count = staleFriends.value.length;
-	const days = boot.settings.keep_friend_days;
-	return count === 1 ? __("1 person not updated for {0} days", [days]) : __("{0} people not updated for {1} days", [count, days]);
+	return count === 1 ? __("1 person leaves your list soon") : __("{0} people leave your list soon", [count]);
 });
 
 const due = (friend: Friend) => (friend.next_on ? getDaysFromToday(friend.next_on) : null);

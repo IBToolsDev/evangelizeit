@@ -38,22 +38,23 @@
 			<Chip v-for="friend in recent" :key="friend.name" :pressed="who === friend.name" class="ps-1.5" @click="who = who === friend.name ? '' : friend.name">
 				<Face :name="friend.first_name" :tone="friend.tone" :size="32" />{{ friend.first_name }}
 			</Chip>
-			<Chip :pressed="isSearching" @click="isSearching = !isSearching">
+			<Chip :pressed="isSearching" @click="toggleSearch()">
 				<span class="lucide-search size-5" aria-hidden="true" />{{ __("Someone else") }}
 			</Chip>
 		</div>
-		<Combobox
-			v-if="isSearching"
-			v-model="who"
-			v-model:query="query"
-			class="mt-3"
-			size="lg"
-			:options="options"
-			:placeholder="__('Type a first name')"
-			open-on-focus
-			:aria-label="__('Find or add a person')"
-			@update:model-value="(value) => pickOther(String(value ?? ''))"
-		/>
+		<div v-if="isSearching" ref="search" class="mt-3">
+			<Combobox
+				v-model="who"
+				v-model:query="query"
+				class="w-full"
+				size="lg"
+				:options="options"
+				:placeholder="__('Type a first name')"
+				open-on-focus
+				:aria-label="__('Find or add a person')"
+				@update:model-value="(value) => pickOther(String(value ?? ''))"
+			/>
+		</div>
 
 		<Textarea
 			v-model="note"
@@ -86,10 +87,11 @@
 
 <script setup lang="ts">
 import { Button, Combobox, DatePicker, TextInput, Textarea, dayjs } from "frappe-ui";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 
-import { addFriend, friends, getFriend, setNextStep } from "@/data/friends";
-import { LOG_KINDS, type LogKind, addLog, lastTract } from "@/data/logs";
+import { boot } from "@/data/boot";
+import { NOT_A_FIRST_NAME, addFriend, friends, getFriend, setNextStep } from "@/data/friends";
+import { LOG_KINDS, type LogKind, addLog, lastTract, setLastTract } from "@/data/logs";
 import type { SaveState } from "@/data/outbox";
 import { tracts } from "@/data/pages";
 import { __ } from "@/data/translate";
@@ -103,14 +105,15 @@ import { closeSheet, sheet, showError, showSaved } from "@/ui";
 const KINDS: LogKind[] = ["Talked", "Shared the gospel", "Gave a tract", "Invited", "Visited", "Helped"];
 const ADD = "__add__";
 const today = dayjs().format("YYYY-MM-DD");
-const inDays = (days: number) => dayjs().add(days, "day").format("YYYY-MM-DD 09:00");
+const inDays = (days: number) => dayjs().add(days, "day").format("YYYY-MM-DD");
 const NEXT = [
-	{ key: "call", label: __("Call"), on: inDays(2), text: (name: string) => __("Call {0}", [name]) },
-	{ key: "invite", label: __("Invite to church"), on: inDays(3), text: (name: string) => __("Invite {0} to church", [name]) },
-	{ key: "visit", label: __("Visit"), on: inDays(7), text: (name: string) => __("Visit {0}", [name]) },
+	{ key: "pray", label: __("Pray"), on: inDays(1), text: (name: string) => __("Pray with {0}", [name]) },
+	{ key: "care", label: __("Care"), on: inDays(3), text: (name: string) => __("Do something kind for {0}", [name]) },
+	{ key: "share", label: __("Share"), on: inDays(7), text: (name: string) => __("Share the gospel with {0}", [name]) },
 	{ key: "pick", label: __("Pick a day"), on: "", text: () => "" },
 ];
 
+const search = ref<HTMLElement | null>(null);
 const what = ref<LogKind | "">("");
 const who = ref("");
 const note = ref("");
@@ -125,7 +128,9 @@ const recent = computed(() => [...friends].sort((a, b) => dayjs(b.last_touched_o
 const options = computed(() => {
 	const list = friends.map((friend) => ({ label: friend.first_name, value: friend.name }));
 	const typed = query.value.trim();
-	const isNew = typed && !friends.some((friend) => friend.first_name.toLowerCase() === typed.toLowerCase());
+	// A new name waits for the age answer on the Start screen, which decides where the list is kept.
+	const isNew =
+		typed && boot.member.age !== null && !NOT_A_FIRST_NAME.test(typed) && !friends.some((friend) => friend.first_name.toLowerCase() === typed.toLowerCase());
 	return isNew ? [...list, { label: __("Add “{0}” to my list", [typed]), value: ADD }] : list;
 });
 
@@ -141,9 +146,17 @@ watch(
 		nextText.value = "";
 		pickedDay.value = "";
 		who.value = sheet.friend?.name ?? "";
-		tract.value = lastTract.value;
+		tract.value = lastTract.value || (tracts[0]?.name ?? "");
 	},
 );
+
+/** "Someone else" opens the whole list at once, so picking a person takes one tap. */
+async function toggleSearch(): Promise<void> {
+	isSearching.value = !isSearching.value;
+	if (!isSearching.value) return;
+	await nextTick();
+	search.value?.querySelector<HTMLElement>("input, button")?.focus();
+}
 
 async function pickOther(value: string): Promise<void> {
 	if (value !== ADD) return;
@@ -162,18 +175,18 @@ function getPlan(firstName: string): { step: string; on: string } | null {
 	const chosen = NEXT.find((step) => step.key === next.value);
 	if (!chosen) return null;
 	if (chosen.key !== "pick") return { step: chosen.text(firstName), on: chosen.on };
-	return pickedDay.value ? { step: nextText.value.trim() || __("Follow up"), on: `${pickedDay.value} 09:00` } : null;
+	return pickedDay.value ? { step: nextText.value.trim() || __("Get in touch with {0}", [firstName]), on: pickedDay.value } : null;
 }
 
 async function save(): Promise<void> {
 	if (!what.value) return;
 	const friend = who.value ? getFriend(who.value) : undefined;
 	const plan = friend ? getPlan(friend.first_name) : null;
-	const tractTitle = what.value === "Gave a tract" ? (tracts.find((item) => item.name === tract.value)?.title ?? "") : "";
-	if (tractTitle) lastTract.value = tract.value;
+	const given = what.value === "Gave a tract" ? tracts.find((item) => item.name === tract.value) : undefined;
+	if (given) setLastTract(given.name);
 	closeSheet();
 	try {
-		const states: SaveState[] = [await addLog(what.value, friend?.name ?? null, note.value.trim(), tractTitle)];
+		const states: SaveState[] = [await addLog(what.value, friend?.name ?? null, note.value.trim(), given?.title, given?.page)];
 		if (friend && plan) states.push(await setNextStep(friend, plan.step, plan.on));
 		showSaved(states.includes("saved") ? "saved" : "sent", plan ? getRemindLabel(plan.on) : __("Saved"));
 	} catch (error) {

@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
 
 import { boot } from "./data/boot";
-import { friends } from "./data/friends";
 import FollowUp from "./screens/FollowUp.vue";
 import People from "./screens/People.vue";
 import Present from "./screens/Present.vue";
@@ -42,8 +41,8 @@ const router = createRouter({
 
 router.beforeEach((to) => {
 	if (to.meta.leader && !boot.is_leader) return "/";
-	// The first minute: a member with an empty list and no age answer starts with a few first names.
-	if (to.path === "/" && !friends.length && boot.member.age === null) return "/start";
+	// Until the age is known, the list starts with the Start screen: under 18 it stays on the phone.
+	if (boot.member.age === null && (to.path === "/" || to.path.startsWith("/people"))) return "/start";
 });
 
 export default router;

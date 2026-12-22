@@ -64,14 +64,10 @@
 				size="md"
 				padded
 				icon="lucide-eye-off"
-				:disabled="boot.settings.safe_mode_for_everyone"
+				:disabled="boot.settings.safe_mode_for_everyone || (isMinorMember && !isSafeMode)"
 				:label="__('Keep nothing on this phone')"
-				:description="
-					boot.settings.safe_mode_for_everyone
-						? __('Your church turned this on for everyone.')
-						: __('Lists load and save only with a signal. Links do not show your name.')
-				"
-				@update:model-value="(value: boolean) => save({ safe_mode: value })"
+				:description="safeModeText"
+				@update:model-value="(value: boolean) => changeSafeMode(value)"
 			/>
 			<Switch
 				:model-value="boot.member.name_on_links && !isSafeMode"
@@ -136,8 +132,10 @@ import { useRouter } from "vue-router";
 
 import { isOffline } from "@/data/api";
 import { boot } from "@/data/boot";
+import { countLostBySafeMode, deleteList, getListFile, isMinorMember, turnOnSafeMode } from "@/data/friends";
 import { type EditableSettings, isSafeMode, setSettings, signOutOtherDevices } from "@/data/member";
 import { discard, isSending, otherUsersItems, refusedItems, replay, retry, unsentCount } from "@/data/outbox";
+import { phoneFriends } from "@/data/phone";
 import { waitingCount } from "@/data/replies";
 import { signOut } from "@/data/session";
 import { __ } from "@/data/translate";
@@ -154,10 +152,16 @@ const SCHEMES = [
 	{ label: __("System"), value: "system" },
 ];
 const reminderTime = computed(() => `${String(boot.member.reminder_hour).padStart(2, "0")}:00`);
+const safeModeText = computed(() => {
+	if (boot.settings.safe_mode_for_everyone) return __("Your church turned this on for everyone.");
+	if (isMinorMember.value && !isSafeMode.value) return __("Under 18, your list is only on this phone, so this stays off.");
+	return __("Lists load and save only with a signal. Links do not show your name.");
+});
 
 const rows = computed(() => [
 	{ label: __("What your church can see"), icon: "lucide-shield-check", isMore: true, run: () => openSheet("sees") },
-	{ label: __("Download my list"), icon: "lucide-download", isMore: false, run: () => toast.success(__("Your list is ready to download")) },
+	{ label: __("Download my list"), icon: "lucide-download", isMore: false, run: () => download() },
+	{ label: __("Delete my list"), icon: "lucide-trash-2", isMore: false, run: () => confirmDelete() },
 	{ label: __("Sign out other devices"), icon: "lucide-smartphone", isMore: false, run: () => endOtherSessions() },
 	{ label: __("Sign out"), icon: "lucide-log-out", isMore: false, run: () => confirmSignOut() },
 ]);
@@ -168,6 +172,57 @@ async function save(values: Partial<EditableSettings>): Promise<void> {
 	} catch (error) {
 		showError(error);
 	}
+}
+
+/** Turning safe mode on deletes what has nowhere else to go, so the member confirms when something does. */
+function changeSafeMode(value: boolean): void {
+	if (!value) {
+		save({ safe_mode: false });
+		return;
+	}
+	const lost = countLostBySafeMode();
+	const turnOn = () => turnOnSafeMode().catch(showError);
+	if (!lost) {
+		turnOn();
+		return;
+	}
+	dialog.danger({
+		title: __("Keep nothing on this phone?"),
+		message:
+			lost === 1
+				? __("1 entry is only on this phone. Turning this on deletes it.")
+				: __("{0} entries are only on this phone. Turning this on deletes them.", [lost]),
+		confirmLabel: __("Delete and turn on"),
+		onConfirm: turnOn,
+	});
+}
+
+async function download(): Promise<void> {
+	try {
+		const link = document.createElement("a");
+		link.href = URL.createObjectURL(await getListFile());
+		link.download = "my-list.csv";
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+	} catch (error) {
+		showError(error);
+	}
+}
+
+function confirmDelete(): void {
+	dialog.danger({
+		title: __("Delete my list?"),
+		message: __("Every person on your list and everything you wrote is deleted for good. It cannot be undone."),
+		confirmLabel: __("Delete"),
+		onConfirm: async () => {
+			try {
+				await deleteList();
+				toast.success(__("Your list is gone"));
+			} catch (error) {
+				showError(error);
+			}
+		},
+	});
 }
 
 function go(path: string): void {
@@ -188,9 +243,9 @@ async function endOtherSessions(): Promise<void> {
 	}
 }
 
-/** Signing out deletes what waits on this phone, so the member confirms when something has not gone yet. */
+/** Signing out deletes what is only on this phone, so the member confirms when something has not gone yet. */
 function confirmSignOut(): void {
-	const count = unsentCount.value + refusedItems.value.length;
+	const count = unsentCount.value + refusedItems.value.length + phoneFriends.value.length;
 	if (!count) {
 		signOut();
 		return;
@@ -199,8 +254,8 @@ function confirmSignOut(): void {
 		title: __("Sign out?"),
 		message:
 			count === 1
-				? __("1 entry on this phone is not sent yet. Signing out deletes it.")
-				: __("{0} entries on this phone are not sent yet. Signing out deletes them.", [count]),
+				? __("1 entry is only on this phone. Signing out deletes it.")
+				: __("{0} entries are only on this phone. Signing out deletes them.", [count]),
 		confirmLabel: __("Sign out"),
 		onConfirm: () => signOut(),
 	});

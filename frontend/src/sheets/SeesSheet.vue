@@ -13,6 +13,9 @@
 			</li>
 		</ul>
 		<p class="mt-6 text-p-base text-ink-gray-6">
+			{{ __("When you remove someone, the app keeps no copy. Signing out other devices stops them from sending or getting anything new, but a phone keeps the first names it already has until its data is cleared.") }}
+		</p>
+		<p class="mt-3 text-p-base text-ink-gray-6">
 			{{ __("A System Manager of this site and the people who run the server can still reach every record, and backups keep copies until they expire.") }}
 		</p>
 	</FormSheet>

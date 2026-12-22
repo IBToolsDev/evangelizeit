@@ -3,7 +3,13 @@
 	<div class="mx-auto w-full max-w-[40rem] px-5 pb-10 pt-5 lg:max-w-[64rem] lg:px-8 lg:pt-7">
 		<p class="text-lg text-ink-gray-6 lg:text-base">{{ formatDate(today, "full") }}</p>
 		<div class="mt-5 grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] xl:gap-12">
-			<section v-if="todaysFriends.length" aria-labelledby="pray-title">
+			<section v-if="isLoading" aria-busy="true" :aria-label="__('Loading your list')">
+				<div class="flex gap-1.5 lg:gap-4">
+					<Skeleton v-for="index in 5" :key="index" class="size-14 rounded-full" />
+				</div>
+				<Skeleton class="mt-4 h-64 w-full rounded-8" />
+			</section>
+			<section v-else-if="todaysFriends.length" aria-labelledby="pray-title">
 				<div class="flex items-end justify-between gap-3">
 					<h1 id="pray-title" class="text-4xl-semibold tracking-tight text-ink-gray-9">
 						{{ shown ? __("Pray") : __("You prayed for everyone") }}
@@ -51,16 +57,16 @@
 									<span class="lucide-chevron-right size-5 rtl:-scale-x-100" aria-hidden="true" />
 								</RouterLink>
 							</div>
-							<blockquote class="mt-5 text-p-2xl text-ink-gray-8">{{ VERSES[shown.verse][0] }}</blockquote>
-							<p class="mt-2 text-lg text-ink-gray-6">{{ VERSES[shown.verse][1] }}</p>
+							<blockquote class="mt-5 text-p-2xl text-ink-gray-8">{{ verse[0] }}</blockquote>
+							<p class="mt-2 text-lg text-ink-gray-6">{{ verse[1] }}</p>
 							<div class="mt-6 flex gap-2">
 								<Button size="lg" variant="solid" class="min-h-12 flex-1 text-lg-medium" icon-left="lucide-check" :label="__('I prayed')" @click="pray()" />
 								<Button size="lg" variant="outline" class="min-h-12 px-5 text-lg-medium" :label="__('Later')" @click="skip()" />
 							</div>
 						</article>
 						<article v-else key="all" class="rounded-8 bg-surface-gray-2 p-5 lg:p-7">
-							<p class="text-p-2xl text-ink-gray-8">{{ __("I have planted, Apollos watered; but God gave the increase.") }}</p>
-							<p class="mt-2 text-lg text-ink-gray-6">{{ __("1 Corinthians 3:6") }}</p>
+							<p class="text-p-2xl text-ink-gray-8">{{ getIncreaseVerse()[0] }}</p>
+							<p class="mt-2 text-lg text-ink-gray-6">{{ getIncreaseVerse()[1] }}</p>
 							<p class="mt-5 text-p-lg text-ink-gray-7">{{ __("Tomorrow you pray for {0}.", [tomorrow]) }}</p>
 						</article>
 					</Transition>
@@ -73,9 +79,14 @@
 				>
 			</section>
 			<section v-else :aria-label="__('Pray')">
-				<Empty icon="lucide-users-round" :title="__('Who are you praying for?')" :text="__('Start with the people God has put near you. A first name is enough.')">
+				<Empty v-if="isListAway" icon="lucide-cloud-off" :title="__('Your list needs a signal')" :text="__('It loads when you have a signal.')" />
+				<Empty v-else icon="lucide-users-round" :title="__('Who are you praying for?')" :text="__('Start with the people God has put near you. A first name is enough.')">
 					<Button size="lg" variant="solid" class="mt-4 min-h-11 px-5" icon-left="lucide-user-round-plus" :label="__('Add someone')" @click="openSheet('add')" />
 				</Empty>
+				<figure class="mt-6 px-1">
+					<blockquote class="text-p-xl text-ink-gray-7">{{ getDayVerse(today)[0] }}</blockquote>
+					<figcaption class="mt-1 text-lg text-ink-gray-6">{{ getDayVerse(today)[1] }}</figcaption>
+				</figure>
 			</section>
 
 			<section :aria-label="__('Next')">
@@ -109,14 +120,16 @@
 </template>
 
 <script setup lang="ts">
-import { Button, dayjs } from "frappe-ui";
+import { Button, Skeleton, dayjs } from "frappe-ui";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import { boot } from "@/data/boot";
-import { VERSES, friends, hasPrayedToday, prayFor, prayerList, todaysFriends } from "@/data/friends";
+import { friends, hasPrayedToday, isListAway, isLoading, prayFor, prayerList, today, todaysFriends, tomorrowsFriends } from "@/data/friends";
+import { linkAnswers } from "@/data/pages";
 import { replies, waitingCount } from "@/data/replies";
 import { __ } from "@/data/translate";
+import { VERSES, getDayVerse, getIncreaseVerse } from "@/data/verses";
 import { stops, visitDay } from "@/data/visits";
 import { formatDate, getAnsweredLabel, getDayLabel, getDaysFromToday, getLocale } from "@/dates";
 import Empty from "@/parts/Empty.vue";
@@ -126,18 +139,16 @@ import PageTop from "@/parts/PageTop.vue";
 import { openSheet, showError, showSaved } from "@/ui";
 
 const router = useRouter();
-const today = dayjs().format("YYYY-MM-DD");
 const current = ref<string | null>(null);
 
 const left = computed(() => todaysFriends.value.filter((friend) => !hasPrayedToday(friend)));
 const shown = computed(() => left.value.find((friend) => friend.name === current.value) ?? left.value[0] ?? null);
 const prayedCount = computed(() => todaysFriends.value.length - left.value.length);
-const tomorrow = computed(() => {
-	const list = prayerList.value;
-	const count = todaysFriends.value.length;
-	const names = [...list.slice(count), ...list].slice(0, count).map((friend) => friend.first_name);
-	return new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(names);
-});
+/** The verse that the member chose for this person, else the verse of the day. */
+const verse = computed(() => VERSES[(shown.value?.verse ?? 0) - 1] ?? getDayVerse(today.value));
+const tomorrow = computed(() =>
+	new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(tomorrowsFriends.value.map((friend) => friend.first_name)),
+);
 
 async function pray(): Promise<void> {
 	const friend = shown.value;
@@ -166,7 +177,7 @@ interface NextItem {
 	open: () => void;
 }
 
-const next = computed<NextItem[]>(() => [...getWaiting(), ...getMyReplies(), ...getNextSteps(), ...getVisits()]);
+const next = computed<NextItem[]>(() => [...getWaiting(), ...getMyReplies(), ...getAnswers(), ...getNextSteps(), ...getVisits()]);
 
 function getWaiting(): NextItem[] {
 	const count = waitingCount.value;
@@ -193,6 +204,25 @@ function getMyReplies(): NextItem[] {
 			summary: reply.source_label,
 			when: getAnsweredLabel(reply.creation),
 			open: () => openSheet("followup", { reply }),
+		}));
+}
+
+/** Answers to the member's own links that are still open: the page and where it stands, never the friend. */
+function getAnswers(): NextItem[] {
+	const STATUS = {
+		Waiting: __("Waiting for a first contact"),
+		Contacted: __("Someone made contact"),
+		"With the church": __("With your church"),
+	};
+	return linkAnswers
+		.filter((answer) => answer.status !== "Closed")
+		.map((answer) => ({
+			key: `answer-${answer.name}`,
+			icon: "lucide-mail",
+			title: __("Someone answered {0}", [answer.page_title]),
+			summary: STATUS[answer.status as keyof typeof STATUS],
+			when: getAnsweredLabel(answer.creation),
+			open: () => router.push("/share"),
 		}));
 }
 

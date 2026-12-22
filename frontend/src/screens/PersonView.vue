@@ -45,12 +45,13 @@
 					<span class="min-w-0 flex-1">
 						<span class="block text-lg-medium text-ink-gray-9">{{ friend.next_step }}</span>
 						<span class="mt-0.5 block text-lg text-ink-gray-6 lg:text-base">{{
-							__("{0}, {1}. We will remind you that morning.", [getDayLabel(friend.next_on), formatDate(friend.next_on, "dayMonth")])
+							__("{0}, {1}. We will remind you that day.", [getDayLabel(friend.next_on), formatDate(friend.next_on, "dayMonth")])
 						}}</span>
 					</span>
 				</div>
 				<div v-else class="mt-2 flex flex-wrap gap-2">
-					<Chip v-for="idea in IDEAS" :key="idea" @click="plan(idea)">{{ idea }}</Chip>
+					<Chip v-for="step in NEXT_STEPS" :key="step.key" @click="plan(step)">{{ step.label }}</Chip>
+					<Chip @click="openSheet('edit', { friend })">{{ __("Your own words") }}</Chip>
 				</div>
 			</section>
 
@@ -71,11 +72,12 @@
 								}}</span>
 								<span class="shrink-0 text-lg text-ink-gray-6 lg:text-base">{{ getDayLabel(entry.occurred_at) }}</span>
 							</span>
-							<span v-if="entry.note" class="mt-1 block text-p-lg text-ink-gray-7">{{ entry.note }}</span>
+							<span v-if="entry.note" class="mt-1 block break-words text-p-lg text-ink-gray-7">{{ entry.note }}</span>
 						</span>
 					</li>
 				</ol>
-				<p v-else class="mt-2 text-p-lg text-ink-gray-6">{{ __("Nothing yet. When you talk, add one line so you remember next time.") }}</p>
+				<p v-else-if="!isAway" class="mt-2 text-p-lg text-ink-gray-6">{{ __("Nothing yet. When you talk, add one line so you remember next time.") }}</p>
+				<p v-if="isAway" class="mt-2 text-p-lg text-ink-gray-6">{{ __("Older notes show when you have a signal.") }}</p>
 			</section>
 
 			<section class="mt-9 border-t border-outline-gray-2 pt-6" :aria-label="__('Ask the church to help')">
@@ -107,18 +109,27 @@
 			</section>
 		</div>
 	</template>
+	<div v-else-if="isLoading" class="mx-auto grid w-full max-w-[40rem] gap-4 px-5 py-8" aria-busy="true" :aria-label="__('Loading your list')">
+		<Skeleton class="size-16 rounded-full" />
+		<Skeleton class="h-24 w-full rounded-6" />
+	</div>
 	<div v-else class="mx-auto max-w-[32rem] px-5 py-16">
-		<Empty icon="lucide-users-round" :title="__('No one here yet')" :text="__('Add the people God has put near you. A first name is enough.')" />
+		<Empty
+			icon="lucide-users-round"
+			:title="name ? __('This person is not on your list') : __('No one here yet')"
+			:text="__('Add the people God has put near you. A first name is enough.')"
+		/>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { Alert, Button, Dropdown, dayjs, dialog } from "frappe-ui";
-import { computed } from "vue";
+import { Alert, Button, Dropdown, Skeleton, dayjs, dialog } from "frappe-ui";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
-import { friends, getFriend, hasPrayedToday, prayFor, removeFriend, setNextStep } from "@/data/friends";
-import { LOG_KINDS, addLog, getLogs } from "@/data/logs";
+import { isOffline } from "@/data/api";
+import { getFriend, hasPrayedToday, isLoading, prayFor, removeFriend, setNextStep } from "@/data/friends";
+import { LOG_KINDS, addLog, getLogs, loadLogs } from "@/data/logs";
 import { __ } from "@/data/translate";
 import { formatDate, getDayLabel, getRemindLabel } from "@/dates";
 import Chip from "@/parts/Chip.vue";
@@ -131,20 +142,35 @@ import { isMobile, openSheet, showError, showSaved } from "@/ui";
 const props = defineProps<{ name: string }>();
 const router = useRouter();
 
-const friend = computed(() => getFriend(props.name) ?? friends[0]);
+const friend = computed(() => getFriend(props.name));
 const logs = computed(() => (friend.value ? getLogs(friend.value.name) : []));
 const hasPrayed = computed(() => Boolean(friend.value && hasPrayedToday(friend.value)));
-const IDEAS = [__("Invite for a meal"), __("Ask how to pray"), __("Send a page")];
+/** True when the older notes could not load. */
+const isAway = ref(false);
+const NEXT_STEPS = [
+	{ key: "pray", label: __("Pray"), days: 1, text: (name: string) => __("Pray with {0}", [name]) },
+	{ key: "care", label: __("Care"), days: 3, text: (name: string) => __("Do something kind for {0}", [name]) },
+	{ key: "share", label: __("Share"), days: 7, text: (name: string) => __("Share the gospel with {0}", [name]) },
+];
+
+watch(
+	[() => friend.value?.name, isOffline],
+	async ([name]) => {
+		isAway.value = false;
+		if (name) isAway.value = !(await loadLogs(name));
+	},
+	{ immediate: true },
+);
 
 const actions = computed(() => [
 	{
 		label: hasPrayed.value ? __("Prayed") : __("Pray"),
 		icon: hasPrayed.value ? "lucide-check" : "lucide-heart",
 		on: hasPrayed.value,
-		run: () => !hasPrayed.value && run(prayFor(friend.value)),
+		run: () => !hasPrayed.value && run(prayFor(friend.value!)),
 	},
 	{ label: __("Add note"), icon: "lucide-pencil", run: () => openSheet("log", { friend: friend.value }) },
-	{ label: __("Share"), icon: "lucide-send", off: friend.value.is_minor, run: () => openSheet("share", { friend: friend.value }) },
+	{ label: __("Share"), icon: "lucide-send", off: friend.value?.is_minor, run: () => openSheet("share", { friend: friend.value }) },
 ]);
 
 const menu = computed(() => [
@@ -153,15 +179,19 @@ const menu = computed(() => [
 ]);
 
 function confirmRemove(): void {
-	const gone = friend.value;
+	const gone = friend.value!;
 	dialog.danger({
 		title: __("Remove {0}?", [gone.first_name]),
 		message: __("This removes {0} and everything you wrote. It cannot be undone.", [gone.first_name]),
 		confirmLabel: __("Remove"),
 		onConfirm: async () => {
 			await router.push("/people");
-			await removeFriend(gone);
-			showSaved("sent", __("{0} and everything you wrote are gone", [gone.first_name]));
+			try {
+				await removeFriend(gone);
+				showSaved("sent", __("{0} and everything you wrote are gone", [gone.first_name]));
+			} catch (error) {
+				showError(error);
+			}
 		},
 	});
 }
@@ -175,14 +205,14 @@ async function run(saving: Promise<unknown>, message?: string): Promise<void> {
 	}
 }
 
-function plan(idea: string): void {
-	const on = dayjs().add(2, "day").format("YYYY-MM-DD 09:00");
-	run(setNextStep(friend.value, idea, on), getRemindLabel(on));
+function plan(step: (typeof NEXT_STEPS)[number]): void {
+	const on = dayjs().add(step.days, "day").format("YYYY-MM-DD");
+	run(setNextStep(friend.value!, step.text(friend.value!.first_name), on), getRemindLabel(on));
 }
 
 async function finish(): Promise<void> {
-	const step = friend.value.next_step ?? "";
-	await run(addLog("Done", friend.value.name, step));
-	run(setNextStep(friend.value, null, null), __("Done. What comes next?"));
+	const person = friend.value!;
+	await run(addLog("Done", person.name, person.next_step ?? ""));
+	run(setNextStep(person, null, null), __("Done. What comes next?"));
 }
 </script>

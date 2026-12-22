@@ -1,11 +1,12 @@
 import { reactive, ref } from "vue";
 
-import { getFriend } from "./friends";
-import { daysFromNow, mockName, mockSave } from "./mock";
-import type { SaveState } from "./outbox";
+import { ApiError, call } from "./api";
+import { getFriend, isPhoneOnly, saveLog } from "./friends";
+import { onSent, type OutboxItem, type SaveState, waitingItems } from "./outbox";
+import { phoneLogs } from "./phone";
 import { __ } from "./translate";
 
-/** What happened: the kinds of Eit Log, and Done for a finished next step. */
+/** What happened: the kinds of Eit Log. */
 export type LogKind = "Prayed" | "Talked" | "Shared the gospel" | "Gave a tract" | "Invited" | "Visited" | "Helped" | "Sent a page" | "Done";
 
 /** The words and icon of each kind. */
@@ -21,7 +22,7 @@ export const LOG_KINDS: Record<LogKind, { label: string; icon: string }> = {
 	Done: { label: __("Done"), icon: "lucide-circle-check" },
 };
 
-/** One line of what happened (Eit Log). Mock data until phase P1 reads the server. */
+/** One line of what happened (Eit Log). */
 export interface LogEntry {
 	name: string;
 	kind: LogKind;
@@ -33,32 +34,65 @@ export interface LogEntry {
 	occurred_at: string;
 }
 
-const entries = reactive<LogEntry[]>([
-	mock("marcus", "Talked", "On the phone. Coffee next week.", -4),
-	mock("denise", "Talked", "Over the fence. She asked me to pray for her week.", -3),
-	mock("tony", "Talked", "Lunch together.", -13),
-	mock("priya", "Talked", "After class. She asked me a question. I will bring an answer.", -7),
-	mock("marcus", "Sent a page", "", -16, "The Romans Road"),
-	mock("josh", "Helped", "Homework.", -18),
-	mock("marcus", "Helped", "Moved his sofa.", -25),
-]);
+const LOGS_API = "evangelizeit.api.logs";
+
+/** The server's timeline of each friend that a screen opened. The phone does not keep it. */
+const timelines = reactive<Record<string, LogEntry[]>>({});
 
 /** The tract the member gave last, chosen first the next time. */
-export const lastTract = ref("romans-card");
+export const lastTract = ref(localStorage.getItem("evangelizeit-last-tract") || "");
 
-/** What happened with one person, newest first. */
+/** Remember the tract that the member gave. */
+export function setLastTract(name: string): void {
+	lastTract.value = name;
+	localStorage.setItem("evangelizeit-last-tract", name);
+}
+
+/** Ask the server what happened with a person. False when there is no signal to ask with. */
+export async function loadLogs(friend: string): Promise<boolean> {
+	if (isPhoneOnly(friend) || waitingItems.value.some((item) => item.id === friend)) return true;
+	try {
+		timelines[friend] = await call<LogEntry[]>(`${LOGS_API}.get_timeline`, { friend }, "GET");
+		return true;
+	} catch (error) {
+		if (!(error instanceof ApiError)) throw error;
+		return false;
+	}
+}
+
+/** What happened with one person, newest first. Prayers are left out: no screen counts them. */
 export function getLogs(friend: string): LogEntry[] {
-	return entries.filter((entry) => entry.friend === friend);
+	const waiting = waitingItems.value.filter(isLogOf(friend)).map(toEntry);
+	const onPhone = (phoneLogs.value as LogEntry[]).filter((log) => log.friend === friend);
+	const fromServer = (timelines[friend] ?? []).filter((log) => !waiting.some((entry) => entry.name === log.name));
+	return [...waiting, ...onPhone, ...fromServer]
+		.filter((log) => log.kind !== "Prayed")
+		.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 }
 
-/** Note what happened, with a person on the list or with no one. It counts as a touch of the person. */
-export function addLog(kind: LogKind, friend: string | null, note: string, pageTitle = ""): Promise<SaveState> {
-	entries.unshift(mock(friend, kind, note, 0, pageTitle));
+/**
+ * Note what happened, with a person on the list or with no one. It counts as a touch of the person. *page*
+ * is the Eit Page that was given or sent, and *pageTitle* its title.
+ */
+export function addLog(kind: LogKind, friend: string | null, note: string, pageTitle = "", page = ""): Promise<SaveState> {
 	const person = friend ? getFriend(friend) : undefined;
-	if (person) person.last_touched_on = daysFromNow(0);
-	return mockSave();
+	const label = person ? __("{0}: {1}", [LOG_KINDS[kind].label, person.first_name]) : LOG_KINDS[kind].label;
+	return saveLog({ kind, friend, note, page: page || undefined, page_title: pageTitle }, label);
 }
 
-function mock(friend: string | null, kind: LogKind, note: string, days: number, pageTitle = ""): LogEntry {
-	return { name: mockName(), kind, friend, page_title: pageTitle, note, occurred_at: daysFromNow(days) };
+function isLogOf(friend: string): (item: OutboxItem) => boolean {
+	return (item) => item.doctype === "Eit Log" && item.doc.friend === friend;
 }
+
+function toEntry(item: OutboxItem): LogEntry {
+	const doc = item.doc as unknown as LogEntry;
+	return { ...doc, name: item.id, page_title: doc.page_title ?? "", note: doc.note ?? "" };
+}
+
+// A sent log stays on screen: it moves from the outbox to the timeline.
+onSent((item) => {
+	const friend = item.doctype === "Eit Log" ? String(item.doc.friend ?? "") : "";
+	if (!friend) return;
+	const entry = toEntry(item);
+	timelines[friend] = [entry, ...(timelines[friend] ?? []).filter((log) => log.name !== entry.name)];
+});

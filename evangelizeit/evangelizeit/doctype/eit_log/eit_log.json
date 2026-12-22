@@ -19,7 +19,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Kind",
-   "options": "Prayed\nTalked\nShared the gospel\nGave a tract\nInvited\nVisited\nHelped\nSent a page",
+   "options": "Prayed\nTalked\nShared the gospel\nGave a tract\nInvited\nVisited\nHelped\nSent a page\nDone",
    "reqd": 1
   },
   {
@@ -55,7 +55,7 @@
  ],
  "hide_toolbar": 1,
  "links": [],
- "modified": "2026-12-20 00:00:00.000000",
+ "modified": "2026-12-21 01:05:05.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Log",

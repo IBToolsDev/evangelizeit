@@ -3,6 +3,7 @@ import { clear as clearCachedLists } from "idb-keyval";
 import { ApiError, call, getSessionUser, sessionExpired } from "./api";
 import { boot, forgetBoot, refreshBoot } from "./boot";
 import { discardMine, replay } from "./outbox";
+import { erase } from "./phone";
 import { __ } from "./translate";
 
 /** True while the session has ended: the sign-in sheet shows (api.ts sets it from the server's answer). */
@@ -53,6 +54,7 @@ export async function signOut(): Promise<void> {
 		if (!sessionExpired.value) throw error;
 	});
 	await discardMine();
+	await erase("copy", "friends", "logs");
 	forgetBoot();
 	// frappe-ui keeps the lists that it reads in idb-keyval's default store.
 	await clearCachedLists();

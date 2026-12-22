@@ -7,14 +7,20 @@ import { boot, refreshBoot } from "./boot";
 import { isSafeMode } from "./member";
 import { __ } from "./translate";
 
-/** One new record that waits on this phone until the server takes it. */
+/** One new record or change that waits on this phone until the server takes it. */
 export interface OutboxItem {
-	/** The UUID made on this phone: the item's key, and the name of the record on the server. */
+	/** A UUID made on this phone: the item's key, and the name of a new record on the server. */
 	id: string;
 	/** The user who saved it. Only that user can send it; anyone else can only discard it. */
 	user: string;
+	/** The doctype that the item is about; "" for a setting. Eit Friend and Eit Log are private. */
 	doctype: string;
+	/** The new record, or the arguments of the method. */
 	doc: Record<string, unknown>;
+	/** A whitelisted method that is safe to call twice. Without one, the doc is inserted through REST. */
+	method?: string;
+	/** The id of an item that must reach the server first, such as the new friend that a log names. */
+	after?: string;
 	/** What the list of saved items shows, such as "Talked: Marcus". */
 	label: string;
 	created: number;
@@ -42,24 +48,66 @@ export const otherUsersItems = computed(() => items.value.filter((item) => item.
 /** True while items are on their way. */
 export const isSending = ref(false);
 
+const sentListeners: ((item: OutboxItem) => void)[] = [];
+
+/** The member's items that still wait to be sent, oldest first. */
+export const waitingItems = computed(() => mine.value.filter((item) => !item.refused));
+
+/** Call *listener* with each item that the server took, before the item leaves this phone. */
+export function onSent(listener: (item: OutboxItem) => void): void {
+	sentListeners.push(listener);
+}
+
 let running: Promise<number> | null = null;
 let next: Promise<number> | null = null;
+
+/** What a new item needs beside its doc: its id (else a new one) and the item that goes before it. */
+export interface ItemOptions {
+	id?: string;
+	after?: string;
+}
+
+type Saved = Promise<{ name: string; state: SaveState }>;
 
 /**
  * Save a new record: on this phone first, then on the server when there is a signal. A record that the
  * server refuses stays in the refused list and fails with the server's message. Safe mode keeps no Eit
  * Friend or Eit Log on the phone: it sends the record at once and fails when there is no signal.
  */
-export async function insert(doctype: string, doc: Record<string, unknown>, label: string): Promise<{ name: string; state: SaveState }> {
+export function insert(doctype: string, doc: Record<string, unknown>, label: string, options: ItemOptions = {}): Saved {
+	return save(makeItem(doctype, doc, label, options));
+}
+
+/** The same as insert, for a change through a whitelisted method that is safe to call twice. */
+export function callLater(method: string, doctype: string, params: Record<string, unknown>, label: string, options: ItemOptions = {}): Saved {
+	return save({ ...makeItem(doctype, params, label, options), method });
+}
+
+/** A random UUID. crypto.randomUUID needs a secure context, so a site on plain HTTP builds one itself. */
+export function newUuid(): string {
+	if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+	const bytes = crypto.getRandomValues(new Uint8Array(16));
+	bytes[6] = (bytes[6] & 0x0f) | 0x40;
+	bytes[8] = (bytes[8] & 0x3f) | 0x80;
+	const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function makeItem(doctype: string, doc: Record<string, unknown>, label: string, options: ItemOptions): OutboxItem {
 	const plainDoc = JSON.parse(JSON.stringify(doc)) as Record<string, unknown>;
-	const item: OutboxItem = { id: newUuid(), user: boot.user.name, doctype, doc: plainDoc, label, created: Date.now(), refused: "" };
-	if (isSafeMode.value && PRIVATE_DOCTYPES.includes(doctype)) {
+	const id = options.id ?? newUuid();
+	return { id, user: boot.user.name, doctype, doc: plainDoc, label, after: options.after, created: Date.now(), refused: "" };
+}
+
+async function save(item: OutboxItem): Saved {
+	if (isSafeMode.value && PRIVATE_DOCTYPES.includes(item.doctype)) {
 		await send(item).catch((error) => {
 			if (error instanceof ApiError && error.isNetworkError) {
 				throw new ApiError(__("No signal. With Keep nothing on this phone on, this saves only with a signal."), 0, error.type);
 			}
 			throw error;
 		});
+		for (const listener of sentListeners) listener(item);
 		return { name: item.id, state: "sent" };
 	}
 	await set(item.id, item, store);
@@ -107,10 +155,24 @@ export async function retry(item: OutboxItem): Promise<void> {
 	await replay();
 }
 
-/** Delete an item from this phone without sending it. */
+/** Delete an item from this phone without sending it, and the items that need it. */
 export async function discard(item: OutboxItem): Promise<void> {
-	await del(item.id, store);
-	items.value = items.value.filter((kept) => kept.id !== item.id);
+	const needing = items.value.filter((other) => other.after === item.id);
+	await remove(item);
+	for (const other of needing) await discard(other);
+}
+
+/** Change a waiting item in place, such as a log whose friend was removed. */
+export async function keep(item: OutboxItem): Promise<void> {
+	if (!items.value.some((other) => other.id === item.id)) return;
+	await set(item.id, item, store);
+	items.value = items.value.map((kept) => (kept.id === item.id ? item : kept));
+}
+
+/** Delete every private item of the member without sending it (safe mode). */
+export async function discardPrivate(): Promise<void> {
+	await loadItems();
+	await Promise.all(mine.value.filter((item) => PRIVATE_DOCTYPES.includes(item.doctype)).map(remove));
 }
 
 /** Delete every item of the member, when the member signs out. */
@@ -139,6 +201,8 @@ async function sendWaiting(): Promise<number> {
 	isSending.value = true;
 	try {
 		for (const item of waiting) {
+			// An item waits while the item that it needs is refused.
+			if (item.after && items.value.some((other) => other.id === item.after)) continue;
 			const result = sessionExpired.value ? "wait" : await sendOne(item);
 			if (result === "wait") break;
 			if (result === "sent") sent += 1;
@@ -167,12 +231,19 @@ async function sendOne(item: OutboxItem): Promise<"sent" | "refused" | "wait"> {
 			return "refused";
 		}
 	}
-	await discard(item);
+	for (const listener of sentListeners) listener(item);
+	await remove(item);
 	return "sent";
 }
 
 function send(item: OutboxItem): Promise<unknown> {
+	if (item.method) return call(item.method, item.doc);
 	return call(`/api/resource/${encodeURIComponent(item.doctype)}`, { ...item.doc, name: item.id });
+}
+
+async function remove(item: OutboxItem): Promise<void> {
+	await del(item.id, store);
+	items.value = items.value.filter((kept) => kept.id !== item.id);
 }
 
 /** No answer, an ended session, too many requests or a server fault: the same request can go again later. */
@@ -180,22 +251,7 @@ function mustWait(error: ApiError): boolean {
 	return error.isNetworkError || sessionExpired.value || [401, 408, 429].includes(error.status) || error.status >= 500;
 }
 
-async function keep(item: OutboxItem): Promise<void> {
-	await set(item.id, item, store);
-	items.value = items.value.map((kept) => (kept.id === item.id ? item : kept));
-}
-
 /** One run at a time, also across tabs of the app. */
 async function withLock(task: () => Promise<number>): Promise<number> {
 	return navigator.locks ? await navigator.locks.request("evangelizeit-outbox", task) : task();
-}
-
-/** A random UUID. crypto.randomUUID needs a secure context, so a site on plain HTTP builds one itself. */
-function newUuid(): string {
-	if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
-	const bytes = crypto.getRandomValues(new Uint8Array(16));
-	bytes[6] = (bytes[6] & 0x0f) | 0x40;
-	bytes[8] = (bytes[8] & 0x3f) | 0x80;
-	const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-	return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

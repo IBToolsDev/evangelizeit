@@ -9,6 +9,7 @@
   "first_name",
   "how_known",
   "on_prayer_list",
+  "verse",
   "column_break_next",
   "next_step",
   "next_on",
@@ -40,6 +41,13 @@
    "fieldname": "on_prayer_list",
    "fieldtype": "Check",
    "label": "On My Prayer List"
+  },
+  {
+   "description": "The verse that the member prays for this friend, by its number in the app. 0 shows the verse of the day.",
+   "fieldname": "verse",
+   "fieldtype": "Int",
+   "label": "Verse",
+   "non_negative": 1
   },
   {
    "fieldname": "column_break_next",
@@ -91,7 +99,7 @@
  ],
  "hide_toolbar": 1,
  "links": [],
- "modified": "2026-12-20 00:00:00.000000",
+ "modified": "2026-12-21 18:28:03.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Friend",
