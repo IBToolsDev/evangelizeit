@@ -126,7 +126,7 @@ import { useRouter } from "vue-router";
 
 import { boot } from "@/data/boot";
 import { friends, hasPrayedToday, isListAway, isLoading, prayFor, prayerList, today, todaysFriends, tomorrowsFriends } from "@/data/friends";
-import { linkAnswers } from "@/data/pages";
+import { type LinkAnswer, linkAnswers } from "@/data/pages";
 import { replies, waitingCount } from "@/data/replies";
 import { __ } from "@/data/translate";
 import { VERSES, getDayVerse, getIncreaseVerse } from "@/data/verses";
@@ -177,6 +177,8 @@ interface NextItem {
 	open: () => void;
 }
 
+/** The replies that wait for this member's first contact. */
+const myReplies = computed(() => replies.filter((reply) => reply.status === "Assigned" && reply.assigned_to === boot.user.name));
 const next = computed<NextItem[]>(() => [...getWaiting(), ...getMyReplies(), ...getAnswers(), ...getNextSteps(), ...getVisits()]);
 
 function getWaiting(): NextItem[] {
@@ -195,32 +197,34 @@ function getWaiting(): NextItem[] {
 }
 
 function getMyReplies(): NextItem[] {
-	return replies
-		.filter((reply) => reply.status === "Assigned" && reply.assigned_to === boot.user.name)
-		.map((reply) => ({
-			key: reply.name,
-			icon: "lucide-message-circle-reply",
-			title: __("Contact {0}", [reply.first_name]),
-			summary: reply.source_label,
-			when: getAnsweredLabel(reply.creation),
-			open: () => openSheet("followup", { reply }),
-		}));
+	return myReplies.value.map((reply) => ({
+		key: reply.name,
+		icon: "lucide-message-circle-reply",
+		title: __("Contact {0}", [reply.first_name]),
+		summary: reply.source_label,
+		when: getAnsweredLabel(reply.creation),
+		open: () => openSheet("followup", { reply }),
+	}));
 }
 
-/** Answers to the member's own links that are still open: the page and where it stands, never the friend. */
+/**
+ * Answers to the member's own links: the page and where it stands, never the friend. A closed one stays
+ * for a week, and one that waits for this member shows only as "Contact".
+ */
 function getAnswers(): NextItem[] {
-	const STATUS = {
+	const STATUS: Record<LinkAnswer["status"], string> = {
 		Waiting: __("Waiting for a first contact"),
 		Contacted: __("Someone made contact"),
 		"With the church": __("With your church"),
+		Closed: __("Closed"),
 	};
 	return linkAnswers
-		.filter((answer) => answer.status !== "Closed")
+		.filter((answer) => !myReplies.value.some((reply) => reply.name === answer.name))
 		.map((answer) => ({
 			key: `answer-${answer.name}`,
 			icon: "lucide-mail",
 			title: __("Someone answered {0}", [answer.page_title]),
-			summary: STATUS[answer.status as keyof typeof STATUS],
+			summary: STATUS[answer.status],
 			when: getAnsweredLabel(answer.creation),
 			open: () => router.push("/share"),
 		}));

@@ -13,7 +13,7 @@ export interface OutboxItem {
 	id: string;
 	/** The user who saved it. Only that user can send it; anyone else can only discard it. */
 	user: string;
-	/** The doctype that the item is about; "" for a setting. Eit Friend and Eit Log are private. */
+	/** The doctype that the item is about; "" for a setting. */
 	doctype: string;
 	/** The new record, or the arguments of the method. */
 	doc: Record<string, unknown>;
@@ -31,8 +31,10 @@ export interface OutboxItem {
 /** "sent" when the server has the record, "saved" when it waits on this phone. */
 export type SaveState = "sent" | "saved";
 
-/** Safe mode never keeps these on the phone. */
-const PRIVATE_DOCTYPES = ["Eit Friend", "Eit Log"];
+/** The member's own list. */
+export const LIST_DOCTYPES = ["Eit Friend", "Eit Log"];
+/** Safe mode never keeps these on the phone: a reply holds a friend's name and contact. */
+const PRIVATE_DOCTYPES = [...LIST_DOCTYPES, "Eit Response"];
 
 const store = createStore("evangelizeit-outbox", "items");
 /** Plain objects, replaced and never changed in place: IndexedDB cannot keep Vue's reactive proxies. */
@@ -71,8 +73,8 @@ type Saved = Promise<{ name: string; state: SaveState }>;
 
 /**
  * Save a new record: on this phone first, then on the server when there is a signal. A record that the
- * server refuses stays in the refused list and fails with the server's message. Safe mode keeps no Eit
- * Friend or Eit Log on the phone: it sends the record at once and fails when there is no signal.
+ * server refuses stays in the refused list and fails with the server's message. Safe mode keeps no
+ * friend, log or reply on the phone: it sends the record at once and fails when there is no signal.
  */
 export function insert(doctype: string, doc: Record<string, unknown>, label: string, options: ItemOptions = {}): Saved {
 	return save(makeItem(doctype, doc, label, options));
@@ -169,10 +171,10 @@ export async function keep(item: OutboxItem): Promise<void> {
 	items.value = items.value.map((kept) => (kept.id === item.id ? item : kept));
 }
 
-/** Delete every private item of the member without sending it (safe mode). */
-export async function discardPrivate(): Promise<void> {
+/** Delete the member's private items without sending them: all of them (safe mode), or those of some doctypes. */
+export async function discardPrivate(doctypes: string[] = PRIVATE_DOCTYPES): Promise<void> {
 	await loadItems();
-	await Promise.all(mine.value.filter((item) => PRIVATE_DOCTYPES.includes(item.doctype)).map(remove));
+	await Promise.all(mine.value.filter((item) => doctypes.includes(item.doctype)).map(remove));
 }
 
 /** Delete every item of the member, when the member signs out. */

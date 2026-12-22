@@ -71,7 +71,7 @@
 		</h3>
 		<p v-if="!who" class="mt-1 text-lg text-ink-gray-6">{{ __("Choose a person to set a next step.") }}</p>
 		<div v-else class="mt-2 flex flex-wrap gap-2">
-			<Chip v-for="step in NEXT" :key="step.key" :pressed="next === step.key" @click="next = next === step.key ? '' : step.key">
+			<Chip v-for="step in steps" :key="step.key" :pressed="next === step.key" @click="next = next === step.key ? '' : step.key">
 				{{ step.label }}<span v-if="step.on" :class="next === step.key ? 'text-ink-gray-3' : 'text-ink-gray-6'">{{ formatDate(step.on, "short") }}</span>
 			</Chip>
 		</div>
@@ -90,7 +90,7 @@ import { Button, Combobox, DatePicker, TextInput, Textarea, dayjs } from "frappe
 import { computed, nextTick, ref, watch } from "vue";
 
 import { boot } from "@/data/boot";
-import { NOT_A_FIRST_NAME, addFriend, friends, getFriend, setNextStep } from "@/data/friends";
+import { NOT_A_FIRST_NAME, addFriend, friends, getFriend, setNextStep, today } from "@/data/friends";
 import { LOG_KINDS, type LogKind, addLog, lastTract, setLastTract } from "@/data/logs";
 import type { SaveState } from "@/data/outbox";
 import { tracts } from "@/data/pages";
@@ -104,14 +104,13 @@ import { closeSheet, sheet, showError, showSaved } from "@/ui";
 
 const KINDS: LogKind[] = ["Talked", "Shared the gospel", "Gave a tract", "Invited", "Visited", "Helped"];
 const ADD = "__add__";
-const today = dayjs().format("YYYY-MM-DD");
-const inDays = (days: number) => dayjs().add(days, "day").format("YYYY-MM-DD");
-const NEXT = [
+const inDays = (days: number) => dayjs(today.value).add(days, "day").format("YYYY-MM-DD");
+const steps = computed(() => [
 	{ key: "pray", label: __("Pray"), on: inDays(1), text: (name: string) => __("Pray with {0}", [name]) },
 	{ key: "care", label: __("Care"), on: inDays(3), text: (name: string) => __("Do something kind for {0}", [name]) },
 	{ key: "share", label: __("Share"), on: inDays(7), text: (name: string) => __("Share the gospel with {0}", [name]) },
 	{ key: "pick", label: __("Pick a day"), on: "", text: () => "" },
-];
+]);
 
 const search = ref<HTMLElement | null>(null);
 const what = ref<LogKind | "">("");
@@ -146,7 +145,7 @@ watch(
 		nextText.value = "";
 		pickedDay.value = "";
 		who.value = sheet.friend?.name ?? "";
-		tract.value = lastTract.value || (tracts[0]?.name ?? "");
+		tract.value = (tracts.find((item) => item.name === lastTract.value) ?? tracts[0])?.name ?? "";
 	},
 );
 
@@ -172,7 +171,7 @@ async function pickOther(value: string): Promise<void> {
 
 /** The next step that the chips describe, or null for none. */
 function getPlan(firstName: string): { step: string; on: string } | null {
-	const chosen = NEXT.find((step) => step.key === next.value);
+	const chosen = steps.value.find((step) => step.key === next.value);
 	if (!chosen) return null;
 	if (chosen.key !== "pick") return { step: chosen.text(firstName), on: chosen.on };
 	return pickedDay.value ? { step: nextText.value.trim() || __("Get in touch with {0}", [firstName]), on: pickedDay.value } : null;

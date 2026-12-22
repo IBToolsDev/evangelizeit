@@ -37,6 +37,7 @@ class IntegrationTestEitPage(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		make_test_users()
+		insert_starter_pages()
 
 	def test_members_read_published_pages_only_and_guests_read_none(self):
 		page = make_page("test-shown")

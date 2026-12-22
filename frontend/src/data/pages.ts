@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from "vue";
 
 import { ApiError, call } from "./api";
 import { boot } from "./boot";
+import { onSent } from "./outbox";
 import { __ } from "./translate";
 
 /** The picture on a page's cover, when the page has no image of its own. */
@@ -24,6 +25,8 @@ export interface SharePage {
 	first_published: string | null;
 	reading_minutes: number;
 	translation: string;
+	/** The page of the family that the tab shows: the one to print. */
+	variant: string;
 	/** Where to buy printed copies, on another website. */
 	order_url: string | null;
 	/** True when the member sent the page to a friend, or got a reply to a link. */
@@ -61,6 +64,7 @@ export interface PresentWords {
 	name: string;
 	contact: string;
 	contact_hint: string;
+	check_contact: string;
 	address: string;
 	address_hint: string;
 	message: string;
@@ -254,7 +258,8 @@ export function getShareLink(page: string, isChurchLink = false): string {
 
 /** Frappe's print view of a page: a sheet of eight QR cards, or a folded pamphlet. */
 export function getPrintLink(page: string, format: "Eit QR Cards" | "Eit Pamphlet", isChurchLink = false): string {
-	const params = new URLSearchParams({ doctype: "Eit Page", name: page, format, no_letterhead: "1", trigger_print: "1" });
+	const name = getPage(page)?.variant ?? page;
+	const params = new URLSearchParams({ doctype: "Eit Page", name, format, no_letterhead: "1", trigger_print: "1" });
 	if (isChurchLink) params.set("church_link", "1");
 	return `/printview?${params}`;
 }
@@ -267,4 +272,8 @@ watch(
 );
 document.addEventListener("visibilitychange", () => {
 	if (document.visibilityState === "visible" && boot.user) loadPages();
+});
+// An answer that a friend gave on this phone shows on Today at once.
+onSent((item) => {
+	if (item.doctype === "Eit Response") loadPages();
 });

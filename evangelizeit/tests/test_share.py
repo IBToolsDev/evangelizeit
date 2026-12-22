@@ -16,6 +16,7 @@ from frappe.website.serve import get_response
 
 from evangelizeit import member, sharing
 from evangelizeit.api import guest, pages
+from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people_provider import use_fake_provider
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
@@ -47,6 +48,7 @@ class ShareTestCase(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		make_test_users()
+		insert_starter_pages()
 
 	def setUp(self):
 		frappe.db.delete("Eit Response")
@@ -218,6 +220,15 @@ class TestReplyForm(ShareTestCase):
 		send(message="Home after 6.30. Call and/or write.", is_adult=True)
 		self.assertEqual(frappe.db.count("Eit Response"), 1)
 
+	def test_a_reply_keeps_only_what_the_form_can_send(self):
+		link = "https://example.com/offer"
+		self.assertRaises(frappe.ValidationError, send, address=link, contact="555-0100", is_adult=True)
+		send(message="a" * 5000, address="b" * 5000, language="no-such-language", is_adult=True)
+		reply = frappe.get_last_doc("Eit Response")
+		self.assertEqual((len(reply.message), len(reply.address)), (1000, 300))
+		self.assertFalse(reply.language)
+		self.assertNotIn("no-such-language", reply.consent_wording)
+
 	def test_the_eleventh_reply_in_an_hour_from_one_address_is_refused(self):
 		set_request(method="POST", path="/api/method/evangelizeit.api.guest.send_reply")
 		self.addCleanup(setattr, frappe.local, "request", None)
@@ -287,6 +298,8 @@ class TestShareTab(ShareTestCase):
 			frappe.db.set_single_value("System Settings", "country", "United Kingdom")
 			john = next(page for page in pages.get_share_tab()["pages"] if page.name == "gospel-of-john")
 			self.assertEqual(john.translation, "WEB")
+			# A print of the page takes the same text as the tab shows.
+			self.assertEqual(john.variant, "gospel-of-john-web")
 
 	def test_a_page_to_present_has_every_language_and_its_words(self):
 		with self.set_user(MEMBER_A):

@@ -45,6 +45,7 @@
 			<Checkbox v-if="contact.trim() && isAdult" v-model="churchNews" size="md" :label="words.news" />
 			<p v-if="!isAdult" class="text-p-base text-ink-gray-6">{{ words.minor }}</p>
 			<p class="text-p-base text-ink-gray-6">{{ words.consent }} {{ contact.trim() ? words.will_contact : "" }}</p>
+			<p v-if="problem" class="text-p-base text-ink-red-7" role="alert">{{ problem }}</p>
 			<Button
 				type="submit"
 				size="lg"
@@ -79,13 +80,14 @@
 
 <script setup lang="ts">
 import { Button, Checkbox, TextInput, Textarea } from "frappe-ui";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
+import { ApiError } from "@/data/api";
 import { FIRST_READING, type PresentWords, getPage } from "@/data/pages";
 import { type Want, addReply } from "@/data/replies";
 import { __ } from "@/data/translate";
-import { showError } from "@/ui";
+import { isContact } from "@/share";
 
 type Answer = Exclude<Want, "contact">;
 
@@ -107,6 +109,8 @@ const message = ref("");
 const isAdult = ref(false);
 const churchNews = ref(false);
 const isSending = ref(false);
+/** Why the answer was not sent. It shows in the form, because a toast would cover Send. */
+const problem = ref("");
 /** The first name on the thank-you screen, once the answer is kept. */
 const sentTo = ref("");
 
@@ -118,15 +122,19 @@ const canSend = computed(
 	() => Boolean(firstName.value.trim()) && (!needsContact.value || Boolean(contact.value.trim())) && (!hasReach.value || isAdult.value),
 );
 
+watch(contact, () => (problem.value = ""));
+
 function toggle(key: Answer): void {
 	picked.value = picked.value.includes(key) ? picked.value.filter((value) => value !== key) : [...picked.value, key];
 }
 
 async function send(): Promise<void> {
 	if (!canSend.value || isSending.value) return;
-	isSending.value = true;
 	const name = firstName.value.trim();
 	const reach = contact.value.trim();
+	problem.value = reach && !isContact(reach) ? props.words.check_contact : "";
+	if (problem.value) return;
+	isSending.value = true;
 	try {
 		await addReply({
 			page: props.page,
@@ -142,7 +150,8 @@ async function send(): Promise<void> {
 		});
 		sentTo.value = name;
 	} catch (error) {
-		showError(error);
+		if (!(error instanceof ApiError)) throw error;
+		problem.value = error.message;
 	} finally {
 		isSending.value = false;
 	}

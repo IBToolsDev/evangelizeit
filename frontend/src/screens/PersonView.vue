@@ -88,14 +88,14 @@
 					:title="__('Kept on this phone only')"
 					:description="__('For anyone under 18, share links and church help are off. Invite them to church with a parent.')"
 				/>
-				<template v-else-if="friend.help_status">
+				<template v-else-if="friend.is_with_team">
 					<h2 class="text-xl-semibold text-ink-gray-9">{{ __("With the follow-up team") }}</h2>
 					<p class="mt-1.5 text-p-lg text-ink-gray-6">{{ friend.help_status }}</p>
 				</template>
 				<template v-else>
 					<h2 class="text-xl-semibold text-ink-gray-9">{{ __("Would {0} like someone from church to help?", [friend.first_name]) }}</h2>
 					<p class="mt-1.5 text-p-lg text-ink-gray-6">
-						{{ __("{0} stays private. Your church sees a name only when {0} says yes.", [friend.first_name]) }}
+						{{ friend.help_status || __("{0} stays private. Your church sees a name only when {0} says yes.", [friend.first_name]) }}
 					</p>
 					<Button
 						class="mt-4 min-h-12 w-full text-lg-medium lg:w-auto lg:px-6"

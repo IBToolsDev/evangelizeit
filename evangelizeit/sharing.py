@@ -66,6 +66,7 @@ def get_words(language: str, sharer_name: str = "", church_title: str = "") -> d
 		"name": _("First name", lang=language),
 		"contact": _("Phone or email", lang=language),
 		"contact_hint": _("So that we can answer you", lang=language),
+		"check_contact": _("Please check the phone number or the email address.", lang=language),
 		"address": _("Where can we visit you?", lang=language),
 		"address_hint": _("Your address, or a place to meet", lang=language),
 		"message": _("Anything you want to say (optional)", lang=language),

@@ -70,6 +70,8 @@ def get_pages(user: str) -> list[dict]:
 	pages = []
 	for base_name, rows in families.items():
 		page = pick_variant(rows, frappe.local.lang or "en", get_verse_translation())
+		# The link names the family, and a print takes the text that the tab shows.
+		page.variant = page.name
 		page.name = base_name
 		page.image = page.cover or ""
 		page.cover = COVER_ARTS.get(page.kind, DEFAULT_ART)

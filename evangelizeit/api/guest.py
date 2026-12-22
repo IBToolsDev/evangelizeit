@@ -22,7 +22,10 @@ HOUR = 60 * 60
 REPLIES_AN_HOUR = 10
 SEARCHES_AN_HOUR = 20
 SECONDS_ON_PAGE = 3
+# The form stops at these lengths too (templates/guest/macros.html).
 FIRST_NAME_LENGTH = 40
+ADDRESS_LENGTH = 300
+MESSAGE_LENGTH = 1000
 # A web address: a scheme, www., or a host with a path.
 LINK = re.compile(r"://|\bwww\.|\b[\w-]+\.[a-z]{2,}/", re.IGNORECASE)
 
@@ -69,10 +72,13 @@ def send_reply(
 	if homepage or get_seconds_on_page(opened) < SECONDS_ON_PAGE:
 		frappe.throw(_("Please try again later."), ReplyRefused)
 
-	if LINK.search(f"{first_name} {message}"):
+	if LINK.search(f"{first_name} {address} {message}"):
 		frappe.throw(_("Please write your message without a web address."))
 
 	check_reference(reference)
+	if not frappe.db.exists("Language", language):
+		language = ""
+
 	family = get_family(page) if page else []
 	if page and not family:
 		frappe.throw(_("This page is no longer shared."))
@@ -84,14 +90,14 @@ def send_reply(
 			"name": reference,
 			"first_name": first_name[:FIRST_NAME_LENGTH],
 			"contact": contact,
-			"address": address,
-			"message": message,
+			"address": address[:ADDRESS_LENGTH],
+			"message": message[:MESSAGE_LENGTH],
 			"wants": "\n".join(wants),
-			"language": language if frappe.db.exists("Language", language) else None,
+			"language": language or None,
 			"is_adult": cint(is_adult),
 			"church_news": cint(church_news),
 			"consent_method": "On the page",
-			"consent_wording": sharing.get_consent_wording(language),
+			"consent_wording": sharing.get_consent_wording(language or "en"),
 			"source": "Personal link" if sharer else "Church link",
 			"page": family[0].variant_of or family[0].name if family else None,
 			"shared_by": sharer,

@@ -86,7 +86,7 @@
 				</template>
 			</section>
 			<section
-				v-if="presentation.asks_for_reply"
+				v-if="asksForReply"
 				class="flex w-full shrink-0 flex-col overflow-y-auto px-6 pb-6 lg:px-[max(1.75rem,calc(50%-16rem))]"
 				:aria-label="presentation.words.ask"
 			>
@@ -125,6 +125,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { ApiError } from "@/data/api";
 import { boot } from "@/data/boot";
+import { isMinorMember } from "@/data/friends";
 import { isSafeMode } from "@/data/member";
 import { type PresentedPage, church, getPage, loadPresentation } from "@/data/pages";
 import { __ } from "@/data/translate";
@@ -152,12 +153,14 @@ const isChurchOpen = ref(false);
 
 const presentation = computed(() => presented.value?.languages.find((item) => item.language === language.value));
 const languages = computed(() => (presented.value?.languages ?? []).map((item) => ({ label: item.label, value: item.language })));
-const total = computed(() => (presentation.value ? presentation.value.steps.length + Number(presentation.value.asks_for_reply) : 0));
+/** A member under 18 sends no friend's details, so that friend answers on their own phone through the link. */
+const asksForReply = computed(() => Boolean(presentation.value?.asks_for_reply) && !isMinorMember.value);
+const total = computed(() => (presentation.value ? presentation.value.steps.length + Number(asksForReply.value) : 0));
 const hasChapters = computed(() => total.value > MOST_MARKS);
 const chapters = computed(() => {
 	if (!presentation.value) return [];
 	const steps = presentation.value.steps.map((step, index) => step.heading || step.reference || String(index + 1));
-	if (presentation.value.asks_for_reply) steps.push(presentation.value.words.ask);
+	if (asksForReply.value) steps.push(presentation.value.words.ask);
 	return steps.map((label, index) => ({ label, value: String(index) }));
 });
 const hasSharer = computed(() => boot.member.name_on_links && !isSafeMode.value && Boolean(presentation.value?.words.by));

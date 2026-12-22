@@ -5,6 +5,7 @@ import { ApiError, call, isOffline } from "./api";
 import { boot, updateMember } from "./boot";
 import { isSafeMode, setSettings } from "./member";
 import {
+	LIST_DOCTYPES,
 	type OutboxItem,
 	type SaveState,
 	callLater,
@@ -56,6 +57,8 @@ export interface Friend {
 	is_minor: boolean;
 	/** What the member sees after "Ask the church to help", or null before. */
 	help_status: string | null;
+	/** True when the church has a reply with the person's name, and not only a link that was sent. */
+	is_with_team: boolean;
 }
 
 export { VERSES } from "./verses";
@@ -317,7 +320,7 @@ export function countLostBySafeMode(): number {
 /** Delete the whole list, on the server and on this phone. */
 export async function deleteList(): Promise<void> {
 	if (hasServerList()) await call(`${FRIEND_API}.delete_my_list`);
-	await discardPrivate();
+	await discardPrivate(LIST_DOCTYPES);
 	phoneFriends.value = [];
 	phoneLogs.value = [];
 	serverRows.value = [];
@@ -444,6 +447,7 @@ function toFriend(row: FriendRow): Friend {
 		next_on: row.next_on,
 		is_minor: isPhoneOnly(row.name),
 		help_status: helpStatuses[row.name] ?? (row.response_id ? __("The follow-up team has their name.") : null),
+		is_with_team: Boolean(row.response_id),
 	};
 }
 

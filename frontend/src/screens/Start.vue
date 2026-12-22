@@ -99,7 +99,11 @@ async function start(): Promise<void> {
 	isSaving.value = true;
 	try {
 		if (askAge) await setAge(isAdult.value!);
-		for (const firstName of names) await addFriend(firstName, "", false);
+		// Each saved name leaves the list, so a second try after an error adds no one twice.
+		while (names.length) {
+			await addFriend(names[0], "", false);
+			names.shift();
+		}
 		await router.push("/");
 	} catch (error) {
 		showError(error);

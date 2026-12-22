@@ -247,7 +247,7 @@ async function endOtherSessions(): Promise<void> {
 function confirmSignOut(): void {
 	const count = unsentCount.value + refusedItems.value.length + phoneFriends.value.length;
 	if (!count) {
-		signOut();
+		signOut().catch(showError);
 		return;
 	}
 	dialog.danger({
@@ -257,7 +257,7 @@ function confirmSignOut(): void {
 				? __("1 entry is only on this phone. Signing out deletes it.")
 				: __("{0} entries are only on this phone. Signing out deletes them.", [count]),
 		confirmLabel: __("Sign out"),
-		onConfirm: () => signOut(),
+		onConfirm: () => signOut().catch(showError),
 	});
 }
 </script>
