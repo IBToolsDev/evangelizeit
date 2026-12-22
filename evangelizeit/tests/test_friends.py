@@ -66,6 +66,13 @@ class TestFriendEndpoints(IntegrationTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				friends.update_friend(friend, {"owner": MEMBER_B})
 
+	def test_the_friend_keeps_the_day_that_the_church_link_was_sent(self):
+		with self.set_user(MEMBER_A):
+			friend = add_friend()
+			friends.update_friend(friend, {"link_sent_on": today()})
+			[row] = [row for row in friends.get_friends() if row["name"] == friend]
+		self.assertEqual(str(row["link_sent_on"]), today())
+
 	def test_keep_moves_the_keep_date_on(self):
 		with self.set_user(MEMBER_A):
 			friend = add_friend()

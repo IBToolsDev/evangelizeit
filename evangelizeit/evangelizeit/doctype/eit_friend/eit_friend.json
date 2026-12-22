@@ -18,7 +18,8 @@
   "last_touched_on",
   "column_break_keep",
   "keep_until",
-  "response_id"
+  "response_id",
+  "link_sent_on"
  ],
  "fields": [
   {
@@ -95,11 +96,17 @@
    "fieldname": "response_id",
    "fieldtype": "Data",
    "label": "Reply"
+  },
+  {
+   "description": "The day the member sent this friend a link to say yes to a call from the church.",
+   "fieldname": "link_sent_on",
+   "fieldtype": "Date",
+   "label": "Link Sent On"
   }
  ],
  "hide_toolbar": 1,
  "links": [],
- "modified": "2026-12-21 21:08:00.000000",
+ "modified": "2026-12-21 22:48:42.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Friend",

@@ -103,7 +103,7 @@
 import { Alert, Badge, Button, Checkbox, TextInput, Textarea } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
-import { setHelpStatus, today } from "@/data/friends";
+import { noteHelp, today } from "@/data/friends";
 import { church } from "@/data/pages";
 import { askChurchToHelp, getConsentLink } from "@/data/replies";
 import { __ } from "@/data/translate";
@@ -169,9 +169,8 @@ async function sendConsentLink(): Promise<void> {
 	const result = await sendLink(church.name, getConsentLink(asking));
 	if (result === "cancelled") return;
 	if (result === "failed") return openSheet("qr", { friend: asking, kind: "yes" });
-	const day = formatDate(today.value, "dayMonth");
 	try {
-		await setHelpStatus(asking, __("You sent {0} the link on {1}. The church sees a name only after {0} says yes.", [asking.first_name, day]));
+		await noteHelp(asking, { link_sent_on: today.value });
 	} catch (error) {
 		showError(error);
 	}
@@ -181,13 +180,11 @@ async function sendTold(): Promise<void> {
 	const asking = friend.value;
 	isWrongContact.value = !isContact(reach.value.trim());
 	if (!asking || isWrongContact.value || isSending.value) return;
-	const day = formatDate(today.value, "dayMonth");
-	const status = __("Sent on {0}. Someone from the follow-up team will contact {1}.", [day, asking.first_name]);
 	isSending.value = true;
 	try {
 		const reply = await askChurchToHelp(asking, reach.value.trim(), note.value.trim());
 		closeSheet();
-		await setHelpStatus(asking, status, reply.name);
+		await noteHelp(asking, { response_id: reply.name });
 		showSaved(reply.state, __("{0} is with the follow-up team", [asking.first_name]));
 	} catch (error) {
 		showError(error);

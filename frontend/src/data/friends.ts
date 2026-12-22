@@ -1,6 +1,8 @@
 import { dayjs } from "frappe-ui";
 import { computed, reactive, ref, watch } from "vue";
 
+import { formatDate } from "@/dates";
+
 import { ApiError, call, isOffline } from "./api";
 import { boot, updateMember } from "./boot";
 import { isSafeMode, setSettings } from "./member";
@@ -74,7 +76,6 @@ const SET_SETTINGS = "evangelizeit.api.member.set_settings";
 
 /** The copy of the server's list. */
 const serverRows = ref<FriendRow[]>([]);
-const helpStatuses = reactive<Record<string, string>>({});
 /** Counts the changes to the copy, so that an older answer of the server never replaces a newer one. */
 let changes = 0;
 
@@ -97,7 +98,7 @@ const rows = computed(() => {
 });
 
 watch(
-	[rows, () => JSON.stringify(helpStatuses)],
+	rows,
 	() => friends.splice(0, friends.length, ...rows.value.map(toFriend)),
 	{ immediate: true, deep: true },
 );
@@ -172,7 +173,6 @@ export function updateFriend(
 /** Remove a person and everything the member wrote about them. */
 export async function removeFriend(friend: Friend): Promise<void> {
 	const name = friend.name;
-	delete helpStatuses[name];
 	if (isPhoneOnly(name)) {
 		await savePhoneFriends(phoneFriends.value.filter((row) => row.name !== name));
 		await savePhoneLogs(phoneLogs.value.map((log) => (log.friend === name ? { ...log, friend: null, note: "" } : log)));
@@ -206,14 +206,9 @@ export function setNextStep(friend: Friend, step: string | null, on: string | nu
 	return updateFriend(friend, { next_step: step, next_on: on });
 }
 
-/**
- * Note that the member asked the church to help, in words for the person page. With the id of the reply,
- * the friend keeps it on the server too.
- */
-export async function setHelpStatus(friend: Friend, status: string, responseId?: string): Promise<SaveState> {
-	helpStatuses[friend.name] = status;
-	if (!responseId) return "sent";
-	return changeFriend(friend, "update_friend", { changes: { response_id: responseId } }, __("Change {0}", [friend.first_name]));
+/** Note how the member asked the church to help: the day they sent a link, or the reply that has the name. */
+export function noteHelp(friend: Friend, changes: Partial<Pick<FriendRow, "link_sent_on" | "response_id">>): Promise<SaveState> {
+	return changeFriend(friend, "update_friend", { changes }, __("Change {0}", [friend.first_name]));
 }
 
 /** True for a record that never leaves this phone. */
@@ -426,6 +421,7 @@ function emptyRow(name: string, day: string): FriendRow {
 		last_touched_on: "",
 		keep_until: "",
 		response_id: null,
+		link_sent_on: null,
 		creation: dayjs().format("YYYY-MM-DD HH:mm:ss"),
 	};
 	return touch(row, day);
@@ -446,9 +442,16 @@ function toFriend(row: FriendRow): Friend {
 		next_step: row.next_step || null,
 		next_on: row.next_on,
 		is_minor: isPhoneOnly(row.name),
-		help_status: helpStatuses[row.name] ?? (row.response_id ? __("The follow-up team has their name.") : null),
+		help_status: getHelpStatus(row),
 		is_with_team: Boolean(row.response_id),
 	};
+}
+
+function getHelpStatus(row: FriendRow): string | null {
+	if (row.response_id) return __("The follow-up team has their name.");
+	if (!row.link_sent_on) return null;
+	const day = formatDate(row.link_sent_on, "dayMonth");
+	return __("You sent {0} the link on {1}. The church sees a name only after {0} says yes.", [row.first_name, day]);
 }
 
 /** A stable shuffle: the same order all day for this member, and a new one the next day. */

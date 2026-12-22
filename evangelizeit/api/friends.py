@@ -28,6 +28,7 @@ FRIEND_FIELDS = (
 	"last_touched_on",
 	"keep_until",
 	"response_id",
+	"link_sent_on",
 	"creation",
 )
 CHANGEABLE_FIELDS = (
@@ -38,6 +39,7 @@ CHANGEABLE_FIELDS = (
 	"next_step",
 	"next_on",
 	"response_id",
+	"link_sent_on",
 )
 
 

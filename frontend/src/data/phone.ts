@@ -25,6 +25,7 @@ export interface FriendRow {
 	last_touched_on: string;
 	keep_until: string;
 	response_id: string | null;
+	link_sent_on: string | null;
 	creation: string;
 }
 
