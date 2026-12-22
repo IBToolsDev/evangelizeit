@@ -10,6 +10,8 @@ import frappe
 from frappe.apps import get_apps
 from frappe.core.doctype.log_settings.log_settings import _supports_log_clearing
 from frappe.tests import IntegrationTestCase
+from frappe.tests.test_api import make_request
+from frappe.utils import get_test_client
 from werkzeug.routing import Map, Rule
 
 from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import save_defaults
@@ -93,6 +95,13 @@ class TestInstall(IntegrationTestCase):
 			("/g/withdraw/abc123", "g_withdraw"),
 		):
 			self.assertEqual(urls.match(path)[0], endpoint, path)
+
+	def test_the_service_worker_comes_with_no_cookies(self):
+		"""WebKit asks for a newer worker without cookies. A guest's cookies in the answer would sign the member out."""
+		client = get_test_client(use_cookies=False)
+		response = make_request(client.get, ("/evangelize-sw.js",), {})
+		self.assertEqual(response.status_code, 200)
+		self.assertNotIn("Set-Cookie", response.headers)
 
 	def test_every_scheduled_job_can_run(self):
 		events = frappe.get_hooks("scheduler_events")
