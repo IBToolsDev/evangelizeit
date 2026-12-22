@@ -109,6 +109,11 @@ After you install it:
 - [Connections to Churchit and MissionsIT](docs/connections.md)
 - [The library](docs/library.md)
 
+## Screenshots
+
+The pictures on ibtools.org come from `docs/assets/screenshots/`. After a change to a screen that they show,
+take them again with `docs/screenshots.py`. The top of that file says how.
+
 ## The IBTools suite
 
 Churchit (church management) · Evangelizeit (personal evangelism) · Campit (camp management) · Missionsit

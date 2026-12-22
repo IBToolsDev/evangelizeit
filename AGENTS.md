@@ -23,6 +23,7 @@ a field, a hook, an endpoint, a job or a guest page.
 | `evangelizeit/www/` | `/evangelize` (the shell of the member app) and the guest pages under `/g/`. |
 | `frontend/` | The member app (Vue and frappe-ui). The build writes `evangelizeit/public/frontend/` and `evangelizeit/www/evangelize.html`, and git ignores both. |
 | `frontend/src/data/phone.ts`, `outbox.ts` | What a member's phone keeps, and what waits there to be sent. |
+| `docs/screenshots.py` | Takes the screenshots that ibtools.org loads from `docs/assets/screenshots/` on develop. Keep their names. |
 | `evangelizeit/tests/` | Tests that cover more than one doctype. `test_privacy.py` checks the rules below. |
 
 ## Private records
