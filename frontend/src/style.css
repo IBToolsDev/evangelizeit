@@ -33,6 +33,11 @@ body {
 	-webkit-tap-highlight-color: transparent;
 }
 
+/* The scroll area of a phone screen reaches the edges, so its focus ring goes inside. */
+main:focus-visible {
+	outline-offset: -2px;
+}
+
 /* A grid item may shrink below its longest line, so truncated rows stay on a phone screen. */
 .grid > * {
 	min-width: 0;

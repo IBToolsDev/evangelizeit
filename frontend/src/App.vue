@@ -1,7 +1,7 @@
 <template>
 	<FrappeUIProvider>
 		<RouterView v-if="route.meta.bare" />
-		<MobileShell v-else-if="isMobile">
+		<MobileShell v-else-if="isMobile" @vue:mounted="letKeysScroll">
 			<RouterView />
 			<template #nav>
 				<MobileNav>
@@ -85,7 +85,7 @@ import {
 	SidebarItem,
 	SidebarLabel,
 } from "frappe-ui";
-import { computed, watch } from "vue";
+import { type VNode, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { boot } from "@/data/boot";
@@ -110,6 +110,11 @@ const TABS = [
 	{ key: "share", to: "/share", label: __("Share"), icon: "lucide-qr-code" },
 	{ key: "visits", to: "/visits", label: __("Visits"), icon: "lucide-map-pin" },
 ];
+
+/** A screen with only text has nothing to focus, and Safari then cannot scroll it with the keyboard. */
+function letKeysScroll(shell: VNode): void {
+	(shell.el as HTMLElement).querySelector("main")?.setAttribute("tabindex", "0");
+}
 
 // When the sign-in ends with items saved on this phone, ask for the password at once.
 watch(sessionExpired, (expired) => expired && unsentCount.value && openSheet("signin"));
