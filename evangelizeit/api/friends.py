@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The signed-in member's own list of friends (P1).
+"""The signed-in member's own list of friends.
 
 A phone sends a new friend through REST with a UUID name. The phone keeps the other changes in its
 outbox and can send one twice, so each method here is safe to repeat: a change to a friend that is gone

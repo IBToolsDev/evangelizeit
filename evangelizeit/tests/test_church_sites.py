@@ -116,7 +116,7 @@ class TestAlone(ChurchSiteTestCase):
 
 
 class TestSameSite(ChurchSiteTestCase):
-	"""A people provider on this site answers, and wins over a church website (D9)."""
+	"""A people provider on this site answers, and wins over a church website."""
 
 	def test_the_lookups_ask_the_provider_connected_or_not(self):
 		state = {
@@ -703,7 +703,7 @@ class TestContactCheck(ChurchSiteTestCase):
 
 
 class TestAge(ChurchSiteTestCase):
-	"""The age is a safety rule (O8): the provider, else the Linked church website, then the Start answer."""
+	"""The age is a safety rule: the provider, else the Linked church website, then the Start answer."""
 
 	def test_the_order_of_the_answers(self):
 		member.set_age_answer(MEMBER_A, False)
@@ -811,7 +811,7 @@ class TestLeaderChurches(ChurchSiteTestCase):
 
 
 class TestSiteChurch(ChurchSiteTestCase):
-	"""A leader sets the church of this site once; only a System Manager changes it (D12)."""
+	"""A leader sets the church of this site once; only a System Manager changes it."""
 
 	def test_a_leader_sets_it_once_and_a_system_manager_changes_it(self):
 		with FakeChurchSite(churches=TWO_CHURCHES) as church:

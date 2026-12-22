@@ -71,6 +71,6 @@ def get_keep_until(touched_on: date) -> date:
 
 
 def refuse_minor_member(user: str) -> None:
-	"""A member under 18 keeps the whole list on the phone (decision O8), so the server takes none of it."""
+	"""A member under 18 keeps the whole list on the phone, so the server takes none of it."""
 	if connections.get_age_status(user) == MINOR:
 		frappe.throw(_("You are under 18, so your list stays on your phone only."), PrivateRecordError)

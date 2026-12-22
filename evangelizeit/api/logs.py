@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The signed-in member's logs (P1): what happened, with a friend or with no one."""
+"""The signed-in member's logs: what happened, with a friend or with no one."""
 
 import frappe
 from frappe.utils import get_datetime, getdate, now_datetime

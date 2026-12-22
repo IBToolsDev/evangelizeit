@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The member's daily digest email (P1): counts only, never a name, because a System Manager can read the
+"""The member's daily digest email: counts only, never a name, because a System Manager can read the
 Email Queue and a push goes through Apple and Google."""
 
 from datetime import date

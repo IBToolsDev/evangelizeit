@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Visits (P4): walk order, door visits, Do not visit, who sees what, and the leader's endpoints."""
+"""Visits: walk order, door visits, Do not visit, who sees what, and the leader's endpoints."""
 
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch

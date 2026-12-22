@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Removal of friends past their keep date (P1)."""
+"""Removal of friends past their keep date."""
 
 import frappe
 from frappe.utils import today

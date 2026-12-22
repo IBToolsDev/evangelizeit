@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Visits (P4): a member's areas and doors, and the leader's areas and teams.
+"""Visits: a member's areas and doors, and the leader's areas and teams.
 
 The door rules live in the controllers of Eit Area, Eit Door Visit and Eit Do Not Visit, so they also
 hold for REST and the desk. A phone can send a door visit twice, so add_visit is safe to repeat.

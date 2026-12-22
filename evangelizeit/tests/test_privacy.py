@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The privacy suite of P0: a member's friends and logs reach no one else.
+"""The privacy tests: a member's friends and logs reach no one else.
 
 Every later phase runs it. Not here: the offline open of /evangelize and the content type of the
 service worker (frontend checks), and install on Frappe 16.50, the latest 16 or with churchit (this

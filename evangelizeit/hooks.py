@@ -26,7 +26,7 @@ add_to_apps_screen = [
 website_route_rules = [
 	# The member app (frontend/) at /evangelize and every path under it.
 	{"from_route": "/evangelize/<path:app_path>", "to_route": "evangelize"},
-	# Guest pages (P2): a page, one chapter of a book, and the withdraw link of a reply.
+	# Guest pages: a page, one chapter of a book, and the withdraw link of a reply.
 	{"from_route": "/g/withdraw/<token>", "to_route": "g_withdraw"},
 	{"from_route": "/g/<slug>/<int:part>", "to_route": "g"},
 	{"from_route": "/g/<slug>", "to_route": "g"},

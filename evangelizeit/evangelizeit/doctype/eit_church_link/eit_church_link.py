@@ -54,7 +54,7 @@ class EitChurchLink(Document):
 
 	def keep_minor_answer(self) -> None:
 		"""After a "minor" answer of the church website, "minor" becomes the member's Start answer, so the age
-		never turns to unknown by itself when the link ends (D13).
+		never turns to unknown by itself when the link ends.
 		"""
 		if self.user and self.age_status == member.MINOR:
 			member.set_age_answer(self.user, False)
