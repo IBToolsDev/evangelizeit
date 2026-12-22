@@ -1,0 +1,47 @@
+{
+  "name": "discovery-bible-study",
+  "title": "Read the Bible together",
+  "kind": "Guide",
+  "audience": "For a friend",
+  "author": "",
+  "first_published": "",
+  "language": "en",
+  "translation": "",
+  "variant_of": "",
+  "rights": "Written for EvangelizeIT",
+  "summary": "Simple questions for two people and one Bible passage",
+  "source_note": "Written for EvangelizeIT. No text from another presentation.",
+  "steps": [
+    {
+      "heading": "Pick a short passage",
+      "body": "Ten to twenty verses are plenty. The Gospel of John is a good place to start: try John 3, John 4 or John 9."
+    },
+    {
+      "heading": "Start with each other",
+      "body": "Give each other time to answer.",
+      "question": "What are you thankful for this week? What is hard right now?"
+    },
+    {
+      "heading": "Read it twice",
+      "body": "One of you reads the passage aloud. Then the other reads it again."
+    },
+    {
+      "heading": "Tell it back",
+      "body": "Close the Bible and tell the story in your own words. Help each other with what was left out."
+    },
+    {
+      "heading": "Talk about it",
+      "body": "Let the passage answer. If the answer is not there, it can wait.",
+      "question": "What does this show us about God? What does it show us about people?"
+    },
+    {
+      "heading": "Live it",
+      "body": "Choose something small that you can do this week.",
+      "question": "If this is true, what would you change? Who would you like to tell?"
+    },
+    {
+      "heading": "Next time",
+      "body": "Begin with how it went. Then read on from where you stopped."
+    }
+  ]
+}

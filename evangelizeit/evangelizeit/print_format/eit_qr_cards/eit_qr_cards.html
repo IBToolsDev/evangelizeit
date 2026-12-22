@@ -1,0 +1,28 @@
+{# Eight cards, two across and four down. They fit on A4 and on Letter: 190 mm by 260 mm. #}
+{%- set card = doc.get_print_card(frappe.form_dict.church_link | int == 1) -%}
+<style>
+	@page { margin: 8mm; }
+	.print-format { width: 190mm; max-width: none; min-height: 0; padding: 0; margin: 0 auto; }
+	/* The server's own PDF maker can draw this sheet wrong, so the browser prints it. */
+	.action-banner a + a { display: none; }
+	.eit-cards { display: grid; grid-template-columns: 95mm 95mm; grid-auto-rows: 64.8mm; }
+	.eit-card { display: flex; gap: 4mm; align-items: center; padding: 6mm; border: 0.2mm dashed #a3a3a3; break-inside: avoid; overflow: hidden; color: #171717; font-family: Inter, system-ui, sans-serif; }
+	.eit-card img { width: 34mm; height: 34mm; flex: none; }
+	.eit-card div { min-width: 0; flex: 1; }
+	.eit-card p { margin: 0 0 1.5mm; font-size: 8.5pt; line-height: 1.35; overflow-wrap: anywhere; }
+	.eit-card .title { font-size: 13pt; font-weight: 600; line-height: 1.2; }
+</style>
+<div class="eit-cards">
+	{%- for index in range(8) %}
+	<div class="eit-card">
+		<div>
+			<p class="title">{{ doc.title | e }}</p>
+			{% if doc.summary and doc.summary | length < 60 %}<p>{{ doc.summary | e }}</p>{% endif %}
+			<p>{{ _("Point your phone's camera at the code, or open:") }} {{ card.short_link | e }}</p>
+			{% if card.church_title %}<p><b>{{ card.church_title | e }}</b></p>{% endif %}
+			{% if card.contact_line %}<p>{{ card.contact_line | e }}</p>{% endif %}
+		</div>
+		<img src="{{ card.qr_code }}" alt="{{ _('QR code') }}">
+	</div>
+	{%- endfor %}
+</div>

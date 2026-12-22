@@ -1,6 +1,7 @@
 <template>
-	<!-- Flat pictures drawn from the subject, so a page is found by sight. -->
-	<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" class="block size-full" aria-hidden="true">
+	<!-- The page's own image, else a flat picture drawn from the subject. templates/guest/cover.html has the same. -->
+	<img v-if="image" :src="image" alt="" class="block size-full object-cover" />
+	<svg v-else viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" class="block size-full" aria-hidden="true">
 		<template v-if="kind === 'road'">
 			<rect width="320" height="200" fill="#ffd9bd" />
 			<circle cx="214" cy="78" r="34" fill="#fff4e6" />
@@ -44,5 +45,5 @@
 <script setup lang="ts">
 import type { CoverKind } from "@/data/pages";
 
-defineProps<{ kind: CoverKind }>();
+defineProps<{ kind: CoverKind; image?: string }>();
 </script>

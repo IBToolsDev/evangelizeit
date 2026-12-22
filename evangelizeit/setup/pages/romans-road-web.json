@@ -1,0 +1,49 @@
+{
+  "name": "romans-road-web",
+  "title": "The Romans Road",
+  "kind": "Gospel",
+  "audience": "For a friend",
+  "author": "",
+  "first_published": "",
+  "language": "en",
+  "translation": "WEB",
+  "variant_of": "romans-road",
+  "rights": "Written for EvangelizeIT",
+  "summary": "Five verses, two minutes",
+  "source_note": "Written for EvangelizeIT. No text from another presentation. Verses: World English Bible from eBible.org, public domain.",
+  "steps": [
+    {
+      "heading": "Can a person be sure of heaven?",
+      "body": "The Bible answers in five short verses from one letter."
+    },
+    {
+      "reference": "Romans 3:23",
+      "verse_text": "for all have sinned, and fall short of the glory of God;",
+      "body": "Every one of us has done wrong. No one is good enough on their own."
+    },
+    {
+      "reference": "Romans 6:23",
+      "verse_text": "For the wages of sin is death, but the free gift of God is eternal life in Christ Jesus our Lord.",
+      "body": "Sin has a price. But God offers a gift."
+    },
+    {
+      "reference": "Romans 5:8",
+      "verse_text": "But God commends his own love toward us, in that while we were yet sinners, Christ died for us.",
+      "body": "Jesus paid the price in our place, and he rose from the dead."
+    },
+    {
+      "reference": "Romans 10:9",
+      "verse_text": "that if you will confess with your mouth that Jesus is Lord and believe in your heart that God raised him from the dead, you will be saved.",
+      "body": "You receive the gift by trusting him, not by working for it."
+    },
+    {
+      "reference": "Romans 10:13",
+      "verse_text": "For, “Whoever will call on the name of the Lord will be saved.”",
+      "body": "Whoever means you."
+    },
+    {
+      "heading": "What do I do now?",
+      "body": "Call on the Lord in your own words, and trust Christ alone to save you. You can do it right now, wherever you are.\n\nIf you have questions, ask the person who showed you this page."
+    }
+  ]
+}

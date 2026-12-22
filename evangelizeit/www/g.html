@@ -1,0 +1,100 @@
+{% extends "evangelizeit/templates/guest/base.html" %}
+{% import "evangelizeit/templates/guest/macros.html" as guest with context %}
+
+{% macro who() %}
+{% if words.by %}{{ words.by | e }}<br>{% endif %}
+{% if church_title %}<b>{{ church_title | e }}</b>{% endif %}
+{% if contact_line %}{% if church_title %}<br>{% endif %}{{ contact_line | e }}{% endif %}
+{% endmacro %}
+
+{% block content %}
+{% if view == "missing" %}
+<main class="centre"><div class="stack">
+	<h1>{{ title | e }}</h1>
+	<p class="lead">{{ _("The link has ended, or the page was removed.") }}</p>
+	{% if contact_line %}<p>{{ _("You can still ask us anything:") }}<br><b>{{ contact_line | e }}</b></p>{% endif %}
+</div></main>
+
+{% elif view == "yes" %}
+<main class="sheet stack">
+	<h1>{{ title | e }}</h1>
+	<p class="lead">{% if sharer_name %}{{ _("Your friend {0} asked us.").format(sharer_name) | e }} {% endif %}{{ _("We contact you only if you say yes here.") }}</p>
+	{{ guest.reply_form(words, None, has_finder, is_yes=True) }}
+	<footer class="end">{{ who() }}</footer>
+</main>
+
+{% elif view == "cards" %}
+<div class="cards">
+	<header class="top">
+		<div class="steps {{ 'many' if total > 12 }}" id="steps" aria-hidden="true">{% for index in range(total) %}<i {{ 'class="on"' if loop.first }}></i>{% endfor %}</div>
+		{{ guest.languages(languages, language, _("Language")) }}
+	</header>
+	<main class="track" id="track" tabindex="0" aria-label="{{ page.title | e }}">
+		{% for step in steps %}
+		<section class="card" tabindex="0" aria-label="{{ (step.heading or step.reference or page.title) | e }}"><div class="middle stack">
+			{% if step.colour %}<div class="colour" style="background:{{ step.colour | e }}"></div>
+			{% elif loop.first %}{{ guest.picture(page) }}{% endif %}
+			{% if loop.first %}
+			{% if step.heading %}<p class="accent">{{ page.title | e }}</p>{% endif %}
+			<h1>{{ (step.heading or page.title) | e }}</h1>
+			{% elif step.heading %}<h2>{{ step.heading | e }}</h2>{% endif %}
+			{{ guest.step_text(step) }}
+		</div></section>
+		{% endfor %}
+		{% if page.asks_for_reply %}
+		<section class="card" tabindex="0" aria-label="{{ words.ask | e }}"><div class="middle">{{ guest.reply_form(words, john_link, has_finder) }}</div></section>
+		{% endif %}
+	</main>
+	<footer class="bar">
+		<div class="who">{{ who() }} {{ guest.rights(page) }}</div>
+		{% if total > 1 %}<button class="button" type="button" id="next">{{ words.next | e }}</button>{% endif %}
+	</footer>
+</div>
+
+{% else %}
+<header class="top">
+	{% if view == "chapter" %}<a class="button plain" href="{{ page_link | e }}">{{ _("Contents") }}</a>{% endif %}
+	<span style="flex:1"></span>
+	{{ guest.languages(languages, language, _("Language")) }}
+</header>
+<main class="sheet">
+	{% if view == "chapter" %}
+	<article class="stack">
+		<p class="accent">{{ page.title | e }}{% if page.author %}, {{ page.author | e }}{% endif %}</p>
+		<h1>{{ (step.heading or part) | e }}</h1>
+		{{ guest.step_text(step) }}
+	</article>
+	<nav class="pager" aria-label="{{ _('Chapters') }}">
+		{% if part > 1 %}<a class="button plain" rel="prev" href="{{ links[part - 2] | e }}">{{ _("Back") }}</a>{% else %}<span></span>{% endif %}
+		{% if part < links | length %}<a class="button" rel="next" href="{{ links[part] | e }}">{{ words.next | e }}</a>
+		{% elif page.asks_for_reply %}<a class="button" href="{{ page_link | e }}#reply">{{ words.ask | e }}</a>{% endif %}
+	</nav>
+	{% else %}
+	{{ guest.picture(page) }}
+	<div class="stack">
+		<h1>{{ page.title | e }}</h1>
+		<p class="quiet">{% if page.author %}{{ page.author | e }}. {% endif %}{{ reading_time | e }}</p>
+		{% if view == "contents" %}
+		<p class="lead">{{ page.summary | e }}</p>
+		{% if links %}<p><a class="button" href="{{ links[0] | e }}">{{ _("Start reading") }}</a></p>{% endif %}
+		<ol class="list">{% for step in steps %}<li><a href="{{ links[loop.index0] | e }}"><span>{{ loop.index }}</span>{{ (step.heading or step.reference) | e }}</a></li>{% endfor %}</ol>
+		{% else %}
+		{% for step in steps %}
+		{% if step.heading and step.heading != page.title %}<h2>{{ step.heading | e }}</h2>{% endif %}
+		{{ guest.step_text(step) }}
+		{% endfor %}
+		{% endif %}
+	</div>
+	{% if page.asks_for_reply %}<section style="margin-top:3rem">{{ guest.reply_form(words, john_link, has_finder) }}</section>{% endif %}
+	{% endif %}
+	<footer class="end"><p>{{ guest.rights(page) }}</p><p>{{ who() }}</p></footer>
+</main>
+{% endif %}
+{% endblock %}
+
+{% block script %}
+{% if view != "missing" %}
+<script type="application/json" id="page">{{ settings | tojson }}</script>
+<script>{% include "evangelizeit/templates/guest/page.js" %}</script>
+{% endif %}
+{% endblock %}

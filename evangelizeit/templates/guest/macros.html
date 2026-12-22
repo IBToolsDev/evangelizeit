@@ -1,0 +1,78 @@
+{% macro icon(name) %}<svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+
+{% macro picture(page) %}
+<div class="picture">{% if page.cover %}<img src="{{ page.cover | e }}" alt="">{% else %}{% set art = page.cover_art %}{% include "evangelizeit/templates/guest/cover.html" %}{% endif %}</div>
+{% endmacro %}
+
+{% macro languages(options, language, label) %}
+{% if options | length > 1 %}
+<select id="language" aria-label="{{ label | e }}">
+{% for option in options %}<option value="{{ option.link | e }}" {{ "selected" if option.language == language }}>{{ option.label | e }}</option>{% endfor %}
+</select>
+{% endif %}
+{% endmacro %}
+
+{% macro step_text(step) %}
+{% if step.reference %}<p class="accent">{{ step.reference | e }}</p>{% endif %}
+{% if step.verse_text %}<blockquote class="verse {{ 'long' if step.verse_text | length > 180 }}">{{ step.verse_text | e }}</blockquote>{% endif %}
+{% if step.body %}<div class="text">{{ step.body }}</div>{% endif %}
+{% if step.question %}<p class="question">{{ step.question | e }}</p>{% endif %}
+{% if step.link_url %}<p><a href="{{ step.link_url | e }}" rel="noopener noreferrer">{{ step.link_url | e }}</a></p>{% endif %}
+{% endmacro %}
+
+{% macro rights(page) %}
+{% if page.rights == "Public domain" %}
+{% if page.first_published %}{{ _("Public domain. First published {0}.").format(page.first_published) | e }}{% else %}{{ _("Public domain.") }}{% endif %}
+{% endif %}
+{% endmacro %}
+
+{# The reply form. With `is_yes`, a friend says yes to contact from the church and may add what would help. #}
+{% macro reply_form(words, john_link, has_finder, is_yes=False) %}
+<form id="reply" novalidate data-yes="{{ 1 if is_yes else 0 }}">
+	{% if not is_yes %}
+	<h2 id="ask">{{ words.ask | e }}</h2>
+	<p class="quiet">{{ words.hint | e }}</p>
+	{% endif %}
+	<fieldset class="wants" aria-label="{{ words.ask | e }}">
+		{% for want, label in words.options.items() if not (is_yes and want == "trusted") %}
+		<label class="want">{{ icon(icons[want]) }}<span>{{ label | e }}</span><input type="checkbox" name="wants" value="{{ want }}"></label>
+		{% endfor %}
+	</fieldset>
+	<div class="fields" id="fields" {{ "" if is_yes else "hidden" }}>
+		<div class="field"><label for="first_name">{{ words.name | e }}</label><input id="first_name" name="first_name" maxlength="40" autocomplete="given-name" required></div>
+		<div class="field"><label for="contact">{{ words.contact | e }}</label><input id="contact" name="contact" maxlength="140" autocomplete="email" inputmode="email" autocapitalize="none" aria-describedby="contact-hint"><small id="contact-hint">{{ words.contact_hint | e }}</small></div>
+		<div class="field" id="address-field" hidden><label for="address">{{ words.address | e }}</label><input id="address" name="address" maxlength="300" autocomplete="street-address" aria-describedby="address-hint"><small id="address-hint">{{ words.address_hint | e }}</small></div>
+		<div class="field"><label for="message">{{ words.message | e }}</label><textarea id="message" name="message" rows="3" maxlength="1000"></textarea></div>
+		<div class="away" aria-hidden="true"><label for="homepage">Homepage</label><input id="homepage" name="homepage" tabindex="-1" autocomplete="off"></div>
+		<div>
+			<label class="tick"><input type="checkbox" name="is_adult"><span>{{ words.adult | e }}</span></label>
+			<label class="tick" id="news" hidden><input type="checkbox" name="church_news"><span>{{ words.news | e }}</span></label>
+		</div>
+		<p class="quiet" id="minor">{{ words.minor | e }}</p>
+		<p class="quiet">{{ words.consent | e }} <span id="will-contact" hidden>{{ words.will_contact | e }}</span></p>
+		<p class="error" id="error" role="alert" hidden></p>
+		<button class="button wide" type="submit">{{ (_("Yes, contact me") if is_yes else words.send) | e }}</button>
+	</div>
+</form>
+<div id="thanks" class="stack" tabindex="-1" hidden>
+	<span class="done">{{ icon("check") }}</span>
+	<h2 id="thanks-title"></h2>
+	<p class="lead">{{ words.after | e }} <span id="thanks-contact" hidden>{{ words.will_contact | e }}</span></p>
+	{% if john_link %}<p class="lead">{{ words.read_hint | e }}</p>
+	<p><a class="button plain" href="{{ john_link | e }}">{{ words.read | e }}</a></p>{% endif %}
+	<div class="box">
+		<div id="kept"><p>{{ words.keep_link | e }}</p>
+		<p><a id="withdraw-link" href="#"></a></p>
+		<div class="row"><button class="button plain" type="button" id="copy">{{ _("Copy the link") }}</button>
+		<button class="button plain" type="button" id="withdraw">{{ _("Delete my answer") }}</button></div></div>
+		<p id="gone" role="status" hidden>{{ _("Your answer is deleted.") }}</p>
+	</div>
+</div>
+{% if has_finder %}
+<div class="stack" style="margin-top:1.5rem">
+	<button class="button plain" type="button" id="find">{{ _("Find a church near you") }}</button>
+	<p class="quiet" id="find-note" role="status" hidden></p>
+	<ul class="list" id="churches" hidden></ul>
+</div>
+{% endif %}
+{% endmacro %}

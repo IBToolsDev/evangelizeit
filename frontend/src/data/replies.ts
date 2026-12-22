@@ -3,7 +3,8 @@ import { computed, reactive } from "vue";
 import { boot } from "./boot";
 import type { Friend, Tone } from "./friends";
 import { hoursAgo, mockSave } from "./mock";
-import type { SaveState } from "./outbox";
+import { type SaveState, insert } from "./outbox";
+import { getShareLink } from "./pages";
 import { __ } from "./translate";
 
 /** What a person asked for when they answered. */
@@ -108,26 +109,52 @@ export function markContacted(reply: Reply, outcome: string, _next: NextAfterCon
 	return mockSave();
 }
 
+/** What a friend typed in the reply form on the member's phone. */
+export interface PresentedReply {
+	page: string;
+	language: string;
+	first_name: string;
+	wants: Want[];
+	contact: string;
+	address: string;
+	message: string;
+	is_adult: boolean;
+	church_news: boolean;
+	/** The consent text that the friend saw. */
+	consent: string;
+}
+
 /** The answer that a friend gave on the member's phone (Present). It goes to the member. */
-export function addReply(values: { first_name: string; wants: Want[]; contact: string; address: string; source_label: string }): Promise<SaveState> {
-	replies.unshift({
-		...mock(`reply-${replies.length}`, values.first_name, "amber", values.wants, "", values.source_label, 0, "Assigned", values.contact),
-		contact: values.contact || __("No contact given"),
-	});
-	return mockSave();
+export async function addReply({ consent, wants, ...values }: PresentedReply): Promise<SaveState> {
+	const doc = {
+		...values,
+		wants: wants.join("\n"),
+		is_adult: Number(values.is_adult),
+		church_news: Number(values.church_news),
+		consent_method: "On the page",
+		consent_wording: `${consent} [${values.language}]`,
+		source: "Personal link",
+	};
+	return (await insert("Eit Response", doc, __("Answer from {0}", [values.first_name]))).state;
 }
 
 /** "Ask the church to help": the friend said yes to the member in person, so the reply waits for the team. */
-export function askChurchToHelp(friend: Friend, contact: string, note: string): Promise<SaveState> {
-	replies.unshift({
-		...mock(`reply-${replies.length}`, friend.first_name, friend.tone, ["contact"], note, __("{0}, in person", [boot.user.first_name]), 0, "Waiting", contact),
-	});
-	return mockSave();
+export async function askChurchToHelp(friend: Friend, contact: string, note: string): Promise<{ name: string; state: SaveState }> {
+	const doc = {
+		first_name: friend.first_name,
+		contact,
+		message: note,
+		is_adult: 1,
+		consent_method: "Told a member",
+		consent_wording: "The friend agreed in person that the church may contact them.",
+		source: "Told a member",
+	};
+	return insert("Eit Response", doc, __("Ask the church to help {0}", [friend.first_name]));
 }
 
-/** The link on which a friend says yes to contact from the church. Mock until phase P2 makes the consent page. */
-export function getConsentLink(friend: Friend): string {
-	return `${window.location.origin}/g/yes/${encodeURIComponent(friend.name)}`;
+/** The link on which a friend says yes to contact from the church. It names the member, never the friend. */
+export function getConsentLink(_friend: Friend): string {
+	return getShareLink("yes");
 }
 
 /** The person asked to withdraw: the details are blanked, or the church notes that they withdrew. */

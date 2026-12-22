@@ -40,7 +40,9 @@
   "closed_at",
   "hand_over_section",
   "hand_over",
+  "queued_at",
   "handed_over_at",
+  "withdraw_asked_at",
   "column_break_record",
   "record_type",
   "record",
@@ -222,10 +224,11 @@
    "label": "Contacted At"
   },
   {
-   "description": "When the reminder for a late first contact went out. It goes out once.",
+   "description": "When the last reminder about this reply went out. A reminder goes out once.",
    "fieldname": "reminded_at",
    "fieldtype": "Datetime",
-   "label": "Reminded At"
+   "label": "Reminded At",
+   "read_only": 1
   },
   {
    "fieldname": "closed_at",
@@ -239,16 +242,34 @@
   },
   {
    "default": "Not needed",
+   "description": "Not needed: the reply stays in EvangelizeIT. Waiting: it goes to the church after the first contact. The job hands over Queued replies and sends the withdrawal of Withdrawing replies.",
    "fieldname": "hand_over",
    "fieldtype": "Select",
    "in_standard_filter": 1,
    "label": "Hand-over",
-   "options": "Not needed\nWaiting\nQueued\nSent\nFailed\nWithdrawn"
+   "options": "Not needed\nWaiting\nQueued\nSent\nFailed\nWithdrawing\nWithdrawn",
+   "read_only": 1
   },
   {
+   "description": "When the church made its record of the reply.",
    "fieldname": "handed_over_at",
    "fieldtype": "Datetime",
-   "label": "Handed Over At"
+   "label": "Handed Over At",
+   "read_only": 1
+  },
+  {
+   "description": "When the reply was queued to go to the church.",
+   "fieldname": "queued_at",
+   "fieldtype": "Datetime",
+   "label": "Queued At",
+   "read_only": 1
+  },
+  {
+   "description": "When the friend, the assignee or a leader asked to withdraw the reply after it was queued.",
+   "fieldname": "withdraw_asked_at",
+   "fieldtype": "Datetime",
+   "label": "Withdraw Asked At",
+   "read_only": 1
   },
   {
    "fieldname": "column_break_record",
@@ -258,23 +279,26 @@
    "description": "The doctype of the record that the hand-over made in the people app.",
    "fieldname": "record_type",
    "fieldtype": "Data",
-   "label": "Record Type"
+   "label": "Record Type",
+   "read_only": 1
   },
   {
    "description": "The name of the record that the hand-over made in the people app.",
    "fieldname": "record",
    "fieldtype": "Data",
-   "label": "Record"
+   "label": "Record",
+   "read_only": 1
   },
   {
    "description": "Why the last hand-over failed.",
    "fieldname": "hand_over_error",
    "fieldtype": "Small Text",
-   "label": "Hand-over Error"
+   "label": "Hand-over Error",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-12-20 00:20:00.000000",
+ "modified": "2026-12-21 01:05:38.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Response",
@@ -310,10 +334,8 @@
   }
  ],
  "row_format": "Dynamic",
- "show_title_field_in_link": 1,
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
- "title_field": "first_name",
  "track_changes": 0
 }

@@ -1,0 +1,41 @@
+{% extends "evangelizeit/templates/guest/base.html" %}
+{% set title = _("Delete my answer") %}
+{% block content %}
+<main class="centre"><div class="stack">
+	{% if is_waiting %}
+	<h1>{{ _("Delete your answer?") }}</h1>
+	<p class="lead">{{ _("Your name and everything you wrote will be deleted.") }}</p>
+	<p class="error" id="error" role="alert" hidden>{{ _("Please try again later.") }} {{ (contact_line or "") | e }}</p>
+	<div class="row"><button class="button" type="button" id="withdraw">{{ _("Delete my answer") }}</button></div>
+	{% else %}
+	<h1>{{ _("Your answer is deleted") }}</h1>
+	{% if tells_church %}
+	<p class="lead">{% if church_title %}{{ _("We will tell {0}.").format(church_title) | e }}{% else %}{{ _("We will tell the church.") }}{% endif %}
+	{% if contact_line %}{{ _("You can also tell them: {0}").format(contact_line) | e }}{% endif %}</p>
+	{% else %}
+	<p class="lead">{{ _("We keep nothing that you wrote.") }}</p>
+	{% endif %}
+	{% endif %}
+</div></main>
+{% endblock %}
+{% block script %}
+{% if is_waiting %}
+<script type="application/json" id="page">{{ {"token": token, "csrf_token": csrf_token} | tojson }}</script>
+<script>
+(() => {
+	const page = JSON.parse(document.getElementById("page").textContent);
+	const button = document.getElementById("withdraw");
+	button.addEventListener("click", async () => {
+		button.disabled = true;
+		const headers = { "Content-Type": "application/json", Accept: "application/json" };
+		if (page.csrf_token) headers["X-Frappe-CSRF-Token"] = page.csrf_token;
+		const body = JSON.stringify({ token: page.token });
+		const response = await fetch("/api/method/evangelizeit.api.guest.withdraw_reply", { method: "POST", headers, body }).catch(() => null);
+		if (response && response.ok) return location.reload();
+		document.getElementById("error").hidden = false;
+		button.disabled = false;
+	});
+})();
+</script>
+{% endif %}
+{% endblock %}

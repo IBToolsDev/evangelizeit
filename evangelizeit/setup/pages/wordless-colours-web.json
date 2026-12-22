@@ -1,0 +1,59 @@
+{
+  "name": "wordless-colours-web",
+  "title": "The Wordless Colours",
+  "kind": "Gospel",
+  "audience": "For a friend",
+  "author": "",
+  "first_published": "",
+  "language": "en",
+  "translation": "WEB",
+  "variant_of": "wordless-colours",
+  "rights": "Written for EvangelizeIT",
+  "summary": "Five colours that tell the good news, for any age",
+  "source_note": "Written for EvangelizeIT. No text from another presentation. Verses: World English Bible from eBible.org, public domain.",
+  "steps": [
+    {
+      "heading": "Five colours, one story",
+      "body": "Each colour tells a part of what God has done. You can tell it to a child or a grown-up, in any language."
+    },
+    {
+      "heading": "Gold is for heaven",
+      "reference": "Revelation 21:4",
+      "verse_text": "He will wipe away every tear from their eyes. Death will be no more; neither will there be mourning, nor crying, nor pain any more. The first things have passed away.",
+      "body": "God made us to be with him. In his home nothing hurts and no one cries.",
+      "colour": "#E8B923"
+    },
+    {
+      "heading": "Dark is for sin",
+      "reference": "Isaiah 59:2",
+      "verse_text": "But your iniquities have separated you and your God, and your sins have hidden his face from you, so that he will not hear.",
+      "body": "We have all done wrong, and that keeps us away from God. We cannot fix it ourselves.",
+      "colour": "#1F1F1F"
+    },
+    {
+      "heading": "Red is for the blood of Jesus",
+      "reference": "1 Corinthians 15:3-4",
+      "verse_text": "For I delivered to you first of all that which I also received: that Christ died for our sins according to the Scriptures, that he was buried, that he was raised on the third day according to the Scriptures,",
+      "body": "Jesus never did wrong. He died for our sins, and on the third day he was alive again.",
+      "colour": "#C1121F"
+    },
+    {
+      "heading": "White is for a clean heart",
+      "reference": "Isaiah 1:18",
+      "verse_text": "“Come now, and let’s reason together,” says Yahweh: “Though your sins are as scarlet, they shall be as white as snow. Though they are red like crimson, they shall be as wool.”",
+      "body": "When you trust Jesus, God forgives you and makes you clean.",
+      "colour": "#FFFFFF"
+    },
+    {
+      "heading": "Green is for growing",
+      "reference": "2 Peter 3:18",
+      "verse_text": "But grow in the grace and knowledge of our Lord and Savior Jesus Christ. To him be the glory both now and forever. Amen.",
+      "body": "Now you get to know him better: read the Bible, pray, and meet with a church.",
+      "colour": "#2E7D32"
+    },
+    {
+      "heading": "What do I do now?",
+      "body": "Call on the Lord in your own words, and trust Christ alone to save you. You can do it right now, wherever you are.\n\nIf you have questions, ask the person who showed you this page."
+    }
+  ]
+}

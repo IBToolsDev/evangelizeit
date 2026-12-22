@@ -1,29 +1,9 @@
 <template>
 	<FormSheet :open="open" :title="church.name" size="sm" @close="emit('close')">
-		<dl class="grid gap-4 text-lg">
-			<div class="flex gap-3">
-				<span class="lucide-map-pin mt-0.5 size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
-				<div>
-					<dt class="sr-only">{{ __("Address") }}</dt>
-					<dd class="text-ink-gray-8">{{ church.address }}</dd>
-				</div>
-			</div>
-			<div class="flex gap-3">
-				<span class="lucide-clock mt-0.5 size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
-				<div>
-					<dt class="sr-only">{{ __("Services") }}</dt>
-					<dd v-for="service in church.services" :key="service" class="text-ink-gray-8">{{ service }}</dd>
-				</div>
-			</div>
-			<div class="flex gap-3">
-				<span class="lucide-external-link mt-0.5 size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
-				<div>
-					<dt class="sr-only">{{ __("Website") }}</dt>
-					<dd class="text-ink-blue-link">{{ church.website }}</dd>
-				</div>
-			</div>
-		</dl>
-		<p class="mt-5 text-p-base text-ink-gray-6">{{ __("You do not need an account to visit.") }}</p>
+		<p v-if="church.contactLine" class="flex gap-3 text-lg text-ink-gray-8">
+			<span class="lucide-phone mt-0.5 size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />{{ church.contactLine }}
+		</p>
+		<p class="text-p-base text-ink-gray-6" :class="church.contactLine ? 'mt-5' : ''">{{ __("You are welcome to visit. You do not need an account.") }}</p>
 	</FormSheet>
 </template>
 

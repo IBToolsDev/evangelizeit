@@ -11,7 +11,8 @@
   "verse_text",
   "body",
   "question",
-  "link_url"
+  "link_url",
+  "colour"
  ],
  "fields": [
   {
@@ -47,11 +48,17 @@
    "fieldtype": "Data",
    "label": "Link",
    "options": "URL"
+  },
+  {
+   "description": "Fills the picture of this step, for a page that tells its story in colours.",
+   "fieldname": "colour",
+   "fieldtype": "Color",
+   "label": "Colour"
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-20 00:00:00.000000",
+ "modified": "2026-12-21 18:30:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Page Step",

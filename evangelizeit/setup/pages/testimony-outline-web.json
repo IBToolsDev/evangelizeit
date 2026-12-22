@@ -1,0 +1,50 @@
+{
+  "name": "testimony-outline-web",
+  "title": "Tell your story",
+  "kind": "Guide",
+  "audience": "For members",
+  "author": "",
+  "first_published": "",
+  "language": "en",
+  "translation": "WEB",
+  "variant_of": "testimony-outline",
+  "rights": "Written for EvangelizeIT",
+  "summary": "Four parts, three minutes",
+  "source_note": "Written for EvangelizeIT. No text from another presentation. Verses: World English Bible from eBible.org, public domain.",
+  "steps": [
+    {
+      "heading": "Three minutes are enough",
+      "body": "Write your story down once in plain words. Then practise it aloud until you can tell it without notes."
+    },
+    {
+      "heading": "1. Before",
+      "body": "Tell a little about your life before you knew Christ. Choose what your friend would understand, and leave out details that make sin sound good.",
+      "question": "What did you live for? What was missing?"
+    },
+    {
+      "heading": "2. How you understood",
+      "body": "Tell what helped you see that you needed Jesus.",
+      "question": "Who told you? Which verse spoke to you?"
+    },
+    {
+      "heading": "3. Trusting Christ",
+      "body": "Say clearly what you believed: Jesus died for your sins and rose again, and you trusted him to save you.",
+      "question": "When and where did you trust him?"
+    },
+    {
+      "heading": "4. Since then",
+      "body": "Tell what has changed, and be honest about what is still hard.",
+      "question": "What difference does he make on an ordinary day?"
+    },
+    {
+      "heading": "End with a question",
+      "question": "Has anything like that ever happened to you? May I show you what the Bible says about it?"
+    },
+    {
+      "heading": "Be ready",
+      "reference": "1 Peter 3:15",
+      "verse_text": "But sanctify the Lord God in your hearts. Always be ready to give an answer to everyone who asks you a reason concerning the hope that is in you, with humility and fear,",
+      "body": "If you came to Christ as a child, your story counts too. Tell what he means to you now."
+    }
+  ]
+}

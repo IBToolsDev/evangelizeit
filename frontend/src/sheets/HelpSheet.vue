@@ -74,7 +74,7 @@
 		</template>
 		<template #actions>
 			<div v-if="way === 'link'" class="grid gap-2 sm:grid-cols-2">
-				<Button size="lg" variant="solid" class="min-h-12 w-full text-lg-medium" icon-left="lucide-send" :label="__('Send with my phone')" @click="sendLink()" />
+				<Button size="lg" variant="solid" class="min-h-12 w-full text-lg-medium" icon-left="lucide-send" :label="__('Send with my phone')" @click="sendConsentLink()" />
 				<Button
 					size="lg"
 					variant="outline"
@@ -103,11 +103,12 @@ import { computed, ref, watch } from "vue";
 
 import { setHelpStatus } from "@/data/friends";
 import { church } from "@/data/pages";
-import { askChurchToHelp } from "@/data/replies";
+import { askChurchToHelp, getConsentLink } from "@/data/replies";
 import { __ } from "@/data/translate";
 import { formatDate } from "@/dates";
 import Chip from "@/parts/Chip.vue";
 import FormSheet from "@/parts/FormSheet.vue";
+import { sendLink } from "@/share";
 import { closeSheet, openSheet, sheet, showError, showSaved } from "@/ui";
 
 const AGES = [
@@ -156,17 +157,16 @@ watch(
 	},
 );
 
-async function sendLink(): Promise<void> {
+async function sendConsentLink(): Promise<void> {
 	const asking = friend.value;
 	closeSheet();
 	if (!asking) return;
+	const result = await sendLink(church.name, getConsentLink(asking));
+	if (result === "cancelled") return;
+	if (result === "failed") return openSheet("qr", { friend: asking, kind: "yes" });
 	const day = formatDate(today, "dayMonth");
 	try {
-		const state = await setHelpStatus(
-			asking,
-			__("You sent {0} the link on {1}. The church sees a name only after {0} says yes.", [asking.first_name, day]),
-		);
-		showSaved(state, __("Your phone's share sheet opens with {0}'s link", [asking.first_name]));
+		await setHelpStatus(asking, __("You sent {0} the link on {1}. The church sees a name only after {0} says yes.", [asking.first_name, day]));
 	} catch (error) {
 		showError(error);
 	}
@@ -177,12 +177,11 @@ async function sendTold(): Promise<void> {
 	closeSheet();
 	if (!asking) return;
 	const day = formatDate(today, "dayMonth");
+	const status = __("Sent on {0}. Someone from the follow-up team will contact {1} within two days.", [day, asking.first_name]);
 	try {
-		const states = [
-			await askChurchToHelp(asking, reach.value.trim(), note.value.trim()),
-			await setHelpStatus(asking, __("Sent on {0}. Someone from the follow-up team will contact {1} within two days.", [day, asking.first_name])),
-		];
-		showSaved(states.includes("saved") ? "saved" : "sent", __("{0} is with the follow-up team", [asking.first_name]));
+		const reply = await askChurchToHelp(asking, reach.value.trim(), note.value.trim());
+		await setHelpStatus(asking, status, reply.name);
+		showSaved(reply.state, __("{0} is with the follow-up team", [asking.first_name]));
 	} catch (error) {
 		showError(error);
 	}

@@ -1,0 +1,93 @@
+{# A folded pamphlet: two pages on each side of a landscape sheet, in the order that folding needs. The
+   sheets are 279 mm by 208 mm, in the middle of the paper, so they fit A4 and Letter. The script cuts the
+   text into pages, because CSS cannot put pages in fold order. #}
+{%- set card = doc.get_print_card(frappe.form_dict.church_link | int == 1) -%}
+<style>
+	@page { size: landscape; margin: 0; }
+	.print-format { width: 279mm; max-width: none; min-height: 0; padding: 0; margin: 0 auto; }
+	/* The server's own PDF maker can draw this sheet wrong, so the browser prints it. */
+	.action-banner a + a { display: none; }
+	.eit-hint { margin: 4mm 0; font: 11pt/1.4 Inter, system-ui, sans-serif; }
+	.eit-sheet { display: flex; width: 279mm; height: 208mm; break-after: page; overflow: hidden; }
+	.eit-sheet:last-child { break-after: auto; }
+	.eit-panel { box-sizing: border-box; width: 139.5mm; height: 208mm; padding: 12mm 10.25mm; overflow: hidden; position: relative; color: #171717; }
+	.eit-panel footer { position: absolute; inset: auto 0 5mm; text-align: center; font: 8pt Inter, system-ui, sans-serif; color: #525252; }
+	.eit-window { width: 119mm; height: 180mm; overflow: hidden; }
+	.eit-flow { width: 119mm; height: 180mm; column-width: 119mm; column-gap: 20mm; column-fill: auto; font: 10.5pt/1.45 Georgia, "Times New Roman", serif; }
+	.eit-flow p, .eit-flow blockquote { margin: 0 0 2.5mm; orphans: 2; widows: 2; }
+	.eit-flow blockquote { padding-inline-start: 4mm; border: 0; font-size: inherit; }
+	.eit-flow h2 { margin: 4mm 0 2mm; font: 600 13pt/1.25 Inter, system-ui, sans-serif; break-after: avoid; }
+	.eit-flow .verse { font-weight: 600; }
+	.eit-cover { display: flex; flex-direction: column; justify-content: center; font-family: Inter, system-ui, sans-serif; }
+	.eit-cover h1 { margin: 0 0 4mm; font-size: 26pt; font-weight: 600; line-height: 1.15; }
+	.eit-cover p { margin: 0 0 2mm; font-size: 12pt; line-height: 1.45; overflow-wrap: anywhere; }
+	.eit-cover svg { height: 70mm; width: 119mm; margin-bottom: 8mm; border-radius: 3mm; }
+	.eit-cover img.qr { width: 45mm; height: 45mm; margin-bottom: 5mm; }
+	@media print { .eit-hint { display: none; } }
+	@media screen { .eit-sheet { border: 1px solid #d4d4d4; margin-bottom: 6mm; } }
+</style>
+<p class="eit-hint">{{ _("Print on both sides in landscape, and flip on the short edge. Then fold the sheets in the middle.") }}</p>
+<div id="eit-sheets"></div>
+<div id="eit-source">
+	<section class="eit-panel eit-cover" id="eit-front">
+		{% set art = doc.cover_art %}{% include "evangelizeit/templates/guest/cover.html" %}
+		<h1>{{ doc.title | e }}</h1>
+		{% if doc.author %}<p>{{ doc.author | e }}</p>{% elif doc.summary %}<p>{{ doc.summary | e }}</p>{% endif %}
+	</section>
+	<div class="eit-flow" id="eit-flow">
+		{%- for step in doc.steps %}
+		{% if step.heading and step.heading != doc.title %}<h2>{{ step.heading | e }}</h2>{% endif %}
+		{% if step.verse_text %}<blockquote><p class="verse">{{ step.verse_text | e }}</p><p>{{ step.reference | e }}</p></blockquote>{% endif %}
+		{% if step.body %}{{ doc.get_step_html(step) }}{% endif %}
+		{% if step.question %}<p><em>{{ step.question | e }}</em></p>{% endif %}
+		{%- endfor %}
+	</div>
+	<section class="eit-panel eit-cover" id="eit-back">
+		<img class="qr" src="{{ card.qr_code }}" alt="{{ _('QR code') }}">
+		<p>{{ _("Read this again, or send us your answer. Point your phone's camera at the code, or open:") }}</p>
+		<p>{{ card.short_link | e }}</p>
+		{% if card.church_title %}<p><b>{{ card.church_title | e }}</b></p>{% endif %}
+		{% if card.contact_line %}<p>{{ card.contact_line | e }}</p>{% endif %}
+		{% if doc.rights == "Public domain" %}<p>{% if doc.first_published %}{{ _("Public domain. First published {0}.").format(doc.first_published) | e }}{% else %}{{ _("Public domain.") }}{% endif %}</p>{% endif %}
+	</section>
+</div>
+<script>
+	(() => {
+		const PAGE_AND_GAP = 139; // mm: one page of text and the gap between two pages
+		const flow = document.getElementById("eit-flow");
+		const millimetre = flow.clientWidth / 119;
+		const count = Math.max(1, Math.round((flow.scrollWidth / millimetre + 20) / PAGE_AND_GAP));
+		const total = Math.ceil((count + 2) / 4) * 4;
+
+		// Panel 1 is the front, the last one is the back, and an empty page can come before the back.
+		const makePanel = (number) => {
+			if (number === 1) return document.getElementById("eit-front");
+			if (number === total) return document.getElementById("eit-back");
+			const panel = document.createElement("section");
+			panel.className = "eit-panel";
+			if (number - 1 > count) return panel;
+			const view = document.createElement("div");
+			view.className = "eit-window";
+			const text = flow.cloneNode(true);
+			text.removeAttribute("id");
+			text.style.transform = `translateX(-${(number - 2) * PAGE_AND_GAP}mm)`;
+			view.append(text);
+			const foot = document.createElement("footer");
+			foot.textContent = number - 1;
+			panel.append(view, foot);
+			return panel;
+		};
+
+		const sheets = document.getElementById("eit-sheets");
+		for (let first = 1; first <= total / 2; first += 2) {
+			const last = total + 1 - first;
+			for (const pair of [[last, first], [first + 1, last - 1]]) {
+				const sheet = document.createElement("div");
+				sheet.className = "eit-sheet";
+				sheet.append(...pair.map(makePanel));
+				sheets.append(sheet);
+			}
+		}
+		document.getElementById("eit-source").remove();
+	})();
+</script>

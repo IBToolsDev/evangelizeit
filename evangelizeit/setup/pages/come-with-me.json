@@ -1,0 +1,40 @@
+{
+  "name": "come-with-me",
+  "title": "Come with me on Sunday",
+  "kind": "Invite",
+  "audience": "For a friend",
+  "author": "",
+  "first_published": "",
+  "language": "en",
+  "translation": "",
+  "variant_of": "",
+  "rights": "Written for EvangelizeIT",
+  "summary": "What to expect at church",
+  "source_note": "Written for EvangelizeIT. No text from another presentation.",
+  "steps": [
+    {
+      "heading": "Would you like to come to church with me?",
+      "body": "You are welcome just as you are. Here is what to expect."
+    },
+    {
+      "heading": "When and where",
+      "body": "The person who sent you this page can tell you the time and the place, and will be glad to meet you at the door."
+    },
+    {
+      "heading": "What happens",
+      "body": "We sing, pray, read the Bible and listen to a message from it. You do not have to do or say anything."
+    },
+    {
+      "heading": "What to wear",
+      "body": "Come in whatever you feel comfortable in."
+    },
+    {
+      "heading": "Bring the children",
+      "body": "Children are welcome. Ask us what there is for them."
+    },
+    {
+      "heading": "It costs nothing",
+      "body": "You are our guest. Nobody will ask you for money."
+    }
+  ]
+}

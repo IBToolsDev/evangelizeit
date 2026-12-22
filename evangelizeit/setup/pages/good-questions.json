@@ -1,0 +1,46 @@
+{
+  "name": "good-questions",
+  "title": "Good questions",
+  "kind": "Guide",
+  "audience": "For members",
+  "author": "",
+  "first_published": "",
+  "language": "en",
+  "translation": "KJV",
+  "variant_of": "",
+  "rights": "Written for EvangelizeIT",
+  "summary": "Ask, then listen",
+  "source_note": "Written for EvangelizeIT. No text from another presentation. Verses: King James Version (1769 text) from eBible.org, public domain outside the United Kingdom.",
+  "steps": [
+    {
+      "heading": "Listen first",
+      "body": "A good question shows that you care. Ask one, then listen without planning your reply."
+    },
+    {
+      "heading": "About their life",
+      "question": "How are you, really? What was church like when you were growing up? What helps you when life is hard?"
+    },
+    {
+      "heading": "About God",
+      "question": "Do you ever think about God? If you could ask God one thing, what would it be? Who do you think Jesus is?"
+    },
+    {
+      "heading": "About eternity",
+      "question": "What do you think happens after we die? Has anyone ever shown you from the Bible how to be sure of heaven?"
+    },
+    {
+      "heading": "About prayer",
+      "question": "How can I pray for you this week? May I pray for you now?"
+    },
+    {
+      "heading": "When you do not know",
+      "body": "Say so. \"I don't know, but I will find out\" is a good answer, and a reason to talk again."
+    },
+    {
+      "heading": "How to speak",
+      "reference": "Colossians 4:6",
+      "verse_text": "Let your speech be alway with grace, seasoned with salt, that ye may know how ye ought to answer every man.",
+      "body": "Be gentle. You are there to help, not to win."
+    }
+  ]
+}
