@@ -79,8 +79,8 @@ a live site, use 16.55 or later: before that, a page can show a server error whe
 the same moment. The build makes the member app, so the server needs Node and Yarn, as for every Frappe
 app with a front end.
 
-If the site has Churchit, update Churchit first. An older Churchit doesn't know EvangelizeIT yet, so members
-who sign in would land in EvangelizeIT instead of on your church's home page.
+If the site has Churchit, update Churchit too. EvangelizeIT works next to an older Churchit, but the two don't
+connect.
 
 On a [Pilot](https://github.com/frappe/pilot) bench:
 

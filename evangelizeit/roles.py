@@ -44,13 +44,23 @@ def make_leader_role() -> None:
 
 
 def has_app_permission() -> bool:
-	"""The Apps screen tile: every signed-in user.
+	"""The Apps screen tile: every signed-in user, except a website user with a home page elsewhere.
 
-	With a people provider on the site, a website user opens the app from the portal menu instead.
 	Frappe sends a website user who has exactly one tile to that tile after sign-in, so the tile
-	would take churchit members away from their own home page.
+	would take churchit members away from their own home page. They open the app from the portal menu.
 	"""
 	if frappe.session.user == "Guest":
 		return False
 
-	return not (frappe.get_hooks("ibt_people_provider") and is_website_user())
+	if not is_website_user():
+		return True
+
+	return not (frappe.get_hooks("ibt_people_provider") or has_home_page())
+
+
+def has_home_page() -> bool:
+	"""Portal Settings or a role of the user names the page to open after sign-in."""
+	if frappe.db.get_single_value("Portal Settings", "default_portal_home"):
+		return True
+
+	return bool(frappe.db.exists("Role", {"name": ("in", frappe.get_roles()), "home_page": ("is", "set")}))

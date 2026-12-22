@@ -17,7 +17,7 @@ from werkzeug.routing import Map, Rule
 from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import save_defaults
 from evangelizeit.gettext_extractors import extract_vue
 from evangelizeit.roles import LEADER, has_app_permission, make_leader_role
-from evangelizeit.tests.users import LEADER_USER, MEMBER_A, make_test_users
+from evangelizeit.tests.users import LEADER_USER, MEMBER_A, make_test_users, make_user
 
 
 class TestLeaderRole(IntegrationTestCase):
@@ -72,6 +72,24 @@ class TestInstall(IntegrationTestCase):
 	def test_with_a_people_provider_website_users_keep_their_home_page(self):
 		with self.patch_hooks({"ibt_people_provider": ["evangelizeit.tests.fake_people_provider"]}):
 			for user, has_tile in ((MEMBER_A, False), (LEADER_USER, False), ("Administrator", True)):
+				with self.subTest(user=user), self.set_user(user):
+					self.assertEqual(has_app_permission(), has_tile)
+
+	def test_a_website_user_keeps_the_home_page_of_a_role(self):
+		"""An older churchit has no people provider, but its member role opens /me."""
+		role = {"doctype": "Role", "role_name": "_Test Eit Member Role", "desk_access": 0, "home_page": "/me"}
+		frappe.get_doc(role).insert(ignore_permissions=True)
+		make_user("eit-role-home@example.com", "Miriam", (role["role_name"],))
+		with self.patch_hooks({"ibt_people_provider": []}):
+			for user, has_tile in (("eit-role-home@example.com", False), (MEMBER_A, True)):
+				with self.subTest(user=user), self.set_user(user):
+					self.assertEqual(has_app_permission(), has_tile)
+
+	def test_a_website_user_keeps_the_home_page_of_the_portal_settings(self):
+		self.addCleanup(frappe.db.set_single_value, "Portal Settings", "default_portal_home", "")
+		frappe.db.set_single_value("Portal Settings", "default_portal_home", "/me")
+		with self.patch_hooks({"ibt_people_provider": []}):
+			for user, has_tile in ((MEMBER_A, False), ("Administrator", True)):
 				with self.subTest(user=user), self.set_user(user):
 					self.assertEqual(has_app_permission(), has_tile)
 
