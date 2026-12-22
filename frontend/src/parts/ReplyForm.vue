@@ -146,7 +146,7 @@ async function send(): Promise<void> {
 			message: message.value.trim(),
 			is_adult: isAdult.value,
 			church_news: Boolean(reach) && isAdult.value && churchNews.value,
-			consent: props.words.consent,
+			consent_wording: props.words.consent_wording,
 		});
 		sentTo.value = name;
 	} catch (error) {

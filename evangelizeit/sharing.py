@@ -79,6 +79,7 @@ def get_words(language: str, sharer_name: str = "", church_title: str = "") -> d
 		if church_title
 		else _("Also send me news from the church", lang=language),
 		"consent": get_consent(language),
+		"consent_wording": get_consent_wording(language),
 		"will_contact": _("{0} will contact you.", lang=language).format(church_title)
 		if church_title
 		else "",

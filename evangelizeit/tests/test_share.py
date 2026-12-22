@@ -309,6 +309,9 @@ class TestShareTab(ShareTestCase):
 			self.assertEqual([row["language"] for row in page["languages"]], ["en", "es"])
 			self.assertEqual(page["languages"][1]["steps"][1]["reference"], "Romanos 3:23")
 			self.assertEqual(page["languages"][0]["words"]["by"], "Shared by Anna")
+			# A reply from Present keeps the same wording as one from the guest page.
+			version = frappe.db.get_single_value("Eit Settings", "consent_version")
+			self.assertTrue(page["languages"][1]["words"]["consent_wording"].endswith(f"[es, {version}]"))
 			self.assertRaises(frappe.DoesNotExistError, pages.get_page, "test-no-such-page")
 
 	def test_the_sharer_gets_a_word_and_never_the_friend(self):

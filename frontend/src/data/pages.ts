@@ -72,6 +72,8 @@ export interface PresentWords {
 	minor: string;
 	news: string;
 	consent: string;
+	/** What the reply keeps of the consent: its text, language and version. */
+	consent_wording: string;
 	will_contact: string;
 	send: string;
 	thanks_to: string;

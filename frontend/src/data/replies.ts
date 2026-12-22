@@ -254,19 +254,17 @@ export interface PresentedReply {
 	message: string;
 	is_adult: boolean;
 	church_news: boolean;
-	/** The consent text that the friend saw. */
-	consent: string;
+	consent_wording: string;
 }
 
 /** The answer that a friend gave on the member's phone (Present). It goes to the member. */
-export async function addReply({ consent, wants, ...values }: PresentedReply): Promise<SaveState> {
+export async function addReply({ wants, ...values }: PresentedReply): Promise<SaveState> {
 	const doc = {
 		...values,
 		wants: wants.join("\n"),
 		is_adult: Number(values.is_adult),
 		church_news: Number(values.church_news),
 		consent_method: "On the page",
-		consent_wording: `${consent} [${values.language}]`,
 		source: "Personal link",
 		shared_by: boot.user.name,
 	};
