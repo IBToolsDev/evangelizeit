@@ -33,7 +33,7 @@ env.bak/
 venv.bak/
 
 # Dependency directories
-node_modules/
+node_modules
 jspm_packages/
 
 # IDEs and editors
@@ -58,4 +58,3 @@ jspm_packages/
 evangelizeit/public/frontend/
 evangelizeit/www/evangelize.html
 evangelizeit/www/evangelize-sw.js
-frontend/node_modules/
