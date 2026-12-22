@@ -354,7 +354,8 @@ function hasServerList(): boolean {
 /** A CSV cell. A leading =, +, - or @ would run as a formula in a spreadsheet. */
 function toCell(value: string | null | undefined): string {
 	const text = String(value ?? "");
-	return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
+	const cell = /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
+	return `"${cell.replaceAll('"', '""')}"`;
 }
 
 /** A change of one person, on the phone or through the outbox. */

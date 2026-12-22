@@ -37,7 +37,7 @@ screen, and it keeps working without a signal. Nobody needs access to the desk t
 | Guest page | Friends | A gospel page that opens without a login, with a short reply form. |
 
 When something is due, a member gets one email a day at the hour they chose. It gives numbers, never
-names.
+names. The app comes in English and Spanish.
 
 ### A library to share
 

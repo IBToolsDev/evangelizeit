@@ -182,6 +182,10 @@ name. Don't use User Settings: Frappe keeps those in Redis, and a cache clear lo
   dash or an en dash. Scripture and the old books keep the spelling and dashes of their printing.
 - The app never says prospect, lead, funnel, conversion, pipeline or seeker. It says friend, Talked,
   Invited, Come back and Hand over.
+- After you change a string, run `bench generate-pot-file --app evangelizeit` and
+  `bench update-po-files --app evangelizeit`, then write the Spanish in `evangelizeit/locale/es.po`. In the
+  frontend, don't put a template string inside another one: Frappe then misses every later string in that
+  file, and it stays English.
 
 ## Doctype JSON
 

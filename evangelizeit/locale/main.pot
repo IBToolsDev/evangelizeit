@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EvangelizeIT VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-21 22:30-0504\n"
-"PO-Revision-Date: 2026-12-21 22:30-0504\n"
+"POT-Creation-Date: 2026-12-21 22:51-0504\n"
+"PO-Revision-Date: 2026-12-21 22:51-0504\n"
 "Last-Translator: church@meichthys.com\n"
 "Language-Team: church@meichthys.com\n"
 "MIME-Version: 1.0\n"
@@ -173,7 +173,7 @@ msgid "A door where the resident asked for no visits. It covers every church and
 msgstr ""
 
 #. Description of the 'How You Know Them' (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:34
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:35
 msgid "A few words, such as Work or Neighbor."
 msgstr ""
 
@@ -181,7 +181,7 @@ msgstr ""
 msgid "A first name is enough"
 msgstr ""
 
-#: frontend/src/data/friends.ts:149
+#: frontend/src/data/friends.ts:150
 msgid "A friend"
 msgstr ""
 
@@ -360,7 +360,7 @@ msgstr ""
 msgid "Add to my list"
 msgstr ""
 
-#: frontend/src/data/friends.ts:151
+#: frontend/src/data/friends.ts:152
 #, python-brace-format
 msgid "Add {0}"
 msgstr ""
@@ -390,7 +390,7 @@ msgid "After the first contact"
 msgstr ""
 
 #. Description of the 'Keep Until' (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:88
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:89
 msgid "After this date the friend is removed, unless the member keeps them."
 msgstr ""
 
@@ -403,7 +403,7 @@ msgstr ""
 #: evangelizeit/evangelizeit/doctype/eit_area/eit_area.json:101
 #: evangelizeit/evangelizeit/doctype/eit_do_not_visit/eit_do_not_visit.json:89
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:102
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:114
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:121
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:70
 #: evangelizeit/evangelizeit/doctype/eit_page/eit_page.json:202
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:343
@@ -461,7 +461,7 @@ msgstr ""
 msgid "And when he is come, he will reprove the world of sin, and of righteousness, and of judgment:"
 msgstr ""
 
-#: frontend/src/data/replies.ts:273
+#: frontend/src/data/replies.ts:271
 #, python-brace-format
 msgid "Answer from {0}"
 msgstr ""
@@ -540,7 +540,7 @@ msgstr ""
 msgid "Ask the church to help"
 msgstr ""
 
-#: frontend/src/data/replies.ts:303 frontend/src/data/visits.ts:366
+#: frontend/src/data/replies.ts:301 frontend/src/data/visits.ts:366
 #, python-brace-format
 msgid "Ask the church to help {0}"
 msgstr ""
@@ -680,13 +680,13 @@ msgstr ""
 msgid "Change details"
 msgstr ""
 
-#: frontend/src/data/friends.ts:169 frontend/src/data/friends.ts:216
+#: frontend/src/data/friends.ts:170 frontend/src/data/friends.ts:211
 #: frontend/src/screens/Street.vue:68 frontend/src/sheets/EditSheet.vue:2
 #, python-brace-format
 msgid "Change {0}"
 msgstr ""
 
-#: evangelizeit/sharing.py:92
+#: evangelizeit/sharing.py:93
 msgid "Changed your mind? This link deletes your answer at any time. Keep it."
 msgstr ""
 
@@ -1137,7 +1137,7 @@ msgid "Dark"
 msgstr ""
 
 #. Label of the dates_section (Section Break) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:70
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:71
 msgid "Dates"
 msgstr ""
 
@@ -1360,7 +1360,7 @@ msgid "Eit Door Visit"
 msgstr ""
 
 #. Name of a DocType
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:105
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:112
 msgid "Eit Friend"
 msgstr ""
 
@@ -1509,7 +1509,7 @@ msgstr ""
 
 #. Label of the first_name (Data) field in DocType 'Eit Friend'
 #. Label of the first_name (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:29
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:30
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:57
 msgid "First Name"
 msgstr ""
@@ -1529,7 +1529,7 @@ msgstr ""
 msgid "First contact within {0} hours"
 msgstr ""
 
-#: evangelizeit/sharing.py:66 frontend/src/data/friends.ts:339
+#: evangelizeit/sharing.py:66 frontend/src/data/friends.ts:334
 #: frontend/src/parts/DoorHelp.vue:4 frontend/src/screens/Start.vue:11
 #: frontend/src/sheets/AddSheet.vue:3 frontend/src/sheets/HelpSheet.vue:61
 #: frontend/src/sheets/PaperCardSheet.vue:6
@@ -1757,7 +1757,7 @@ msgstr ""
 msgid "Has a question"
 msgstr ""
 
-#: frontend/src/data/pages.ts:168
+#: frontend/src/data/pages.ts:170
 msgid "Has anyone ever shown you from the Bible how to be sure of heaven?"
 msgstr ""
 
@@ -1804,11 +1804,11 @@ msgid "How"
 msgstr ""
 
 #. Label of the how_known (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:37
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:38
 msgid "How You Know Them"
 msgstr ""
 
-#: frontend/src/data/pages.ts:169
+#: frontend/src/data/pages.ts:171
 msgid "How can I pray for you this week?"
 msgstr ""
 
@@ -1835,7 +1835,7 @@ msgstr ""
 msgid "How the resident asked: at the door, or by mail or email to the church. An Active row stops every visit to the door, whatever the channel."
 msgstr ""
 
-#: frontend/src/data/friends.ts:339 frontend/src/sheets/EditSheet.vue:6
+#: frontend/src/data/friends.ts:334 frontend/src/sheets/EditSheet.vue:6
 msgid "How you know them"
 msgstr ""
 
@@ -2003,11 +2003,11 @@ msgid "Keep"
 msgstr ""
 
 #. Label of the keep_until (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:91
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:92
 msgid "Keep Until"
 msgstr ""
 
-#: frontend/src/data/friends.ts:310 frontend/src/sheets/YouSheet.vue:69
+#: frontend/src/data/friends.ts:305 frontend/src/sheets/YouSheet.vue:69
 msgid "Keep nothing on this phone"
 msgstr ""
 
@@ -2075,7 +2075,7 @@ msgid "Last Number"
 msgstr ""
 
 #. Label of the last_prayed_on (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:75
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:76
 msgid "Last Prayed On"
 msgstr ""
 
@@ -2085,7 +2085,7 @@ msgid "Last Problem"
 msgstr ""
 
 #. Label of the last_touched_on (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:81
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:82
 msgid "Last Touched On"
 msgstr ""
 
@@ -2173,6 +2173,11 @@ msgstr ""
 #. Label of the link_url (Data) field in DocType 'Eit Page Step'
 #: evangelizeit/evangelizeit/doctype/eit_page_step/eit_page_step.json:49
 msgid "Link"
+msgstr ""
+
+#. Label of the link_sent_on (Date) field in DocType 'Eit Friend'
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:104
+msgid "Link Sent On"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Church Link'
@@ -2361,28 +2366,28 @@ msgstr ""
 msgid "New team"
 msgstr ""
 
-#: evangelizeit/sharing.py:98 frontend/src/screens/PersonView.vue:40
+#: evangelizeit/sharing.py:99 frontend/src/screens/PersonView.vue:40
 #: frontend/src/screens/Today.vue:92 frontend/src/screens/Today.vue:93
 #: frontend/src/sheets/LogSheet.vue:70
 msgid "Next"
 msgstr ""
 
 #. Label of the next_step (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:60
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:61
 msgid "Next Step"
 msgstr ""
 
 #. Label of the next_on (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:65
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:66
 msgid "Next Step On"
 msgstr ""
 
-#: frontend/src/data/friends.ts:339 frontend/src/screens/PersonView.vue:39
+#: frontend/src/data/friends.ts:334 frontend/src/screens/PersonView.vue:39
 #: frontend/src/sheets/EditSheet.vue:7
 msgid "Next step"
 msgstr ""
 
-#: frontend/src/data/friends.ts:339
+#: frontend/src/data/friends.ts:334
 msgid "Next step on"
 msgstr ""
 
@@ -2556,7 +2561,7 @@ msgstr ""
 
 #. Label of the note (Data) field in DocType 'Eit Log'
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:52
-#: frontend/src/data/friends.ts:339 frontend/src/sheets/HelpSheet.vue:67
+#: frontend/src/data/friends.ts:334 frontend/src/sheets/HelpSheet.vue:67
 #: frontend/src/sheets/LogSheet.vue:66
 msgid "Note"
 msgstr ""
@@ -2631,7 +2636,7 @@ msgid "On"
 msgstr ""
 
 #. Label of the on_prayer_list (Check) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:43
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:44
 msgid "On My Prayer List"
 msgstr ""
 
@@ -2681,7 +2686,7 @@ msgid "Only a System Manager can change the church of this site."
 msgstr ""
 
 #. Description of the 'First Name' (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:25
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:26
 msgid "Only a first name. Never a last name, phone number, email or address."
 msgstr ""
 
@@ -2951,7 +2956,7 @@ msgid "Pray ye therefore the Lord of the harvest, that he will send forth labour
 msgstr ""
 
 #. Description of the 'Next Step' (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:57
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:58
 msgid "Pray, Care, Share or your own words."
 msgstr ""
 
@@ -3094,7 +3099,7 @@ msgstr ""
 msgid "Reached"
 msgstr ""
 
-#: evangelizeit/sharing.py:90
+#: evangelizeit/sharing.py:91
 msgid "Read John 1"
 msgstr ""
 
@@ -3199,7 +3204,7 @@ msgid "Replies that went to the church stay with the church."
 msgstr ""
 
 #. Label of the response_id (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:97
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:98
 msgid "Reply"
 msgstr ""
 
@@ -3317,7 +3322,7 @@ msgstr ""
 msgid "Seek ye the LORD while he may be found, call ye upon him while he is near:"
 msgstr ""
 
-#: evangelizeit/sharing.py:85
+#: evangelizeit/sharing.py:86
 msgid "Send"
 msgstr ""
 
@@ -3386,11 +3391,6 @@ msgstr ""
 msgid "Sent a page"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:185
-#, python-brace-format
-msgid "Sent on {0}. Someone from the follow-up team will contact {1}."
-msgstr ""
-
 #: frontend/src/sheets/FollowUpSheet.vue:161
 #, python-brace-format
 msgid "Sent to {0}"
@@ -3437,7 +3437,7 @@ msgstr ""
 msgid "Shared By"
 msgstr ""
 
-#: evangelizeit/sharing.py:97
+#: evangelizeit/sharing.py:98
 #, python-brace-format
 msgid "Shared by {0}"
 msgstr ""
@@ -3733,11 +3733,11 @@ msgstr ""
 msgid "Text, email or any chat app"
 msgstr ""
 
-#: evangelizeit/sharing.py:86 frontend/src/screens/ChurchConnected.vue:77
+#: evangelizeit/sharing.py:87 frontend/src/screens/ChurchConnected.vue:77
 msgid "Thank you"
 msgstr ""
 
-#: evangelizeit/sharing.py:87
+#: evangelizeit/sharing.py:88
 #, python-brace-format
 msgid "Thank you, {0}."
 msgstr ""
@@ -3863,6 +3863,11 @@ msgstr ""
 msgid "The consent text that the friend saw or heard."
 msgstr ""
 
+#. Description of the 'Link Sent On' (Date) field in DocType 'Eit Friend'
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:101
+msgid "The day the member sent this friend a link to say yes to a call from the church."
+msgstr ""
+
 #. Description of the 'Record Type' (Data) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:291
 msgid "The doctype of the record that the hand-over made in the people app."
@@ -3884,6 +3889,10 @@ msgstr ""
 #: frontend/src/parts/DoorHelp.vue:21
 #, python-brace-format
 msgid "The follow-up team also gets this address: {0}"
+msgstr ""
+
+#: frontend/src/data/friends.ts:452
+msgid "The follow-up team has their name."
 msgstr ""
 
 #. Description of the 'Church News' (Check) field in DocType 'Eit Response'
@@ -3921,7 +3930,7 @@ msgid "The last 8 full weeks, {0} to {1}. No names, and no one is ranked. A numb
 msgstr ""
 
 #. Description of the 'Last Touched On' (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:78
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:79
 msgid "The last prayer, log or change."
 msgstr ""
 
@@ -3964,7 +3973,7 @@ msgid "The name of the record that the hand-over made in the people app."
 msgstr ""
 
 #. Description of the 'Reply' (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:94
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:95
 msgid "The name of the reply that this friend sent. It is not a link, so a church record never shows this list."
 msgstr ""
 
@@ -4005,7 +4014,7 @@ msgstr ""
 msgid "The pages did not load"
 msgstr ""
 
-#: evangelizeit/sharing.py:95
+#: evangelizeit/sharing.py:96
 msgid "The person who answers you gives you a link that deletes your answer."
 msgstr ""
 
@@ -4088,7 +4097,7 @@ msgid "The town, street and house number in lower case, split by |, such as spri
 msgstr ""
 
 #. Description of the 'Verse' (Int) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:46
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:47
 msgid "The verse that the member prays for this friend, by its number in the app. 0 shows the verse of the day."
 msgstr ""
 
@@ -4251,7 +4260,7 @@ msgstr ""
 msgid "This week"
 msgstr ""
 
-#: frontend/src/data/friends.ts:476
+#: frontend/src/data/friends.ts:480
 msgid "This would be kept on this phone only, and Keep nothing on this phone is on, so it cannot be saved."
 msgstr ""
 
@@ -4413,7 +4422,7 @@ msgid "Variant Of"
 msgstr ""
 
 #. Label of the verse (Int) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:49
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:50
 msgid "Verse"
 msgstr ""
 
@@ -4555,7 +4564,7 @@ msgstr ""
 msgid "We found no church near you."
 msgstr ""
 
-#: evangelizeit/sharing.py:88
+#: evangelizeit/sharing.py:89
 msgid "We have your answer."
 msgstr ""
 
@@ -4602,11 +4611,11 @@ msgstr ""
 msgid "What did they ask for?"
 msgstr ""
 
-#: frontend/src/data/pages.ts:167
+#: frontend/src/data/pages.ts:169
 msgid "What do you think happens after we die?"
 msgstr ""
 
-#: frontend/src/data/friends.ts:339 frontend/src/screens/PersonView.vue:58
+#: frontend/src/data/friends.ts:334 frontend/src/screens/PersonView.vue:58
 #: frontend/src/screens/PersonView.vue:59
 msgid "What happened"
 msgstr ""
@@ -4635,7 +4644,7 @@ msgstr ""
 msgid "What they wrote (optional)"
 msgstr ""
 
-#: frontend/src/data/pages.ts:170
+#: frontend/src/data/pages.ts:172
 msgid "What was church like when you were growing up?"
 msgstr ""
 
@@ -4655,7 +4664,7 @@ msgstr ""
 #. Label of the occurred_at (Datetime) field in DocType 'Eit Log'
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:53
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:30
-#: frontend/src/data/friends.ts:339
+#: frontend/src/data/friends.ts:334
 msgid "When"
 msgstr ""
 
@@ -4720,7 +4729,7 @@ msgstr ""
 msgid "Which tract?"
 msgstr ""
 
-#: evangelizeit/sharing.py:89
+#: evangelizeit/sharing.py:90
 msgid "While you wait, the Gospel of John is a good place to start reading."
 msgstr ""
 
@@ -4868,7 +4877,7 @@ msgid "Would {0} like someone from church to help?"
 msgstr ""
 
 #: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.py:33
-#: frontend/src/data/friends.ts:147 frontend/src/screens/Start.vue:92
+#: frontend/src/data/friends.ts:148 frontend/src/screens/Start.vue:92
 #: frontend/src/sheets/AddSheet.vue:60 frontend/src/sheets/EditSheet.vue:36
 msgid "Write only a first name, with no email address or number."
 msgstr ""
@@ -5010,7 +5019,7 @@ msgstr ""
 msgid "You see the replies to your link. The app does not record who opens it."
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:174
+#: frontend/src/data/friends.ts:455
 #, python-brace-format
 msgid "You sent {0} the link on {1}. The church sees a name only after {0} says yes."
 msgstr ""
@@ -5184,7 +5193,7 @@ msgstr ""
 msgid "so is my word that goes out of my mouth: it will not return to me void, but it will accomplish that which I please, and it will prosper in the thing I sent it to do."
 msgstr ""
 
-#: evangelizeit/jobs/hand_over.py:264 frontend/src/data/pages.ts:131
+#: evangelizeit/jobs/hand_over.py:264 frontend/src/data/pages.ts:133
 #: frontend/src/sheets/FollowUpSheet.vue:158
 msgid "the church"
 msgstr ""
@@ -5268,7 +5277,7 @@ msgstr ""
 msgid "{0} cannot be a page name. Use lower-case letters, digits and hyphens, such as romans-road."
 msgstr ""
 
-#: evangelizeit/api/friends.py:59
+#: evangelizeit/api/friends.py:61
 #, python-brace-format
 msgid "{0} cannot be changed here."
 msgstr ""
@@ -5455,7 +5464,7 @@ msgstr ""
 msgid "{0} is set by the app, so you cannot change it."
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:87 frontend/src/sheets/HelpSheet.vue:191
+#: frontend/src/parts/DoorHelp.vue:87 frontend/src/sheets/HelpSheet.vue:188
 #, python-brace-format
 msgid "{0} is with the follow-up team"
 msgstr ""
@@ -5580,7 +5589,7 @@ msgstr ""
 msgid "{0} waiting"
 msgstr ""
 
-#: evangelizeit/sharing.py:82
+#: evangelizeit/sharing.py:83
 #, python-brace-format
 msgid "{0} will contact you."
 msgstr ""

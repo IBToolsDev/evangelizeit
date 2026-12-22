@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EvangelizeIT VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-21 22:30-0704\n"
-"PO-Revision-Date: 2026-12-21 20:40-1656\n"
+"POT-Creation-Date: 2026-12-21 22:51-0856\n"
+"PO-Revision-Date: 2026-12-21 20:40-2104\n"
 "Last-Translator: church@meichthys.com\n"
 "Language: es\n"
 "Language-Team: church@meichthys.com\n"
@@ -175,7 +175,7 @@ msgid "A door where the resident asked for no visits. It covers every church and
 msgstr "Una puerta donde el residente pidió que no lo visiten. Vale para todas las iglesias y equipos del sitio y nunca se borra."
 
 #. Description of the 'How You Know Them' (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:34
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:35
 msgid "A few words, such as Work or Neighbor."
 msgstr "Unas pocas palabras, como Trabajo o Vecino."
 
@@ -183,7 +183,7 @@ msgstr "Unas pocas palabras, como Trabajo o Vecino."
 msgid "A first name is enough"
 msgstr "Basta con el nombre"
 
-#: frontend/src/data/friends.ts:149
+#: frontend/src/data/friends.ts:150
 msgid "A friend"
 msgstr "Un amigo"
 
@@ -336,7 +336,7 @@ msgstr "Agregar una calle"
 
 #: frontend/src/screens/PersonView.vue:172
 msgid "Add note"
-msgstr "Agregar nota"
+msgstr "Anotar"
 
 #: frontend/src/screens/People.vue:8 frontend/src/screens/People.vue:15
 #: frontend/src/screens/People.vue:81 frontend/src/screens/Today.vue:84
@@ -362,7 +362,7 @@ msgstr "Agrega el pueblo, para que No visitar también valga en otras áreas con
 msgid "Add to my list"
 msgstr "Agregar a mi lista"
 
-#: frontend/src/data/friends.ts:151
+#: frontend/src/data/friends.ts:152
 #, python-brace-format
 msgid "Add {0}"
 msgstr "Agregar {0}"
@@ -392,7 +392,7 @@ msgid "After the first contact"
 msgstr "Después del primer contacto"
 
 #. Description of the 'Keep Until' (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:88
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:89
 msgid "After this date the friend is removed, unless the member keeps them."
 msgstr "Después de esta fecha el amigo se quita, a menos que el miembro lo conserve."
 
@@ -405,7 +405,7 @@ msgstr "Grupo de edad"
 #: evangelizeit/evangelizeit/doctype/eit_area/eit_area.json:101
 #: evangelizeit/evangelizeit/doctype/eit_do_not_visit/eit_do_not_visit.json:89
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:102
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:114
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:121
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:70
 #: evangelizeit/evangelizeit/doctype/eit_page/eit_page.json:202
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:343
@@ -463,7 +463,7 @@ msgstr "No nos cansemos, pues, de hacer bien; que á su tiempo segaremos, si no 
 msgid "And when he is come, he will reprove the world of sin, and of righteousness, and of judgment:"
 msgstr "Y cuando él viniere redargüirá al mundo de pecado, y de justicia, y de juicio:"
 
-#: frontend/src/data/replies.ts:273
+#: frontend/src/data/replies.ts:271
 #, python-brace-format
 msgid "Answer from {0}"
 msgstr "Respuesta de {0}"
@@ -542,7 +542,7 @@ msgstr "Pedir respuesta"
 msgid "Ask the church to help"
 msgstr "Pide ayuda a la iglesia"
 
-#: frontend/src/data/replies.ts:303 frontend/src/data/visits.ts:366
+#: frontend/src/data/replies.ts:301 frontend/src/data/visits.ts:366
 #, python-brace-format
 msgid "Ask the church to help {0}"
 msgstr "Pide a la iglesia que ayude a {0}"
@@ -682,13 +682,13 @@ msgstr "Cuidar"
 msgid "Change details"
 msgstr "Cambiar datos"
 
-#: frontend/src/data/friends.ts:169 frontend/src/data/friends.ts:216
+#: frontend/src/data/friends.ts:170 frontend/src/data/friends.ts:211
 #: frontend/src/screens/Street.vue:68 frontend/src/sheets/EditSheet.vue:2
 #, python-brace-format
 msgid "Change {0}"
 msgstr "Cambiar {0}"
 
-#: evangelizeit/sharing.py:92
+#: evangelizeit/sharing.py:93
 msgid "Changed your mind? This link deletes your answer at any time. Keep it."
 msgstr "¿Cambiaste de opinión? Este enlace borra tu respuesta en cualquier momento. Guárdalo."
 
@@ -1139,7 +1139,7 @@ msgid "Dark"
 msgstr "Oscuro"
 
 #. Label of the dates_section (Section Break) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:70
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:71
 msgid "Dates"
 msgstr "Fechas"
 
@@ -1362,7 +1362,7 @@ msgid "Eit Door Visit"
 msgstr "Visita a puerta"
 
 #. Name of a DocType
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:105
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:112
 msgid "Eit Friend"
 msgstr "Amigo"
 
@@ -1511,7 +1511,7 @@ msgstr "Busca o agrega una persona"
 
 #. Label of the first_name (Data) field in DocType 'Eit Friend'
 #. Label of the first_name (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:29
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:30
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:57
 msgid "First Name"
 msgstr "Primer Nombre"
@@ -1531,7 +1531,7 @@ msgstr "Primera publicación"
 msgid "First contact within {0} hours"
 msgstr "Primer contacto en {0} horas"
 
-#: evangelizeit/sharing.py:66 frontend/src/data/friends.ts:339
+#: evangelizeit/sharing.py:66 frontend/src/data/friends.ts:334
 #: frontend/src/parts/DoorHelp.vue:4 frontend/src/screens/Start.vue:11
 #: frontend/src/sheets/AddSheet.vue:3 frontend/src/sheets/HelpSheet.vue:61
 #: frontend/src/sheets/PaperCardSheet.vue:6
@@ -1759,7 +1759,7 @@ msgstr "Entregado el"
 msgid "Has a question"
 msgstr "Tiene una pregunta"
 
-#: frontend/src/data/pages.ts:168
+#: frontend/src/data/pages.ts:170
 msgid "Has anyone ever shown you from the Bible how to be sure of heaven?"
 msgstr "¿Alguna vez alguien te ha mostrado con la Biblia cómo estar seguro del cielo?"
 
@@ -1806,11 +1806,11 @@ msgid "How"
 msgstr "Cómo"
 
 #. Label of the how_known (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:37
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:38
 msgid "How You Know Them"
 msgstr "Cómo lo conoces"
 
-#: frontend/src/data/pages.ts:169
+#: frontend/src/data/pages.ts:171
 msgid "How can I pray for you this week?"
 msgstr "¿Cómo puedo orar por ti esta semana?"
 
@@ -1837,7 +1837,7 @@ msgstr "Cómo aceptó el amigo: en la página o en persona ante un miembro."
 msgid "How the resident asked: at the door, or by mail or email to the church. An Active row stops every visit to the door, whatever the channel."
 msgstr "Cómo lo pidió el residente: en la puerta, o por carta o correo a la iglesia. Una fila activa detiene toda visita a la puerta, sea cual sea el medio."
 
-#: frontend/src/data/friends.ts:339 frontend/src/sheets/EditSheet.vue:6
+#: frontend/src/data/friends.ts:334 frontend/src/sheets/EditSheet.vue:6
 msgid "How you know them"
 msgstr "Cómo lo conoces"
 
@@ -2005,11 +2005,11 @@ msgid "Keep"
 msgstr "Conservar"
 
 #. Label of the keep_until (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:91
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:92
 msgid "Keep Until"
 msgstr "Conservar hasta"
 
-#: frontend/src/data/friends.ts:310 frontend/src/sheets/YouSheet.vue:69
+#: frontend/src/data/friends.ts:305 frontend/src/sheets/YouSheet.vue:69
 msgid "Keep nothing on this phone"
 msgstr "No guardar nada en este teléfono"
 
@@ -2077,7 +2077,7 @@ msgid "Last Number"
 msgstr "Último número"
 
 #. Label of the last_prayed_on (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:75
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:76
 msgid "Last Prayed On"
 msgstr "Última oración por él"
 
@@ -2087,7 +2087,7 @@ msgid "Last Problem"
 msgstr "Último problema"
 
 #. Label of the last_touched_on (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:81
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:82
 msgid "Last Touched On"
 msgstr "Último toque"
 
@@ -2176,6 +2176,11 @@ msgstr "Claro"
 #: evangelizeit/evangelizeit/doctype/eit_page_step/eit_page_step.json:49
 msgid "Link"
 msgstr "Enlace"
+
+#. Label of the link_sent_on (Date) field in DocType 'Eit Friend'
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:104
+msgid "Link Sent On"
+msgstr "Enlace enviado el"
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Church Link'
 #: evangelizeit/evangelizeit/doctype/eit_church_link/eit_church_link.json:46
@@ -2363,28 +2368,28 @@ msgstr "Área nueva"
 msgid "New team"
 msgstr "Equipo nuevo"
 
-#: evangelizeit/sharing.py:98 frontend/src/screens/PersonView.vue:40
+#: evangelizeit/sharing.py:99 frontend/src/screens/PersonView.vue:40
 #: frontend/src/screens/Today.vue:92 frontend/src/screens/Today.vue:93
 #: frontend/src/sheets/LogSheet.vue:70
 msgid "Next"
 msgstr "Siguiente"
 
 #. Label of the next_step (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:60
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:61
 msgid "Next Step"
 msgstr "Siguiente paso"
 
 #. Label of the next_on (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:65
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:66
 msgid "Next Step On"
 msgstr "Fecha del siguiente paso"
 
-#: frontend/src/data/friends.ts:339 frontend/src/screens/PersonView.vue:39
+#: frontend/src/data/friends.ts:334 frontend/src/screens/PersonView.vue:39
 #: frontend/src/sheets/EditSheet.vue:7
 msgid "Next step"
 msgstr "Siguiente paso"
 
-#: frontend/src/data/friends.ts:339
+#: frontend/src/data/friends.ts:334
 msgid "Next step on"
 msgstr "Siguiente paso el"
 
@@ -2558,7 +2563,7 @@ msgstr "Aún sin usar"
 
 #. Label of the note (Data) field in DocType 'Eit Log'
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:52
-#: frontend/src/data/friends.ts:339 frontend/src/sheets/HelpSheet.vue:67
+#: frontend/src/data/friends.ts:334 frontend/src/sheets/HelpSheet.vue:67
 #: frontend/src/sheets/LogSheet.vue:66
 msgid "Note"
 msgstr "Nota"
@@ -2633,7 +2638,7 @@ msgid "On"
 msgstr "Activado"
 
 #. Label of the on_prayer_list (Check) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:43
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:44
 msgid "On My Prayer List"
 msgstr "En mi lista de oración"
 
@@ -2683,7 +2688,7 @@ msgid "Only a System Manager can change the church of this site."
 msgstr "Solo un administrador del sistema puede cambiar la iglesia de este sitio."
 
 #. Description of the 'First Name' (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:25
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:26
 msgid "Only a first name. Never a last name, phone number, email or address."
 msgstr "Solo el nombre. Nunca apellido, teléfono, correo ni dirección."
 
@@ -2953,7 +2958,7 @@ msgid "Pray ye therefore the Lord of the harvest, that he will send forth labour
 msgstr "Rogad, pues, al Señor de la mies, que envíe obreros á su mies."
 
 #. Description of the 'Next Step' (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:57
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:58
 msgid "Pray, Care, Share or your own words."
 msgstr "Orar, Cuidar, Compartir o tus propias palabras."
 
@@ -3096,7 +3101,7 @@ msgstr "Alcanzar"
 msgid "Reached"
 msgstr "Contactado"
 
-#: evangelizeit/sharing.py:90
+#: evangelizeit/sharing.py:91
 msgid "Read John 1"
 msgstr "Lee Juan 1"
 
@@ -3201,7 +3206,7 @@ msgid "Replies that went to the church stay with the church."
 msgstr "Las respuestas que ya fueron a la iglesia se quedan con la iglesia."
 
 #. Label of the response_id (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:97
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:98
 msgid "Reply"
 msgstr "Respuesta"
 
@@ -3319,7 +3324,7 @@ msgstr "Buscad á Jehová mientras puede ser hallado, llamadle en tanto que est�
 msgid "Seek ye the LORD while he may be found, call ye upon him while he is near:"
 msgstr "Buscad á Jehová mientras puede ser hallado, llamadle en tanto que está cercano."
 
-#: evangelizeit/sharing.py:85
+#: evangelizeit/sharing.py:86
 msgid "Send"
 msgstr "Enviar"
 
@@ -3388,11 +3393,6 @@ msgstr "Enviado"
 msgid "Sent a page"
 msgstr "Envié una página"
 
-#: frontend/src/sheets/HelpSheet.vue:185
-#, python-brace-format
-msgid "Sent on {0}. Someone from the follow-up team will contact {1}."
-msgstr "Enviado a {0}. Alguien del equipo de seguimiento contactará a {1}."
-
 #: frontend/src/sheets/FollowUpSheet.vue:161
 #, python-brace-format
 msgid "Sent to {0}"
@@ -3439,7 +3439,7 @@ msgstr "Compartir {0}"
 msgid "Shared By"
 msgstr "Compartido por"
 
-#: evangelizeit/sharing.py:97
+#: evangelizeit/sharing.py:98
 #, python-brace-format
 msgid "Shared by {0}"
 msgstr "Compartido por {0}"
@@ -3735,11 +3735,11 @@ msgstr "Texto"
 msgid "Text, email or any chat app"
 msgstr "Mensaje de texto, correo o cualquier chat"
 
-#: evangelizeit/sharing.py:86 frontend/src/screens/ChurchConnected.vue:77
+#: evangelizeit/sharing.py:87 frontend/src/screens/ChurchConnected.vue:77
 msgid "Thank you"
 msgstr "Gracias"
 
-#: evangelizeit/sharing.py:87
+#: evangelizeit/sharing.py:88
 #, python-brace-format
 msgid "Thank you, {0}."
 msgstr "Gracias, {0}."
@@ -3865,6 +3865,11 @@ msgstr "El código del último problema, como SiteStopped o unreachable."
 msgid "The consent text that the friend saw or heard."
 msgstr "El texto de consentimiento que el amigo vio u oyó."
 
+#. Description of the 'Link Sent On' (Date) field in DocType 'Eit Friend'
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:101
+msgid "The day the member sent this friend a link to say yes to a call from the church."
+msgstr "El día en que el miembro envió a este amigo un enlace para decir que sí a una llamada de la iglesia."
+
 #. Description of the 'Record Type' (Data) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:291
 msgid "The doctype of the record that the hand-over made in the people app."
@@ -3887,6 +3892,10 @@ msgstr "El primer contacto vence a esta hora."
 #, python-brace-format
 msgid "The follow-up team also gets this address: {0}"
 msgstr "El equipo de seguimiento también recibe esta dirección: {0}"
+
+#: frontend/src/data/friends.ts:452
+msgid "The follow-up team has their name."
+msgstr "El equipo de seguimiento tiene su nombre."
 
 #. Description of the 'Church News' (Check) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:131
@@ -3923,7 +3932,7 @@ msgid "The last 8 full weeks, {0} to {1}. No names, and no one is ranked. A numb
 msgstr "Las últimas 8 semanas completas, del {0} al {1}. Sin nombres y sin clasificar a nadie. Un número del 1 al 4 se muestra como “menos de 5”."
 
 #. Description of the 'Last Touched On' (Date) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:78
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:79
 msgid "The last prayer, log or change."
 msgstr "La última oración, registro o cambio."
 
@@ -3966,7 +3975,7 @@ msgid "The name of the record that the hand-over made in the people app."
 msgstr "El nombre del registro que la entrega creó en la aplicación de personas."
 
 #. Description of the 'Reply' (Data) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:94
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:95
 msgid "The name of the reply that this friend sent. It is not a link, so a church record never shows this list."
 msgstr "El nombre de la respuesta que envió este amigo. No es un enlace, así que un registro de la iglesia nunca muestra esta lista."
 
@@ -4007,7 +4016,7 @@ msgstr "La página que esta página ofrece en otro idioma o texto bíblico."
 msgid "The pages did not load"
 msgstr "No se cargaron las páginas"
 
-#: evangelizeit/sharing.py:95
+#: evangelizeit/sharing.py:96
 msgid "The person who answers you gives you a link that deletes your answer."
 msgstr "La persona que te responda te dará un enlace que borra tu respuesta."
 
@@ -4090,7 +4099,7 @@ msgid "The town, street and house number in lower case, split by |, such as spri
 msgstr "El pueblo, la calle y el número de casa en minúsculas, separados por |, como springfield|maple street|14. La fila se nombra con un hash de esto."
 
 #. Description of the 'Verse' (Int) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:46
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:47
 msgid "The verse that the member prays for this friend, by its number in the app. 0 shows the verse of the day."
 msgstr "El versículo que el miembro ora por este amigo, por su número en la aplicación. 0 muestra el versículo del día."
 
@@ -4253,7 +4262,7 @@ msgstr "Este sitio web no puede conectarse a EvangelizeIT."
 msgid "This week"
 msgstr "Esta semana"
 
-#: frontend/src/data/friends.ts:476
+#: frontend/src/data/friends.ts:480
 msgid "This would be kept on this phone only, and Keep nothing on this phone is on, so it cannot be saved."
 msgstr "Esto se guardaría solo en este teléfono, y No guardar nada en este teléfono está activado, así que no se puede guardar."
 
@@ -4415,7 +4424,7 @@ msgid "Variant Of"
 msgstr "Variante de"
 
 #. Label of the verse (Int) field in DocType 'Eit Friend'
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:49
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:50
 msgid "Verse"
 msgstr "Versículo"
 
@@ -4557,7 +4566,7 @@ msgstr "Solo te contactamos si aquí dices que sí."
 msgid "We found no church near you."
 msgstr "No encontramos ninguna iglesia cerca de ti."
 
-#: evangelizeit/sharing.py:88
+#: evangelizeit/sharing.py:89
 msgid "We have your answer."
 msgstr "Recibimos tu respuesta."
 
@@ -4604,11 +4613,11 @@ msgstr "Qué pasó"
 msgid "What did they ask for?"
 msgstr "¿Qué pidió?"
 
-#: frontend/src/data/pages.ts:167
+#: frontend/src/data/pages.ts:169
 msgid "What do you think happens after we die?"
 msgstr "¿Qué crees que pasa después de la muerte?"
 
-#: frontend/src/data/friends.ts:339 frontend/src/screens/PersonView.vue:58
+#: frontend/src/data/friends.ts:334 frontend/src/screens/PersonView.vue:58
 #: frontend/src/screens/PersonView.vue:59
 msgid "What happened"
 msgstr "Qué pasó"
@@ -4637,7 +4646,7 @@ msgstr "Lo que recibe el equipo de seguimiento"
 msgid "What they wrote (optional)"
 msgstr "Lo que escribió (opcional)"
 
-#: frontend/src/data/pages.ts:170
+#: frontend/src/data/pages.ts:172
 msgid "What was church like when you were growing up?"
 msgstr "¿Cómo era la iglesia cuando eras niño?"
 
@@ -4657,7 +4666,7 @@ msgstr "Lo que tu iglesia puede ver"
 #. Label of the occurred_at (Datetime) field in DocType 'Eit Log'
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:53
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:30
-#: frontend/src/data/friends.ts:339
+#: frontend/src/data/friends.ts:334
 msgid "When"
 msgstr "Cuándo"
 
@@ -4722,7 +4731,7 @@ msgstr "Qué páginas enviaste y a quién"
 msgid "Which tract?"
 msgstr "¿Qué folleto?"
 
-#: evangelizeit/sharing.py:89
+#: evangelizeit/sharing.py:90
 msgid "While you wait, the Gospel of John is a good place to start reading."
 msgstr "Mientras esperas, el Evangelio de Juan es un buen lugar para empezar a leer."
 
@@ -4870,7 +4879,7 @@ msgid "Would {0} like someone from church to help?"
 msgstr "¿A {0} le gustaría que alguien de la iglesia ayude?"
 
 #: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.py:33
-#: frontend/src/data/friends.ts:147 frontend/src/screens/Start.vue:92
+#: frontend/src/data/friends.ts:148 frontend/src/screens/Start.vue:92
 #: frontend/src/sheets/AddSheet.vue:60 frontend/src/sheets/EditSheet.vue:36
 msgid "Write only a first name, with no email address or number."
 msgstr "Escribe solo el nombre, sin correo ni número."
@@ -5012,7 +5021,7 @@ msgstr "Ya oraste por este amigo hoy."
 msgid "You see the replies to your link. The app does not record who opens it."
 msgstr "Ves las respuestas a tu enlace. La aplicación no registra quién lo abre."
 
-#: frontend/src/sheets/HelpSheet.vue:174
+#: frontend/src/data/friends.ts:455
 #, python-brace-format
 msgid "You sent {0} the link on {1}. The church sees a name only after {0} says yes."
 msgstr "Enviaste a {0} el enlace el {1}. La iglesia ve un nombre solo después de que {0} diga que sí."
@@ -5186,7 +5195,7 @@ msgstr "Porque Dios, que mandó que de las tinieblas resplandeciese la luz, es e
 msgid "so is my word that goes out of my mouth: it will not return to me void, but it will accomplish that which I please, and it will prosper in the thing I sent it to do."
 msgstr "Así será mi palabra que sale de mi boca: no volverá á mí vacía, antes hará lo que yo quiero, y será prosperada en aquello para que la envié."
 
-#: evangelizeit/jobs/hand_over.py:264 frontend/src/data/pages.ts:131
+#: evangelizeit/jobs/hand_over.py:264 frontend/src/data/pages.ts:133
 #: frontend/src/sheets/FollowUpSheet.vue:158
 msgid "the church"
 msgstr "la iglesia"
@@ -5270,7 +5279,7 @@ msgstr "{0} no puede ser nombre de página, porque otro enlace para visitantes l
 msgid "{0} cannot be a page name. Use lower-case letters, digits and hyphens, such as romans-road."
 msgstr "{0} no puede ser nombre de página. Usa letras minúsculas, números y guiones, como romans-road."
 
-#: evangelizeit/api/friends.py:59
+#: evangelizeit/api/friends.py:61
 #, python-brace-format
 msgid "{0} cannot be changed here."
 msgstr "{0} no se puede cambiar aquí."
@@ -5457,7 +5466,7 @@ msgstr "{0} está en tu lista privada."
 msgid "{0} is set by the app, so you cannot change it."
 msgstr "La aplicación define {0}, así que no puedes cambiarlo."
 
-#: frontend/src/parts/DoorHelp.vue:87 frontend/src/sheets/HelpSheet.vue:191
+#: frontend/src/parts/DoorHelp.vue:87 frontend/src/sheets/HelpSheet.vue:188
 #, python-brace-format
 msgid "{0} is with the follow-up team"
 msgstr "{0} está con el equipo de seguimiento"
@@ -5582,7 +5591,7 @@ msgstr "{0} a {1}, lado impar"
 msgid "{0} waiting"
 msgstr "{0} en espera"
 
-#: evangelizeit/sharing.py:82
+#: evangelizeit/sharing.py:83
 #, python-brace-format
 msgid "{0} will contact you."
 msgstr "{0} se comunicará contigo."
