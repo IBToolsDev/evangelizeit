@@ -55,8 +55,8 @@ export interface Friend {
 	keep_until: string;
 	next_step: string | null;
 	next_on: string | null;
-	/** Under 18, or the member is: kept on this phone only, never sent, shared or handed over. */
-	is_minor: boolean;
+	/** Kept on this phone only: the member is under the adult age, or was when they added the person. */
+	is_phone_only: boolean;
 	/** What the member sees after "Ask the church to help", or null before. */
 	help_status: string | null;
 	/** True when the church has a reply with the person's name, and not only a link that was sent. */
@@ -86,7 +86,7 @@ export const isListAway = ref(false);
 /** The day that the screens show, as YYYY-MM-DD. It moves on when the app comes back the next day. */
 export const today = ref(dayjs().format("YYYY-MM-DD"));
 
-/** A member under 18 keeps the whole list on this phone. */
+/** A member under the adult age keeps the whole list on this phone. */
 export const isMinorMember = computed(() => boot.member?.age === "minor");
 
 /** The member's list, newest first: the server's copy with the changes that wait, and the phone's own. */
@@ -141,14 +141,14 @@ export const staleFriends = computed(() => {
 	return friends.filter((friend) => friend.keep_until <= soon).sort((a, b) => a.keep_until.localeCompare(b.keep_until));
 });
 
-/** Add a person by first name. A person under 18 stays on this phone. */
-export async function addFriend(firstName: string, howKnown: string, isMinor: boolean): Promise<{ name: string; state: SaveState }> {
+/** Add a person by first name. */
+export async function addFriend(firstName: string, howKnown: string): Promise<{ name: string; state: SaveState }> {
 	const first_name = firstName.trim();
 	if (NOT_A_FIRST_NAME.test(first_name)) {
 		throw new ApiError(__("Write only a first name, with no email address or number."), 0, "ValidationError");
 	}
 	const how_known = howKnown || __("A friend");
-	if (!isMinor && !isMinorMember.value) {
+	if (!isMinorMember.value) {
 		return insert("Eit Friend", { first_name, how_known, on_prayer_list: 1 }, __("Add {0}", [first_name]));
 	}
 
@@ -344,7 +344,7 @@ export async function getListFile(): Promise<Blob> {
 }
 
 /**
- * A member under 18 can still have friends on the server from before the church knew the age, so ask for
+ * A member under the adult age can still have friends on the server from before the church knew the age, so ask for
  * them with a signal. With none, the phone's own list is all that there is to act on.
  */
 function hasServerList(): boolean {
@@ -442,7 +442,7 @@ function toFriend(row: FriendRow): Friend {
 		keep_until: row.keep_until,
 		next_step: row.next_step || null,
 		next_on: row.next_on,
-		is_minor: isPhoneOnly(row.name),
+		is_phone_only: isPhoneOnly(row.name),
 		help_status: getHelpStatus(row),
 		is_with_team: Boolean(row.response_id),
 	};

@@ -92,7 +92,6 @@ class EitResponse(Document):
 			refuse_minor_member(frappe.session.user)
 
 		self.set_source()
-		self.check_age()
 		self.check_wants()
 		self.start_follow_up()
 
@@ -135,29 +134,11 @@ class EitResponse(Document):
 		else:
 			self.church = self.church or connections.get_member_church(self.shared_by or frappe.session.user)
 
-	def check_age(self) -> None:
-		"""Someone under 18 leaves only a first name and "Please pray for me"."""
-		wants = [want for want in (self.wants or "").split() if want in WANTS]
-		if self.is_adult:
-			self.wants = "\n".join(wants)
-			return
-
-		if WANTS_WITH_CONTACT.intersection(wants):
-			frappe.throw(
-				_(
-					"We can answer a question or visit you only when you are 18 or older. We can still pray for you."
-				)
-			)
-
-		self.wants = "pray"
-		self.church_news = 0
-		for fieldname in ("last_name", "contact", "address", "message"):
-			self.set(fieldname, None)
-
 	def check_wants(self) -> None:
 		if not (self.first_name or "").strip():
 			frappe.throw(_("Please give a first name."))
 
+		self.wants = "\n".join(want for want in (self.wants or "").split() if want in WANTS)
 		self.contact = (self.contact or "").strip()
 		if self.contact and not is_contact(self.contact):
 			frappe.throw(_("Please check the phone number or the email address."))
@@ -166,7 +147,7 @@ class EitResponse(Document):
 		if needs_contact and not self.contact:
 			frappe.throw(_("Please give a phone number or an email address, so that we can answer."))
 
-		if not self.contact:
+		if not (self.contact and self.is_adult):
 			self.church_news = 0
 
 	def start_follow_up(self) -> None:
@@ -197,11 +178,12 @@ class EitResponse(Document):
 	def is_for_sharer(self) -> bool:
 		"""A friend who answers a page of a member hears from that member.
 
-		A friend who says yes to the church (no page, or told in person) waits for the leaders. So does
-		every reply while document sharing is off, because then a member cannot be assigned, and a reply to
-		a member under 18, who gets no contact details of a stranger.
+		A friend who says yes to the church (no page, or told in person) waits for the leaders. So does a
+		reply of someone under the adult age, whose parents hear from the church first, and a reply to a
+		member under it, who gets no contact details of a stranger. While document sharing is off, a member
+		cannot be assigned, so then every reply waits for the leaders.
 		"""
-		if not (self.shared_by and self.page and self.consent_method == ON_THE_PAGE):
+		if not (self.is_adult and self.shared_by and self.page and self.consent_method == ON_THE_PAGE):
 			return False
 
 		if connections.get_age_status(self.shared_by) == MINOR:
@@ -237,7 +219,7 @@ class EitResponse(Document):
 
 	@property
 	def can_go_to_church(self) -> bool:
-		return bool(self.is_adult and not self.is_blank and connections.can_hand_over(self.church))
+		return not self.is_blank and connections.can_hand_over(self.church)
 
 	@property
 	def may_be_handed_over(self) -> bool:
@@ -291,7 +273,7 @@ class EitResponse(Document):
 			"consent_method": self.consent_method or None,
 			"consent_wording": self.consent_wording or None,
 			"consented_at": get_datetime(self.consented_at).isoformat() if self.consented_at else None,
-			"is_adult": self.is_adult,
+			"is_adult": bool(self.is_adult),
 		}
 
 	def close(self, outcome: str, note: str, last_name: str, to_church: bool) -> None:
@@ -300,7 +282,7 @@ class EitResponse(Document):
 			frappe.throw(_("Choose how the first contact went."))
 
 		self.update({"outcome": outcome, "result_note": note or None})
-		if last_name and self.is_adult:
+		if last_name:
 			self.last_name = last_name
 
 		to_church = to_church and self.may_be_handed_over

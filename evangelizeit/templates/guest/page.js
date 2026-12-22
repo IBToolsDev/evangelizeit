@@ -112,18 +112,19 @@
 	function refresh() {
 		const wants = getWants();
 		const contact = field("contact").value.trim();
+		const isMinor = field("is_minor").checked;
 		get("fields").hidden = !isYes && !wants.length;
 		get("address-field").hidden = !wants.includes("visit");
-		get("minor").hidden = field("is_adult").checked;
-		get("news").hidden = !(contact && field("is_adult").checked);
+		get("minor-hint").hidden = !isMinor;
+		get("news").hidden = !contact || isMinor;
 		get("will-contact").hidden = !contact;
+		showError("");
 	}
 
 	function getProblem(values) {
 		if (!values.first_name) return page.need_name;
 		const needsContact = isYes || values.wants.includes("question") || values.wants.includes("visit");
 		if (needsContact && !values.contact) return page.need_contact;
-		if ((needsContact || values.contact || values.address) && !values.is_adult) return page.need_adult;
 		return "";
 	}
 
@@ -146,7 +147,7 @@
 			contact: field("contact").value.trim(),
 			address: wants.includes("visit") ? field("address").value.trim() : "",
 			message: field("message").value.trim(),
-			is_adult: field("is_adult").checked,
+			is_adult: !field("is_minor").checked,
 			homepage: field("homepage").value,
 		};
 		values.church_news = Boolean(values.contact) && values.is_adult && field("church_news").checked;

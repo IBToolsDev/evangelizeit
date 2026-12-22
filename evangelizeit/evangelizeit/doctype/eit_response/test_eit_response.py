@@ -13,11 +13,11 @@ from evangelizeit.private import PrivateRecordError
 from evangelizeit.tests.fake_people_provider import use_fake_provider
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
 
-BY_EMAIL = {"contact": "maria@example.com", "is_adult": 1}
+BY_EMAIL = {"contact": "maria@example.com"}
 
 
 def make_reply(from_guest_page: bool = True, **values):
-	"""A reply to member A's link, as the guest page makes it."""
+	"""An adult's reply to member A's link, as the guest page makes it."""
 	reply = frappe.get_doc(
 		{
 			"doctype": "Eit Response",
@@ -88,7 +88,7 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 
 	def test_a_member_under_18_sends_no_friend_and_gets_no_reply_to_answer(self):
 		with use_fake_provider(ages={MEMBER_A: "minor"}):
-			reply = make_reply(contact="maria@example.com", is_adult=1)
+			reply = make_reply(**BY_EMAIL)
 			self.assertEqual((reply.shared_by, reply.status), (MEMBER_A, "Waiting"))
 			self.assertEqual(get_open_todos(reply), [])
 
@@ -126,32 +126,31 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 			self.assertEqual(make_reply().church, "TEST-02")
 			self.assertIsNone(make_reply(shared_by=None).church)
 
-	def test_under_18_leaves_only_a_name_and_a_prayer(self):
-		reply = make_reply(
-			wants="trusted\npray",
-			last_name="Lopez",
-			contact="maria@example.com",
-			address="14 Oak Street",
-			message="Hello",
-			church_news=1,
-		)
-		self.assertEqual((reply.first_name, reply.wants, reply.church_news), ("Maria", "pray", 0))
-		for fieldname in ("last_name", "contact", "address", "message"):
-			self.assertFalse(reply.get(fieldname), fieldname)
+	def test_the_reply_of_someone_under_the_adult_age_is_whole_and_waits_for_the_leaders(self):
+		details = {
+			"wants": "question\nvisit",
+			"contact": "maria@example.com",
+			"address": "14 Oak Street",
+			"message": "Hello",
+		}
+		reply = make_reply(is_adult=0, church_news=1, **details)
+		self.assertEqual({fieldname: reply.get(fieldname) for fieldname in details}, details)
+		self.assertEqual((reply.status, reply.church_news), ("Waiting", 0))
+		self.assertEqual(get_open_todos(reply), [])
 
-	def test_a_question_and_a_visit_need_an_adult_with_a_contact(self):
+	def test_a_question_and_a_visit_need_a_contact_at_any_age(self):
 		for want in ("question", "visit"):
-			with self.subTest(want=want):
-				self.assertRaises(frappe.ValidationError, make_reply, wants=want, is_adult=1)
-				self.assertRaises(frappe.ValidationError, make_reply, wants=want, contact="maria@example.com")
-				self.assertEqual(make_reply(wants=want, **BY_EMAIL).wants, want)
+			for is_adult in (0, 1):
+				with self.subTest(want=want, is_adult=is_adult):
+					self.assertRaises(frappe.ValidationError, make_reply, wants=want, is_adult=is_adult)
+					self.assertEqual(make_reply(wants=want, is_adult=is_adult, **BY_EMAIL).wants, want)
 
 	def test_the_contact_is_an_email_address_or_a_phone_number(self):
 		for contact in ("maria@example.com", "+1 555 0100", "555-0100"):
-			self.assertEqual(make_reply(contact=contact, is_adult=1).contact, contact)
+			self.assertEqual(make_reply(contact=contact).contact, contact)
 		for contact in ("maria@", "call me", "a@example.com, b@example.com"):
 			with self.subTest(contact=contact), self.assertRaises(frappe.ValidationError):
-				make_reply(contact=contact, is_adult=1)
+				make_reply(contact=contact)
 
 	def test_a_member_adds_a_reply_only_as_the_sharer_and_the_server_sets_its_state(self):
 		with self.set_user(MEMBER_A):

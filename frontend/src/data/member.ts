@@ -8,7 +8,7 @@ import { __ } from "./translate";
 /** The settings a member changes in the You sheet. */
 export type EditableSettings = Pick<
 	MemberSettings,
-	"people_per_day" | "reminder_hour" | "reminders_on" | "safe_mode" | "name_on_links" | "connect_hidden_until"
+	"people_per_day" | "reminder_hour" | "reminders_on" | "safe_mode" | "name_on_links" | "has_started" | "connect_hidden_until"
 >;
 
 /** Safe mode, set by the member or for the whole site: nothing private stays on the phone. */
@@ -38,11 +38,6 @@ export const isConnectOffered = computed(() => {
 /** Save some of the member's settings on the server, then show the server's answer everywhere. */
 export async function setSettings(values: Partial<EditableSettings>): Promise<void> {
 	updateMember(await call<MemberSettings>("evangelizeit.api.member.set_settings", values));
-}
-
-/** Keep the member's answer to "Are you 18 or older?", for when the people provider has no age. */
-export async function setAge(isAdult: boolean): Promise<void> {
-	updateMember(await call<MemberSettings>("evangelizeit.api.member.set_age", { is_adult: isAdult }));
 }
 
 /** Make a new share key. A link with the old key then opens its page with no sharer. */

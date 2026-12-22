@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 import frappe
 from frappe import N_, _
-from frappe.utils import get_datetime_str, validate_email_address, validate_phone_number
+from frappe.utils import cint, get_datetime_str, validate_email_address, validate_phone_number
 
 from evangelizeit import member
 from evangelizeit.church_sites import client
@@ -269,15 +269,28 @@ def has_church_sites() -> bool:
 
 
 def get_age_status(user: str) -> str | None:
-	"""The age of a member: "adult", "minor" or None for unknown.
+	"""The age of a member: "adult" (from the adult age of the church), "minor" or None for unknown. The app
+	never asks, so unknown counts as an adult.
 
 	The people provider answers when it is on the site, connected or not, because the age is a safety
-	rule. Else the church website of the member's Linked link answers. When neither knows, the member's own
-	answer on the Start screen counts.
+	rule. Else the church website of the member's Linked link answers. When neither knows, what a church
+	website said before its link ended counts.
 	"""
 	provider = get_people_provider()
 	status = provider.get_age_status(user) if provider else get_linked_value(user, "age_status")
-	return status or member.get_age_answer(user)
+	return status or member.get_value(user, member.AGE)
+
+
+def get_adult_age(church: str | None) -> int:
+	"""The age from which this church counts someone as an adult: the Adult Age in its People Settings."""
+	parts = split_id(church)
+	if parts:
+		age = frappe.db.get_value(SITE, parts[0], "adult_age")
+	else:
+		provider = get_people_provider()
+		age = provider.get_adult_age() if provider else None
+
+	return cint(age) or member.DEFAULT_ADULT_AGE
 
 
 def get_member_church(user: str | None) -> str | None:
@@ -508,7 +521,7 @@ CONTACT_RULES = {
 	"consent_method": lambda value: value in CONSENT_METHODS,
 	"consent_wording": lambda value: is_optional_text(value, 2000),
 	"consented_at": is_datetime,
-	"is_adult": lambda value: value is True or (type(value) is int and value == 1),
+	"is_adult": lambda value: type(value) in (bool, int) and value in (0, 1),
 }
 
 

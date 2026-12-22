@@ -1,5 +1,5 @@
-:root{--accent:#e8520c;--accent-ink:#b83a06;--accent-wash:#fff3ec;--surface-base:#fff;--surface-gray-2:#f3f3f3;--surface-gray-3:#e2e2e2;--outline-gray-2:#e2e2e2;--outline-gray-4:#7c7c7c;--ink-gray-9:#171717;--ink-gray-7:#383838;--ink-gray-6:#525252;--ink-red-6:#b42318}
-[data-theme=dark]{--accent:#f26a24;--accent-ink:#ff9a5e;--accent-wash:#3a2217;--surface-base:#0f0f0f;--surface-gray-2:#232323;--surface-gray-3:#343434;--outline-gray-2:#343434;--outline-gray-4:#8a8a8a;--ink-gray-9:#f8f8f8;--ink-gray-7:#dcdcdc;--ink-gray-6:#afafaf;--ink-red-6:#ff8f85;color-scheme:dark}
+:root{--accent:#e8520c;--accent-ink:#b83a06;--accent-wash:#fff3ec;--surface-base:#fff;--surface-gray-2:#f3f3f3;--surface-gray-3:#e2e2e2;--outline-gray-2:#e2e2e2;--outline-gray-4:#7c7c7c;--ink-gray-9:#171717;--ink-gray-7:#383838;--ink-gray-6:#525252;--ink-gray-5:#6b6b6b;--ink-red-6:#b42318}
+[data-theme=dark]{--accent:#f26a24;--accent-ink:#ff9a5e;--accent-wash:#3a2217;--surface-base:#0f0f0f;--surface-gray-2:#232323;--surface-gray-3:#343434;--outline-gray-2:#343434;--outline-gray-4:#8a8a8a;--ink-gray-9:#f8f8f8;--ink-gray-7:#dcdcdc;--ink-gray-6:#afafaf;--ink-gray-5:#9a9a9a;--ink-red-6:#ff8f85;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--surface-base);color:var(--ink-gray-7);font:400 1.0625rem/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;overflow-wrap:break-word}
@@ -67,6 +67,10 @@ input[type=checkbox]{width:1.375rem;height:1.375rem;flex:none;accent-color:var(-
 .field input,.field textarea{width:100%;min-height:3rem;padding:.625rem .875rem;border:1px solid var(--outline-gray-4);border-radius:.625rem;background:var(--surface-base);color:var(--ink-gray-9);font:inherit}
 .field small{display:block;margin-top:.25rem;color:var(--ink-gray-6);font-size:.9375rem}
 .tick{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;color:var(--ink-gray-9)}
+.tick input{margin:0}
+.minor{gap:.5rem;width:fit-content;margin-block:-.625rem;cursor:pointer}
+.minor input{width:1.125rem;height:1.125rem}
+.minor:not(:has(:checked)){color:var(--ink-gray-5)}
 .away{position:absolute;inset-inline-start:-200vw;width:1px;height:1px;overflow:hidden}
 .error{padding:.75rem 1rem;border-radius:.625rem;background:var(--surface-gray-2);color:var(--ink-red-6);font-weight:500}
 .done{width:3.5rem;height:3.5rem;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent-ink);color:var(--surface-base)}

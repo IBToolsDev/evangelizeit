@@ -40,15 +40,13 @@
 	</fieldset>
 	<div class="fields" id="fields" {{ "" if is_yes else "hidden" }}>
 		<div class="field"><label for="first_name">{{ words.name | e }}</label><input id="first_name" name="first_name" maxlength="40" autocomplete="given-name" required></div>
+		<label class="tick minor"><input type="checkbox" name="is_minor"><span>{{ words.minor | e }}</span></label>
+		<p class="box" id="minor-hint" role="status" hidden>{{ words.minor_hint | e }}</p>
 		<div class="field"><label for="contact">{{ words.contact | e }}</label><input id="contact" name="contact" maxlength="140" autocomplete="email" inputmode="email" autocapitalize="none" aria-describedby="contact-hint"><small id="contact-hint">{{ words.contact_hint | e }}</small></div>
 		<div class="field" id="address-field" hidden><label for="address">{{ words.address | e }}</label><input id="address" name="address" maxlength="300" autocomplete="street-address" aria-describedby="address-hint"><small id="address-hint">{{ words.address_hint | e }}</small></div>
 		<div class="field"><label for="message">{{ words.message | e }}</label><textarea id="message" name="message" rows="3" maxlength="1000"></textarea></div>
 		<div class="away" aria-hidden="true"><label for="homepage">Homepage</label><input id="homepage" name="homepage" tabindex="-1" autocomplete="off"></div>
-		<div>
-			<label class="tick"><input type="checkbox" name="is_adult"><span>{{ words.adult | e }}</span></label>
-			<label class="tick" id="news" hidden><input type="checkbox" name="church_news"><span>{{ words.news | e }}</span></label>
-		</div>
-		<p class="quiet" id="minor">{{ words.minor | e }}</p>
+		<label class="tick" id="news" hidden><input type="checkbox" name="church_news"><span>{{ words.news | e }}</span></label>
 		<p class="quiet">{{ words.consent | e }} <span id="will-contact" hidden>{{ words.will_contact | e }}</span></p>
 		<p class="error" id="error" role="alert" hidden></p>
 		<button class="button wide" type="submit">{{ (_("Yes, contact me") if is_yes else words.send) | e }}</button>

@@ -16,6 +16,7 @@ def set_settings(
 	reminders_on: bool | None = None,
 	safe_mode: bool | None = None,
 	name_on_links: bool | None = None,
+	has_started: bool | None = None,
 	connect_hidden_until: str | None = None,
 ) -> dict:
 	"""Change the member's own settings. Leave out a setting to keep it; returns the boot's member."""
@@ -27,16 +28,9 @@ def set_settings(
 		reminders_on=reminders_on,
 		safe_mode=safe_mode,
 		name_on_links=name_on_links,
+		has_started=has_started,
 		connect_hidden_until=connect_hidden_until,
 	)
-	return get_member(user)
-
-
-@frappe.whitelist(methods=["POST"])
-def set_age(is_adult: bool) -> dict:
-	"""The member's answer to "Are you 18 or older?"; returns the boot's member."""
-	user = frappe.session.user
-	member.set_age_answer(user, is_adult)
 	return get_member(user)
 
 

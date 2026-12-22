@@ -6,6 +6,13 @@
 				<TextInput v-model="card.first_name" size="lg" :maxlength="40" :label="__('First name')" />
 				<TextInput v-model="card.last_name" size="lg" :maxlength="100" :label="__('Last name (optional)')" />
 			</div>
+			<UnderAge v-model="card.is_minor" class="-my-3" />
+			<Alert
+				v-if="card.is_minor"
+				theme="amber"
+				:title="__('Talk with a parent or guardian first')"
+				:description="__('The church can help at any age. It sees a notice that this person is under {0}.', [boot.member.adult_age])"
+			/>
 			<TextInput v-model="card.contact" size="lg" :maxlength="140" :label="__('Phone or email')" />
 			<p v-if="isWrongContact" class="-mt-2 text-p-base text-ink-red-7" role="alert">{{ __("Please check the phone number or the email address.") }}</p>
 			<fieldset>
@@ -15,7 +22,6 @@
 				</div>
 			</fieldset>
 			<Textarea v-model="card.message" size="lg" :rows="2" :maxlength="500" :label="__('What they wrote (optional)')" />
-			<Checkbox v-model="card.is_adult" size="md" :label="__('The friend is 18 or older')" />
 			<Checkbox v-model="agreed" size="md" :label="__('The card says that the church may contact them')" />
 		</div>
 		<template #actions>
@@ -25,19 +31,21 @@
 </template>
 
 <script setup lang="ts">
-import { Button, Checkbox, TextInput, Textarea } from "frappe-ui";
+import { Alert, Button, Checkbox, TextInput, Textarea } from "frappe-ui";
 import { computed, reactive, ref, watch } from "vue";
 
+import { boot } from "@/data/boot";
 import { type PaperCard, WANTS, type Want, addPaperCard } from "@/data/replies";
 import { __ } from "@/data/translate";
 import Chip from "@/parts/Chip.vue";
 import FormSheet from "@/parts/FormSheet.vue";
+import UnderAge from "@/parts/UnderAge.vue";
 import { isContact } from "@/share";
 import { closeSheet, sheet, showError, showSaved } from "@/ui";
 
 const CHOICES: Want[] = ["trusted", "question", "pray", "visit"];
 
-const getEmpty = (): PaperCard => ({ first_name: "", last_name: "", contact: "", wants: [], message: "", is_adult: false });
+const getEmpty = (): PaperCard => ({ first_name: "", last_name: "", contact: "", wants: [], message: "", is_minor: false });
 const card = reactive<PaperCard>(getEmpty());
 const agreed = ref(false);
 const isSaving = ref(false);

@@ -20,7 +20,7 @@ from frappe.utils import get_datetime, getdate, now_datetime, today
 
 from evangelizeit import connections, numbers
 from evangelizeit.api import follow_up
-from evangelizeit.api.member import set_age
+from evangelizeit.api.member import set_settings
 from evangelizeit.roles import LEADER
 
 LEADER_EMAIL = "eit-sample-lydia@example.com"
@@ -81,11 +81,11 @@ def create_sample_data() -> None:
 		make_people()
 		area = make_area()
 		frappe.set_user(LEADER_EMAIL)
-		set_age(is_adult=True)
+		set_settings(has_started=True)
 		frappe.get_doc("Eit Area", area).assign(list(MEMBERS), get_next_saturday(), WALK_NOTE)
 		for number, member in enumerate(MEMBERS):
 			frappe.set_user(member)
-			set_age(is_adult=True)
+			set_settings(has_started=True)
 			add_friends_and_logs(number)
 
 		add_door_visits(area)

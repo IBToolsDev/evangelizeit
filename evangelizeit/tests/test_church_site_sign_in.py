@@ -425,7 +425,7 @@ class TestFinish(SignInTestCase):
 		self.sign_in(church, MEMBER_A)
 
 		self.assertEqual(frappe.db.get_value(connections.LINK, old.name, "status"), "Unlinking")
-		self.assertEqual(member.get_age_answer(MEMBER_A), "minor")
+		self.assertEqual(member.get_value(MEMBER_A, member.AGE), "minor")
 		first = get_link(MEMBER_A)
 		self.assertEqual(first.site, church.host)
 

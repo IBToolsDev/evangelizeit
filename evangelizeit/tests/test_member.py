@@ -27,6 +27,7 @@ class TestMemberSettings(IntegrationTestCase):
 				"reminder_hour": 7,
 				"reminders_on": True,
 				"safe_mode": False,
+				"has_started": False,
 				"connect_hidden_until": None,
 			},
 		)
@@ -64,10 +65,11 @@ class TestMemberSettings(IntegrationTestCase):
 			)
 			self.assertIsNone(api.set_settings(connect_hidden_until="")["connect_hidden_until"])
 
-	def test_the_start_question_sets_the_age_when_no_provider_knows_it(self):
-		with self.set_user(MEMBER_A), self.patch_hooks({"ibt_people_provider": []}):
-			self.assertEqual(api.set_age(False)["age"], "minor")
-			self.assertEqual(api.set_age(True)["age"], "adult")
+	def test_the_start_screen_opens_only_until_the_member_has_started(self):
+		with self.set_user(MEMBER_A):
+			self.assertTrue(api.set_settings(has_started=True)["has_started"])
+
+		self.assertFalse(member.get_settings(MEMBER_B)["has_started"])
 
 	def test_a_new_link_key_replaces_the_old_one(self):
 		with self.set_user(MEMBER_A):
@@ -86,11 +88,11 @@ class TestMemberSettings(IntegrationTestCase):
 
 	def test_a_new_user_with_a_deleted_address_starts_without_the_old_settings(self):
 		address = make_user("eit-leaves@example.com", "Demas")
-		member.set_age_answer(address, True)
+		member.set_settings(address, has_started=True)
 		member.new_share_key(address)
 
 		frappe.delete_doc("User", address, ignore_permissions=True)
 		make_user(address, "Mark")
 
-		self.assertIsNone(member.get_age_answer(address))
+		self.assertFalse(member.get_settings(address)["has_started"])
 		self.assertIsNone(member.get_share_key(address))

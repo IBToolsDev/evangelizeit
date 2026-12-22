@@ -9,6 +9,7 @@
   "host",
   "url",
   "title",
+  "adult_age",
   "status",
   "column_break_checked",
   "checked_at",
@@ -44,6 +45,14 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Title",
+   "read_only": 1
+  },
+  {
+   "default": "18",
+   "description": "The Adult Age in the People Settings of the church website.",
+   "fieldname": "adult_age",
+   "fieldtype": "Int",
+   "label": "Adult Age",
    "read_only": 1
   },
   {
@@ -117,7 +126,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-21 21:15:00.000000",
+ "modified": "2026-12-22 11:38:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Church Site",

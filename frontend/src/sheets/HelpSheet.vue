@@ -31,20 +31,6 @@
 				<div class="mt-5 grid gap-4">
 					<TextInput v-model="reach" size="lg" :label="__('How can they reach {0}?', [friend.first_name])" :placeholder="__('Phone or email')" />
 					<p v-if="isWrongContact" class="-mt-2 text-p-base text-ink-red-7" role="alert">{{ __("Please check the phone number or the email address.") }}</p>
-					<div>
-						<p class="text-base-medium text-ink-gray-8">{{ __("Is {0} 18 or older?", [friend.first_name]) }}</p>
-						<div class="mt-2 flex flex-wrap gap-2">
-							<Chip v-for="answer in AGES" :key="answer.key" :pressed="age === answer.key" @click="age = answer.key">{{ answer.label }}</Chip>
-						</div>
-					</div>
-					<Alert
-						v-if="age && age !== 'yes'"
-						theme="amber"
-						:title="__('The church cannot take this')"
-						:description="
-							__('{0} does not take contact details for anyone under 18 from this app. Invite {1} to church with a parent.', [church.name, friend.first_name])
-						"
-					/>
 					<Textarea
 						v-model="note"
 						size="lg"
@@ -91,7 +77,7 @@
 				variant="solid"
 				class="min-h-12 w-full text-lg-medium"
 				:label="__('Send to the follow-up team')"
-				:disabled="!reach.trim() || age !== 'yes' || !agreed"
+				:disabled="!reach.trim() || !agreed"
 				:loading="isSending"
 				@click="sendTold()"
 			/>
@@ -100,7 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { Alert, Badge, Button, Checkbox, TextInput, Textarea } from "frappe-ui";
+import { Badge, Button, Checkbox, TextInput, Textarea } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
 import { noteHelp, today } from "@/data/friends";
@@ -108,20 +94,13 @@ import { church } from "@/data/pages";
 import { askChurchToHelp, getConsentLink } from "@/data/replies";
 import { __ } from "@/data/translate";
 import { formatDate } from "@/dates";
-import Chip from "@/parts/Chip.vue";
 import FormSheet from "@/parts/FormSheet.vue";
 import { isContact, sendLink } from "@/share";
 import { closeSheet, openSheet, sheet, showError, showSaved } from "@/ui";
 
-const AGES = [
-	{ key: "yes", label: __("Yes") },
-	{ key: "no", label: __("No") },
-	{ key: "not-sure", label: __("Not sure") },
-];
 const friend = computed(() => sheet.friend);
 const way = ref<"link" | "told">("link");
 const reach = ref("");
-const age = ref("");
 const note = ref("");
 const agreed = ref(false);
 const isSending = ref(false);
@@ -156,7 +135,6 @@ watch(
 		if (open !== "help") return;
 		way.value = "link";
 		reach.value = "";
-		age.value = "";
 		note.value = "";
 		agreed.value = false;
 	},

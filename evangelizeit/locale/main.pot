@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EvangelizeIT VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-22 10:53-0504\n"
-"PO-Revision-Date: 2026-12-22 10:53-0504\n"
+"POT-Creation-Date: 2026-12-22 18:11-0504\n"
+"PO-Revision-Date: 2026-12-22 18:11-0504\n"
 "Last-Translator: church@meichthys.com\n"
 "Language-Team: church@meichthys.com\n"
 "MIME-Version: 1.0\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: frontend/src/sheets/HelpSheet.vue:63
+#: frontend/src/sheets/HelpSheet.vue:49
 msgid "(always sent)"
 msgstr ""
 
@@ -24,7 +24,7 @@ msgstr ""
 msgid "(optional)"
 msgstr ""
 
-#: frontend/src/data/verses.ts:20 frontend/src/screens/Numbers.vue:6
+#: frontend/src/data/verses.ts:20 frontend/src/screens/Numbers.vue:7
 msgid "1 Corinthians 3:6"
 msgstr ""
 
@@ -80,7 +80,7 @@ msgstr ""
 msgid "1 person leaves your list soon. Keep them or let them go."
 msgstr ""
 
-#: frontend/src/screens/Today.vue:192
+#: frontend/src/screens/Today.vue:196
 msgid "1 person waits for a first contact"
 msgstr ""
 
@@ -102,15 +102,6 @@ msgstr ""
 
 #: frontend/src/screens/AreaEditor.vue:29
 msgid "12A, 14B"
-msgstr ""
-
-#. Label of the is_adult (Check) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:128
-msgid "18 or Older"
-msgstr ""
-
-#: frontend/src/sheets/AddSheet.vue:13
-msgid "18 or older"
 msgstr ""
 
 #: frontend/src/data/verses.ts:30 frontend/src/data/verses.ts:65
@@ -185,11 +176,11 @@ msgstr ""
 msgid "A friend"
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:223
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:205
 msgid "A friend answered your link. Please make the first contact."
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:246
+#: evangelizeit/api/follow_up.py:248
 msgid "A friend waits for your first contact."
 msgstr ""
 
@@ -249,13 +240,13 @@ msgid "A reply that a friend sent from a page, or that a member records with the
 msgstr ""
 
 #. Description of the 'Source Label' (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:157
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:158
 msgid "A short name of the source, for example the name of a church link."
 msgstr ""
 
 #. Description of the 'What Happened' (Small Text) field in DocType 'Eit
 #. Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:218
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:219
 msgid "A short note from the assignee at the close."
 msgstr ""
 
@@ -278,7 +269,7 @@ msgstr ""
 msgid "A team of fewer than 5 members has no totals of its own."
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:52
+#: frontend/src/screens/Numbers.vue:55
 msgid "A week with fewer than 5 has no bar."
 msgstr ""
 
@@ -287,7 +278,7 @@ msgstr ""
 msgid "A year, such as 1886."
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:161
+#: frontend/src/screens/Visits.vue:163
 msgid "A “No callers” sign means do not knock. Mark the door and move on."
 msgstr ""
 
@@ -315,11 +306,11 @@ msgid "Acts 4:12"
 msgstr ""
 
 #: frontend/src/screens/PersonView.vue:60 frontend/src/screens/Start.vue:12
-#: frontend/src/sheets/PaperCardSheet.vue:22
+#: frontend/src/sheets/PaperCardSheet.vue:28
 msgid "Add"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:116
+#: frontend/src/screens/Today.vue:119
 msgid "Add a next step on a person, and it shows here on the day."
 msgstr ""
 
@@ -332,17 +323,17 @@ msgstr ""
 msgid "Add a street"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:172
+#: frontend/src/screens/PersonView.vue:169
 msgid "Add note"
 msgstr ""
 
 #: frontend/src/screens/People.vue:8 frontend/src/screens/People.vue:15
-#: frontend/src/screens/People.vue:81 frontend/src/screens/Today.vue:84
+#: frontend/src/screens/People.vue:81 frontend/src/screens/Today.vue:87
 #: frontend/src/sheets/AddSheet.vue:2
 msgid "Add someone"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:120
+#: frontend/src/screens/PersonView.vue:122
 msgid "Add the people God has put near you. A first name is enough."
 msgstr ""
 
@@ -355,7 +346,7 @@ msgstr ""
 msgid "Add the town, so that Do not visit also holds in other areas with this street."
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:30 frontend/src/sheets/ContactSheet.vue:78
+#: frontend/src/sheets/AddSheet.vue:17 frontend/src/sheets/ContactSheet.vue:78
 #: frontend/src/sheets/DoorSheet.vue:116
 msgid "Add to my list"
 msgstr ""
@@ -365,19 +356,29 @@ msgstr ""
 msgid "Add {0}"
 msgstr ""
 
-#: frontend/src/sheets/LogSheet.vue:133
+#: frontend/src/sheets/LogSheet.vue:130
 #, python-brace-format
 msgid "Add “{0}” to my list"
 msgstr ""
 
-#: frontend/src/sheets/PaperCardSheet.vue:65
+#: frontend/src/sheets/PaperCardSheet.vue:73
 msgid "Added to Follow-up"
 msgstr ""
 
 #. Label of the address (Small Text) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:74
-#: frontend/src/sheets/FollowUpSheet.vue:30
+#: frontend/src/sheets/FollowUpSheet.vue:37
 msgid "Address"
+msgstr ""
+
+#. Label of the is_adult (Check) field in DocType 'Eit Response'
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:129
+msgid "Adult"
+msgstr ""
+
+#. Label of the adult_age (Int) field in DocType 'Eit Church Site'
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:55
+msgid "Adult Age"
 msgstr ""
 
 #. Label of the is_after_refusal (Check) field in DocType 'Eit Door Visit'
@@ -406,7 +407,7 @@ msgstr ""
 #: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.json:121
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:70
 #: evangelizeit/evangelizeit/doctype/eit_page/eit_page.json:202
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:343
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:344
 msgid "All"
 msgstr ""
 
@@ -461,12 +462,12 @@ msgstr ""
 msgid "And when he is come, he will reprove the world of sin, and of righteousness, and of judgment:"
 msgstr ""
 
-#: frontend/src/data/replies.ts:271
+#: frontend/src/data/replies.ts:273
 #, python-brace-format
 msgid "Answer from {0}"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:21
+#: frontend/src/sheets/FollowUpSheet.vue:28
 msgid "Answered"
 msgstr ""
 
@@ -500,14 +501,6 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:5 frontend/src/parts/DoorHelp.vue:6
-msgid "Are they 18 or older?"
-msgstr ""
-
-#: frontend/src/screens/Start.vue:26
-msgid "Are you 18 or older?"
-msgstr ""
-
 #. Label of the area (Link) field in DocType 'Eit Door Visit'
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:24
 #: frontend/src/screens/AreaEditor.vue:12
@@ -535,12 +528,12 @@ msgid "Ask for a Reply"
 msgstr ""
 
 #: frontend/src/parts/DoorHelp.vue:3 frontend/src/screens/PersonView.vue:83
-#: frontend/src/screens/PersonView.vue:105
+#: frontend/src/screens/PersonView.vue:110
 #: frontend/src/sheets/DoorSheet.vue:118 frontend/src/sheets/HelpSheet.vue:2
 msgid "Ask the church to help"
 msgstr ""
 
-#: frontend/src/data/replies.ts:301 frontend/src/data/visits.ts:366
+#: frontend/src/data/replies.ts:302 frontend/src/data/visits.ts:365
 #, python-brace-format
 msgid "Ask the church to help {0}"
 msgstr ""
@@ -549,7 +542,7 @@ msgstr ""
 msgid "Ask your friend to point a camera here. It opens with no app and no login."
 msgstr ""
 
-#: frontend/src/data/visits.ts:461
+#: frontend/src/data/visits.ts:460
 msgid "Asked for a visit"
 msgstr ""
 
@@ -557,22 +550,22 @@ msgstr ""
 msgid "Asked for prayer"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:95
+#: frontend/src/sheets/FollowUpSheet.vue:102
 msgid "Assign"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:198
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:199
 #: frontend/src/screens/FollowUp.vue:90
 msgid "Assigned"
 msgstr ""
 
 #. Label of the helper (Link) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:206
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:207
 msgid "Assigned To"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:34
+#: frontend/src/sheets/FollowUpSheet.vue:41
 msgid "Assigned to"
 msgstr ""
 
@@ -599,11 +592,11 @@ msgstr ""
 msgid "Back to Share"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:116
+#: frontend/src/sheets/FollowUpSheet.vue:123
 msgid "Back with the team. Someone else will take it."
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:110 frontend/src/screens/Visits.vue:112
+#: frontend/src/screens/Visits.vue:112 frontend/src/screens/Visits.vue:114
 msgid "Before you go"
 msgstr ""
 
@@ -672,11 +665,11 @@ msgstr ""
 msgid "Card"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:152 frontend/src/sheets/LogSheet.vue:110
+#: frontend/src/screens/PersonView.vue:155 frontend/src/sheets/LogSheet.vue:109
 msgid "Care"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:177
+#: frontend/src/screens/PersonView.vue:174
 msgid "Change details"
 msgstr ""
 
@@ -723,7 +716,7 @@ msgstr ""
 msgid "Choose a day to come back."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:71
+#: frontend/src/sheets/FollowUpSheet.vue:78
 msgid "Choose a person"
 msgstr ""
 
@@ -739,7 +732,7 @@ msgstr ""
 msgid "Choose any that fit."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:300
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:282
 msgid "Choose how the first contact went."
 msgstr ""
 
@@ -751,12 +744,13 @@ msgstr ""
 msgid "Choose members from the list."
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:265
+#: evangelizeit/api/follow_up.py:267
 msgid "Choose someone from the church that this reply belongs to."
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:262
-msgid "Choose someone who is 18 or older."
+#: evangelizeit/api/follow_up.py:264
+#, python-brace-format
+msgid "Choose someone who is {0} or older."
 msgstr ""
 
 #: evangelizeit/evangelizeit/doctype/eit_area/eit_area.py:79
@@ -776,10 +770,10 @@ msgstr ""
 #. Label of the church (Data) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_area/eit_area.json:37
 #: evangelizeit/evangelizeit/doctype/eit_church_link/eit_church_link.json:64
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:184
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:185
 #: frontend/src/parts/ChurchConnections.vue:4
 #: frontend/src/screens/AreaEditor.vue:15
-#: frontend/src/sheets/FollowUpSheet.vue:42
+#: frontend/src/sheets/FollowUpSheet.vue:49
 msgid "Church"
 msgstr ""
 
@@ -789,7 +783,7 @@ msgid "Church ID"
 msgstr ""
 
 #. Label of the church_news (Check) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:134
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:135
 msgid "Church News"
 msgstr ""
 
@@ -803,7 +797,7 @@ msgid "Church connections"
 msgstr ""
 
 #. Option for the 'Source' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:154
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:155
 msgid "Church link"
 msgstr ""
 
@@ -821,7 +815,7 @@ msgstr ""
 msgid "Church of this site: {0}"
 msgstr ""
 
-#: evangelizeit/church_sites/client.py:149
+#: evangelizeit/church_sites/client.py:150
 msgid "Church site call failed"
 msgstr ""
 
@@ -835,7 +829,7 @@ msgstr ""
 #. Label of the churches_section (Section Break) field in DocType 'Eit Church
 #. Site'
 #. Label of the churches (Table) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:108
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:117
 msgid "Churches"
 msgstr ""
 
@@ -843,18 +837,23 @@ msgstr ""
 msgid "Clear the day"
 msgstr ""
 
+#. Description of the 'Adult' (Check) field in DocType 'Eit Response'
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:126
+msgid "Clear this for someone under the adult age. The leaders and the church office then see a notice."
+msgstr ""
+
 #: frontend/src/sheets/ContactSheet.vue:79
 msgid "Close"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:198
-#: frontend/src/screens/Today.vue:219
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:199
+#: frontend/src/screens/Today.vue:223
 msgid "Closed"
 msgstr ""
 
 #. Label of the closed_at (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:248
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:249
 msgid "Closed At"
 msgstr ""
 
@@ -969,13 +968,13 @@ msgid "Connect your {0} account"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:56
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:65
 #: frontend/src/data/churchSites.ts:27
 msgid "Connected"
 msgstr ""
 
 #. Label of the requested_by (Link) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:81
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:90
 msgid "Connected By"
 msgstr ""
 
@@ -987,7 +986,7 @@ msgstr ""
 msgid "Connected to {0}"
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:48
+#: frontend/src/screens/ChurchConnected.vue:50
 msgid "Connecting…"
 msgstr ""
 
@@ -1003,7 +1002,7 @@ msgstr ""
 
 #. Label of the consent_section (Section Break) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:100
-#: frontend/src/sheets/HelpSheet.vue:69
+#: frontend/src/sheets/HelpSheet.vue:55
 msgid "Consent"
 msgstr ""
 
@@ -1043,7 +1042,7 @@ msgstr ""
 msgid "Contact Line for Guests"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:203
+#: frontend/src/screens/Today.vue:207
 #, python-brace-format
 msgid "Contact {0}"
 msgstr ""
@@ -1054,21 +1053,21 @@ msgid "Contact: {0}"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:198
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:199
 #: frontend/src/screens/FollowUp.vue:91
 msgid "Contacted"
 msgstr ""
 
 #. Label of the contacted_at (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:236
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:237
 msgid "Contacted At"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:34
+#: frontend/src/sheets/FollowUpSheet.vue:41
 msgid "Contacted by"
 msgstr ""
 
-#: frontend/src/data/replies.ts:182
+#: frontend/src/data/replies.ts:184
 #, python-brace-format
 msgid "Contacted {0}"
 msgstr ""
@@ -1077,7 +1076,7 @@ msgstr ""
 msgid "Contents"
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:19
+#: frontend/src/screens/ChurchConnected.vue:20
 msgid "Continue"
 msgstr ""
 
@@ -1092,20 +1091,20 @@ msgstr ""
 #. Label of a number card in the EvangelizeIT Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:55
 #: evangelizeit/numbers.py:296 evangelizeit/numbers.py:382
-#: frontend/src/screens/Numbers.vue:47
+#: frontend/src/screens/Numbers.vue:50
 msgid "Conversations"
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:43
+#: frontend/src/screens/Numbers.vue:46
 msgid "Conversations each week"
 msgstr ""
 
-#: evangelizeit/www/g.py:195
+#: evangelizeit/www/g.py:193
 msgid "Copied"
 msgstr ""
 
-#: evangelizeit/templates/guest/macros.html:67
-#: frontend/src/sheets/FollowUpSheet.vue:56
+#: evangelizeit/templates/guest/macros.html:65
+#: frontend/src/sheets/FollowUpSheet.vue:63
 #: frontend/src/sheets/ShareSheet.vue:66
 msgid "Copy the link"
 msgstr ""
@@ -1119,11 +1118,11 @@ msgstr ""
 msgid "Could not send {0} entries"
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:72
+#: frontend/src/screens/Numbers.vue:75
 msgid "Counted from members' own records when you open this page. Leaders never open a member's list. Decisions are not counted: each person who wrote to us is in Follow-up."
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:12
+#: frontend/src/screens/Numbers.vue:15
 msgid "Counting..."
 msgstr ""
 
@@ -1174,11 +1173,11 @@ msgstr ""
 msgid "Delete area"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:46
+#: frontend/src/sheets/FollowUpSheet.vue:53
 msgid "Delete link"
 msgstr ""
 
-#: evangelizeit/templates/guest/macros.html:68
+#: evangelizeit/templates/guest/macros.html:66
 #: evangelizeit/www/g_withdraw.html:2 evangelizeit/www/g_withdraw.html:9
 msgid "Delete my answer"
 msgstr ""
@@ -1200,7 +1199,7 @@ msgstr ""
 msgid "Delete {0}?"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:211
+#: frontend/src/sheets/FollowUpSheet.vue:218
 msgid "Deleted here. The church is told too."
 msgstr ""
 
@@ -1208,7 +1207,7 @@ msgstr ""
 msgid "Directions"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:72
+#: frontend/src/screens/Visits.vue:74
 #, python-brace-format
 msgid "Directions to {0}"
 msgstr ""
@@ -1245,7 +1244,7 @@ msgstr ""
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:42
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:132
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:107
-#: frontend/src/data/visits.ts:20 frontend/src/screens/Visits.vue:122
+#: frontend/src/data/visits.ts:20 frontend/src/screens/Visits.vue:124
 #: frontend/src/sheets/DoorSheet.vue:162
 msgid "Do not visit"
 msgstr ""
@@ -1254,7 +1253,7 @@ msgstr ""
 msgid "Do not visit added"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:152 frontend/src/sheets/LogSheet.vue:110
+#: frontend/src/screens/PersonView.vue:155 frontend/src/sheets/LogSheet.vue:109
 #, python-brace-format
 msgid "Do something kind for {0}"
 msgstr ""
@@ -1265,7 +1264,7 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:216
+#: frontend/src/screens/PersonView.vue:219
 msgid "Done. What comes next?"
 msgstr ""
 
@@ -1276,11 +1275,11 @@ msgstr ""
 #: evangelizeit/evangelizeit/doctype/eit_do_not_visit/eit_do_not_visit.json:21
 #: evangelizeit/evangelizeit/doctype/eit_do_not_visit/eit_do_not_visit.json:31
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:33
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:154
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:155
 msgid "Door"
 msgstr ""
 
-#: frontend/src/data/visits.ts:364
+#: frontend/src/data/visits.ts:363
 #, python-brace-format
 msgid "Door, {0}"
 msgstr ""
@@ -1291,7 +1290,7 @@ msgstr ""
 msgid "Doors knocked"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:123
+#: frontend/src/screens/Visits.vue:125
 msgid "Doors marked do not visit are struck through for every team. Only a leader can clear one."
 msgstr ""
 
@@ -1299,7 +1298,7 @@ msgstr ""
 msgid "Doors marked do not visit, and visits on your team's streets"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:162
+#: frontend/src/screens/Visits.vue:164
 msgid "Doors save on this phone. No signal is fine."
 msgstr ""
 
@@ -1308,7 +1307,7 @@ msgid "Download my list"
 msgstr ""
 
 #. Label of the due_at (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:231
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:232
 msgid "Due At"
 msgstr ""
 
@@ -1340,7 +1339,7 @@ msgid "Eit Church Link"
 msgstr ""
 
 #. Name of a DocType
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:123
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:132
 msgid "Eit Church Site"
 msgstr ""
 
@@ -1380,7 +1379,7 @@ msgid "Eit Page Step"
 msgstr ""
 
 #. Name of a DocType
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:316
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:317
 msgid "Eit Response"
 msgstr ""
 
@@ -1404,11 +1403,11 @@ msgstr ""
 
 #. Name of a role
 #: evangelizeit/evangelizeit/doctype/eit_area/eit_area.json:95
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:135
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:144
 #: evangelizeit/evangelizeit/doctype/eit_do_not_visit/eit_do_not_visit.json:84
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:97
 #: evangelizeit/evangelizeit/doctype/eit_page/eit_page.json:197
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:337
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:338
 #: evangelizeit/evangelizeit/doctype/eit_settings/eit_settings.json:161
 msgid "Evangelism Leader"
 msgstr ""
@@ -1425,7 +1424,7 @@ msgstr ""
 msgid "EvangelizeIT Replies"
 msgstr ""
 
-#: frontend/src/main.ts:39
+#: frontend/src/main.ts:41
 msgid "EvangelizeIT could not open. Check your signal, then try again."
 msgstr ""
 
@@ -1482,11 +1481,11 @@ msgid "Facts From"
 msgstr ""
 
 #. Option for the 'Hand-over' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:262
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:263
 msgid "Failed"
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:48
+#: frontend/src/sheets/AddSheet.vue:34
 msgid "Family"
 msgstr ""
 
@@ -1499,7 +1498,7 @@ msgstr ""
 msgid "Find"
 msgstr ""
 
-#: evangelizeit/templates/guest/macros.html:74
+#: evangelizeit/templates/guest/macros.html:72
 msgid "Find a church near you"
 msgstr ""
 
@@ -1531,7 +1530,7 @@ msgstr ""
 
 #: evangelizeit/sharing.py:75 frontend/src/data/friends.ts:334
 #: frontend/src/parts/DoorHelp.vue:4 frontend/src/screens/Start.vue:11
-#: frontend/src/sheets/AddSheet.vue:3 frontend/src/sheets/HelpSheet.vue:61
+#: frontend/src/sheets/AddSheet.vue:3 frontend/src/sheets/HelpSheet.vue:47
 #: frontend/src/sheets/PaperCardSheet.vue:6
 msgid "First name"
 msgstr ""
@@ -1543,8 +1542,8 @@ msgstr ""
 
 #. Label of the follow_up_section (Section Break) field in DocType 'Eit
 #. Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:189
-#: frontend/src/App.vue:46 frontend/src/parts/PageTop.vue:72
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:190
+#: frontend/src/App.vue:47 frontend/src/parts/PageTop.vue:72
 #: frontend/src/screens/FollowUp.vue:2 frontend/src/sheets/YouSheet.vue:8
 msgid "Follow-up"
 msgstr ""
@@ -1587,10 +1586,6 @@ msgstr ""
 msgid "For a friend"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:89
-msgid "For anyone under 18, share links and church help are off. Invite them to church with a parent."
-msgstr ""
-
 #: frontend/src/screens/AreaEditor.vue:76
 msgid "For example: 10:00 at the church parking lot"
 msgstr ""
@@ -1599,7 +1594,7 @@ msgstr ""
 msgid "For example: North End"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:54
+#: frontend/src/sheets/HelpSheet.vue:40
 msgid "For example: best after six"
 msgstr ""
 
@@ -1607,7 +1602,7 @@ msgstr ""
 msgid "For example: coming to the Tuesday study"
 msgstr ""
 
-#: frontend/src/App.vue:44 frontend/src/sheets/YouSheet.vue:4
+#: frontend/src/App.vue:45 frontend/src/sheets/YouSheet.vue:4
 msgid "For leaders"
 msgstr ""
 
@@ -1632,7 +1627,7 @@ msgstr ""
 
 #. Label of the friend (Link) field in DocType 'Eit Log'
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:40
-#: frontend/src/sheets/AddSheet.vue:49
+#: frontend/src/sheets/AddSheet.vue:35
 msgid "Friend"
 msgstr ""
 
@@ -1640,7 +1635,7 @@ msgstr ""
 msgid "Friends are waiting to hear from you"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:19
+#: frontend/src/sheets/FollowUpSheet.vue:26
 msgid "From"
 msgstr ""
 
@@ -1658,16 +1653,16 @@ msgstr ""
 msgid "Gave a tract"
 msgstr ""
 
-#: frontend/src/sheets/LogSheet.vue:177
+#: frontend/src/sheets/LogSheet.vue:174
 #, python-brace-format
 msgid "Get in touch with {0}"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:118
+#: frontend/src/sheets/FollowUpSheet.vue:125
 msgid "Give it to someone else"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:48
+#: frontend/src/sheets/FollowUpSheet.vue:55
 #, python-brace-format
 msgid "Give it to {0} at the first contact."
 msgstr ""
@@ -1680,11 +1675,11 @@ msgstr ""
 msgid "Give the team a name and at least one member."
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:159
+#: frontend/src/screens/Visits.vue:161
 msgid "Go two by two. Stay where your partner can see you."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:160
+#: frontend/src/sheets/FollowUpSheet.vue:167
 #, python-brace-format
 msgid "Goes to {0} after the first contact"
 msgstr ""
@@ -1739,17 +1734,17 @@ msgstr ""
 #. Label of the hand_over_section (Section Break) field in DocType 'Eit
 #. Response'
 #. Label of the hand_over (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:253
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:254
 msgid "Hand-over"
 msgstr ""
 
 #. Label of the hand_over_error (Small Text) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:308
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:309
 msgid "Hand-over Error"
 msgstr ""
 
 #. Label of the handed_over_at (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:269
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:270
 msgid "Handed Over At"
 msgstr ""
 
@@ -1757,7 +1752,7 @@ msgstr ""
 msgid "Has a question"
 msgstr ""
 
-#: frontend/src/data/pages.ts:170
+#: frontend/src/data/pages.ts:171
 msgid "Has anyone ever shown you from the Bible how to be sure of heaven?"
 msgstr ""
 
@@ -1790,7 +1785,7 @@ msgid "Home"
 msgstr ""
 
 #. Label of the host (Data) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:29
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:30
 msgid "Host"
 msgstr ""
 
@@ -1808,7 +1803,7 @@ msgstr ""
 msgid "How You Know Them"
 msgstr ""
 
-#: frontend/src/data/pages.ts:171
+#: frontend/src/data/pages.ts:172
 msgid "How can I pray for you this week?"
 msgstr ""
 
@@ -1839,11 +1834,7 @@ msgstr ""
 msgid "How you know them"
 msgstr ""
 
-#: evangelizeit/sharing.py:82
-msgid "I am 18 or older"
-msgstr ""
-
-#: frontend/src/sheets/FollowUpSheet.vue:114
+#: frontend/src/sheets/FollowUpSheet.vue:121
 msgid "I can't this week"
 msgstr ""
 
@@ -1855,15 +1846,15 @@ msgstr ""
 msgid "I exhort therefore, that, first of all, supplications, prayers, intercessions, and giving of thanks, be made for all men;"
 msgstr ""
 
-#: evangelizeit/sharing.py:71 frontend/src/parts/DoorHelp.vue:49
+#: evangelizeit/sharing.py:71 frontend/src/parts/DoorHelp.vue:37
 msgid "I have a question"
 msgstr ""
 
-#: frontend/src/data/verses.ts:19 frontend/src/screens/Numbers.vue:5
+#: frontend/src/data/verses.ts:19 frontend/src/screens/Numbers.vue:6
 msgid "I have planted, Apollos watered; but God gave the increase."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:106
+#: frontend/src/sheets/FollowUpSheet.vue:113
 msgid "I made contact"
 msgstr ""
 
@@ -1895,10 +1886,6 @@ msgstr ""
 msgid "I will also give you a new heart, and I will put a new spirit within you. I will take away the stony heart out of your flesh, and I will give you a heart of flesh."
 msgstr ""
 
-#: evangelizeit/sharing.py:84
-msgid "If you are under 18, we keep only your first name, and we pray for you. Please talk to a parent about your questions."
-msgstr ""
-
 #: frontend/src/screens/AreaEditor.vue:20
 msgid "In the order you walk them."
 msgstr ""
@@ -1924,15 +1911,6 @@ msgstr ""
 msgid "Invited"
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:10
-msgid "Is your friend under 18?"
-msgstr ""
-
-#: frontend/src/sheets/HelpSheet.vue:35
-#, python-brace-format
-msgid "Is {0} 18 or older?"
-msgstr ""
-
 #: frontend/src/data/verses.ts:53 frontend/src/data/verses.ts:88
 msgid "Isaiah 55:11"
 msgstr ""
@@ -1945,7 +1923,7 @@ msgstr ""
 msgid "It cannot see"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:88
+#: frontend/src/sheets/FollowUpSheet.vue:95
 msgid "It goes to the church in a few minutes."
 msgstr ""
 
@@ -1953,11 +1931,11 @@ msgstr ""
 msgid "It helps the church office find or add the person."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:191
+#: frontend/src/sheets/FollowUpSheet.vue:198
 msgid "It is yours. It shows under Next."
 msgstr ""
 
-#: frontend/src/screens/People.vue:67 frontend/src/screens/Today.vue:82
+#: frontend/src/screens/People.vue:67 frontend/src/screens/Today.vue:85
 msgid "It loads when you have a signal."
 msgstr ""
 
@@ -2034,12 +2012,12 @@ msgstr ""
 msgid "Keep {0}"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:88 frontend/src/sheets/AddSheet.vue:20
+#: frontend/src/screens/PersonView.vue:88
 msgid "Kept on this phone only"
 msgstr ""
 
 #. Label of the key_section (Section Break) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:89
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:98
 msgid "Key"
 msgstr ""
 
@@ -2060,7 +2038,7 @@ msgid "Language"
 msgstr ""
 
 #. Label of the checked_at (Datetime) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:67
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:76
 msgid "Last Good Answer"
 msgstr ""
 
@@ -2080,7 +2058,7 @@ msgid "Last Prayed On"
 msgstr ""
 
 #. Label of the last_error (Data) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:74
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:83
 msgid "Last Problem"
 msgstr ""
 
@@ -2194,7 +2172,8 @@ msgstr ""
 msgid "Lists load and save only with a signal. Links do not show your name."
 msgstr ""
 
-#: frontend/src/screens/Present.vue:5 frontend/src/screens/Share.vue:4
+#: frontend/src/parts/PullToRefresh.vue:12 frontend/src/screens/Present.vue:5
+#: frontend/src/screens/Share.vue:4
 msgid "Loading"
 msgstr ""
 
@@ -2214,7 +2193,7 @@ msgstr ""
 msgid "Loading the replies"
 msgstr ""
 
-#: frontend/src/screens/People.vue:23 frontend/src/screens/PersonView.vue:112
+#: frontend/src/screens/People.vue:23 frontend/src/screens/PersonView.vue:117
 #: frontend/src/screens/Today.vue:6
 msgid "Loading your list"
 msgstr ""
@@ -2228,11 +2207,11 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
-#: frontend/src/App.vue:13 frontend/src/parts/PageTop.vue:42
+#: frontend/src/App.vue:14 frontend/src/parts/PageTop.vue:42
 msgid "Log"
 msgstr ""
 
-#: evangelizeit/www/g.py:196
+#: evangelizeit/www/g.py:194
 msgid "Looking for churches near you"
 msgstr ""
 
@@ -2291,7 +2270,7 @@ msgstr ""
 msgid "Matthew 9:38"
 msgstr ""
 
-#: frontend/src/data/replies.ts:101
+#: frontend/src/data/replies.ts:103
 msgid "Me"
 msgstr ""
 
@@ -2349,7 +2328,7 @@ msgstr ""
 msgid "Name of the new team"
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:50
+#: frontend/src/sheets/AddSheet.vue:36
 msgid "Neighbor"
 msgstr ""
 
@@ -2367,7 +2346,7 @@ msgid "New team"
 msgstr ""
 
 #: evangelizeit/sharing.py:108 frontend/src/screens/PersonView.vue:40
-#: frontend/src/screens/Today.vue:92 frontend/src/screens/Today.vue:93
+#: frontend/src/screens/Today.vue:95 frontend/src/screens/Today.vue:96
 #: frontend/src/sheets/LogSheet.vue:70
 msgid "Next"
 msgstr ""
@@ -2400,10 +2379,6 @@ msgstr ""
 msgid "Next visits"
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:9 frontend/src/sheets/HelpSheet.vue:118
-msgid "No"
-msgstr ""
-
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Door Visit'
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:42
 #: frontend/src/data/replies.ts:31 frontend/src/data/visits.ts:16
@@ -2434,10 +2409,6 @@ msgstr ""
 msgid "No one can come to me unless the Father who sent me draws him; and I will raise him up in the last day."
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:119
-msgid "No one here yet"
-msgstr ""
-
 #: frontend/src/screens/FollowUp.vue:89
 msgid "No one is waiting."
 msgstr ""
@@ -2451,7 +2422,7 @@ msgid "No replies yet"
 msgstr ""
 
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:215
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:216
 msgid "No reply"
 msgstr ""
 
@@ -2459,7 +2430,7 @@ msgstr ""
 msgid "No signal. 1 entry saved on this phone."
 msgstr ""
 
-#: evangelizeit/www/g.py:189
+#: evangelizeit/www/g.py:190
 msgid "No signal. Please try again when you have a signal."
 msgstr ""
 
@@ -2480,7 +2451,7 @@ msgstr ""
 msgid "No signal. {0} entries saved on this phone."
 msgstr ""
 
-#: frontend/src/screens/Areas.vue:71
+#: frontend/src/screens/Areas.vue:73
 msgid "No team"
 msgstr ""
 
@@ -2496,50 +2467,46 @@ msgstr ""
 msgid "No title"
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:17
+#: frontend/src/screens/Numbers.vue:20
 msgid "No totals yet"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:90
+#: frontend/src/screens/Visits.vue:92
 msgid "No visits planned"
 msgstr ""
 
-#: frontend/src/screens/Start.vue:29
-msgid "No, I am under 18"
-msgstr ""
-
-#: frontend/src/sheets/HelpSheet.vue:68
+#: frontend/src/sheets/HelpSheet.vue:54
 msgid "None"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:56
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:65
 #: frontend/src/data/churchSites.ts:30
 msgid "Not approved"
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:49
-#: frontend/src/screens/ChurchConnected.vue:50
+#: frontend/src/screens/ChurchConnected.vue:51
+#: frontend/src/screens/ChurchConnected.vue:52
 msgid "Not connected"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:66
+#: frontend/src/sheets/HelpSheet.vue:52
 msgid "Not given yet"
 msgstr ""
 
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:215
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:216
 #: frontend/src/data/replies.ts:33
 msgid "Not interested"
 msgstr ""
 
 #. Option for the 'Hand-over' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:262
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:263
 msgid "Not needed"
 msgstr ""
 
 #. Description of the 'Hand-over' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:257
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:258
 msgid "Not needed: the reply stays in EvangelizeIT. Waiting: it goes to the church after the first contact. The job hands over Queued replies and sends the withdrawal of Withdrawing replies."
 msgstr ""
 
@@ -2547,12 +2514,8 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
-#: frontend/src/screens/FollowUp.vue:48
+#: frontend/src/screens/FollowUp.vue:44
 msgid "Not sent to the church"
-msgstr ""
-
-#: frontend/src/sheets/HelpSheet.vue:119
-msgid "Not sure"
 msgstr ""
 
 #: frontend/src/data/churchSites.ts:25
@@ -2561,7 +2524,7 @@ msgstr ""
 
 #. Label of the note (Data) field in DocType 'Eit Log'
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:52
-#: frontend/src/data/friends.ts:334 frontend/src/sheets/HelpSheet.vue:67
+#: frontend/src/data/friends.ts:334 frontend/src/sheets/HelpSheet.vue:53
 #: frontend/src/sheets/LogSheet.vue:66
 msgid "Note"
 msgstr ""
@@ -2570,7 +2533,7 @@ msgstr ""
 msgid "Note (optional)"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:53
+#: frontend/src/sheets/HelpSheet.vue:39
 msgid "Note for the team (optional)"
 msgstr ""
 
@@ -2578,7 +2541,7 @@ msgstr ""
 msgid "Nothing assigned."
 msgstr ""
 
-#: frontend/src/screens/Today.vue:116
+#: frontend/src/screens/Today.vue:119
 msgid "Nothing due"
 msgstr ""
 
@@ -2594,12 +2557,12 @@ msgstr ""
 msgid "Now then we are ambassadors for Christ, as though God did beseech you by us: we pray you in Christ’s stead, be ye reconciled to God."
 msgstr ""
 
-#: frontend/src/App.vue:56 frontend/src/parts/PageTop.vue:74
+#: frontend/src/App.vue:57 frontend/src/parts/PageTop.vue:74
 #: frontend/src/screens/Numbers.vue:2 frontend/src/sheets/YouSheet.vue:15
 msgid "Numbers"
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:9
+#: frontend/src/screens/Numbers.vue:12
 msgid "Numbers did not load"
 msgstr ""
 
@@ -2644,7 +2607,7 @@ msgstr ""
 msgid "On an iPhone, tap Share, then Add to Home Screen. The app then opens like any other and keeps working with no signal."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:161
+#: frontend/src/sheets/FollowUpSheet.vue:168
 #, python-brace-format
 msgid "On its way to {0}"
 msgstr ""
@@ -2668,7 +2631,7 @@ msgstr ""
 msgid "One knock at one door. A visit is never changed: the newest visit gives the state of the door."
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:83
+#: frontend/src/screens/ChurchConnected.vue:85
 msgid "One more step: choose the church of this site in Church connections, under your name."
 msgstr ""
 
@@ -2708,7 +2671,7 @@ msgstr ""
 msgid "Only a leader lifts a refusal, with one of these reasons."
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:259 frontend/src/sheets/FollowUpSheet.vue:75
+#: evangelizeit/api/follow_up.py:261 frontend/src/sheets/FollowUpSheet.vue:82
 msgid "Only leaders can be assigned while document sharing is off."
 msgstr ""
 
@@ -2731,7 +2694,7 @@ msgstr ""
 msgid "Open the app"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:79
+#: frontend/src/screens/Visits.vue:81
 #, python-brace-format
 msgid "Open the doors of {0}"
 msgstr ""
@@ -2746,11 +2709,11 @@ msgid "Opens another website"
 msgstr ""
 
 #. Description of the 'Withdraw Token' (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:137
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:138
 msgid "Opens the page at /g/withdraw/<token> where the friend withdraws the reply."
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:19
+#: frontend/src/parts/DoorHelp.vue:11
 msgid "Optional for prayer"
 msgstr ""
 
@@ -2768,7 +2731,7 @@ msgstr ""
 msgid "Order printed copies"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:94 frontend/src/screens/Visits.vue:95
+#: frontend/src/screens/Visits.vue:96 frontend/src/screens/Visits.vue:97
 msgid "Other days"
 msgstr ""
 
@@ -2792,23 +2755,23 @@ msgstr ""
 #. Label of the outcome (Select) field in DocType 'Eit Door Visit'
 #. Label of the outcome (Select) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:41
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:214
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:215
 msgid "Outcome"
 msgstr ""
 
 #. Label of the page (Link) field in DocType 'Eit Log'
 #. Label of the page (Link) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:46
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:165
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:166
 msgid "Page"
 msgstr ""
 
 #. Option for the 'Source' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:154
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:155
 msgid "Paper card"
 msgstr ""
 
-#: frontend/src/data/replies.ts:229
+#: frontend/src/data/replies.ts:231
 #, python-brace-format
 msgid "Paper card of {0}"
 msgstr ""
@@ -2817,11 +2780,11 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: frontend/src/App.vue:109 frontend/src/screens/People.vue:4
+#: frontend/src/App.vue:111 frontend/src/screens/People.vue:4
 msgid "People"
 msgstr ""
 
-#: evangelizeit/member.py:65
+#: evangelizeit/member.py:72
 msgid "People a day must be 3 or 5."
 msgstr ""
 
@@ -2834,7 +2797,7 @@ msgid "People you asked them to help, after the person said yes"
 msgstr ""
 
 #. Option for the 'Source' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:154
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:155
 msgid "Personal link"
 msgstr ""
 
@@ -2843,15 +2806,15 @@ msgstr ""
 msgid "Phone or Email"
 msgstr ""
 
-#: evangelizeit/sharing.py:76 frontend/src/parts/DoorHelp.vue:19
+#: evangelizeit/sharing.py:76 frontend/src/parts/DoorHelp.vue:11
 #: frontend/src/sheets/HelpSheet.vue:32
-#: frontend/src/sheets/PaperCardSheet.vue:9
+#: frontend/src/sheets/PaperCardSheet.vue:16
 msgid "Phone or email"
 msgstr ""
 
 #: frontend/src/screens/AreaEditor.vue:67 frontend/src/sheets/DoorSheet.vue:51
 #: frontend/src/sheets/DoorSheet.vue:57 frontend/src/sheets/LogSheet.vue:80
-#: frontend/src/sheets/LogSheet.vue:112
+#: frontend/src/sheets/LogSheet.vue:111
 msgid "Pick a day"
 msgstr ""
 
@@ -2869,10 +2832,15 @@ msgstr ""
 msgid "Planned by {0}"
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:163
-#: evangelizeit/sharing.py:78 frontend/src/parts/DoorHelp.vue:20
+#: evangelizeit/sharing.py:84
+#, python-brace-format
+msgid "Please ask a parent or guardian before you send this. You can give their phone number instead of yours. The church will see that you are under {0}."
+msgstr ""
+
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:144
+#: evangelizeit/sharing.py:78 frontend/src/parts/DoorHelp.vue:12
 #: frontend/src/sheets/HelpSheet.vue:33
-#: frontend/src/sheets/PaperCardSheet.vue:10
+#: frontend/src/sheets/PaperCardSheet.vue:17
 msgid "Please check the phone number or the email address."
 msgstr ""
 
@@ -2880,17 +2848,17 @@ msgstr ""
 msgid "Please check the time of the visit."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:159
-#: evangelizeit/www/g.py:190
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:139
+#: evangelizeit/www/g.py:191
 msgid "Please give a first name."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:167
-#: evangelizeit/www/g.py:191
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:148
+#: evangelizeit/www/g.py:192
 msgid "Please give a phone number or an email address, so that we can answer."
 msgstr ""
 
-#: evangelizeit/sharing.py:72 frontend/src/parts/DoorHelp.vue:47
+#: evangelizeit/sharing.py:72 frontend/src/parts/DoorHelp.vue:35
 msgid "Please pray for me"
 msgstr ""
 
@@ -2902,16 +2870,12 @@ msgstr ""
 msgid "Please tell the church about a withdrawal"
 msgstr ""
 
-#: evangelizeit/www/g.py:193
-msgid "Please tick that you are 18 or older. If you are younger, choose only prayer and leave the other fields empty."
-msgstr ""
-
 #: evangelizeit/api/guest.py:73 evangelizeit/api/guest.py:117
-#: evangelizeit/www/g.py:180 evangelizeit/www/g_withdraw.html:8
+#: evangelizeit/www/g.py:181 evangelizeit/www/g_withdraw.html:8
 msgid "Please try again later."
 msgstr ""
 
-#: evangelizeit/sharing.py:73 frontend/src/parts/DoorHelp.vue:48
+#: evangelizeit/sharing.py:73 frontend/src/parts/DoorHelp.vue:36
 msgid "Please visit me"
 msgstr ""
 
@@ -2923,9 +2887,9 @@ msgstr ""
 msgid "Point your phone's camera at the code, or open:"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:151
-#: frontend/src/screens/PersonView.vue:167 frontend/src/screens/Today.vue:15
-#: frontend/src/screens/Today.vue:81 frontend/src/sheets/LogSheet.vue:109
+#: frontend/src/screens/PersonView.vue:154
+#: frontend/src/screens/PersonView.vue:164 frontend/src/screens/Today.vue:15
+#: frontend/src/screens/Today.vue:84 frontend/src/sheets/LogSheet.vue:108
 msgid "Pray"
 msgstr ""
 
@@ -2933,11 +2897,11 @@ msgstr ""
 msgid "Pray for me, that utterance may be given to me in opening my mouth, to make known with boldness the mystery of the Good News,"
 msgstr ""
 
-#: frontend/src/screens/Start.vue:87
+#: frontend/src/screens/Start.vue:84
 msgid "Pray for them now"
 msgstr ""
 
-#: frontend/src/screens/Start.vue:87
+#: frontend/src/screens/Start.vue:84
 #, python-brace-format
 msgid "Pray for {0} now"
 msgstr ""
@@ -2946,7 +2910,7 @@ msgstr ""
 msgid "Pray therefore that the Lord of the harvest will send out laborers into his harvest."
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:151 frontend/src/sheets/LogSheet.vue:109
+#: frontend/src/screens/PersonView.vue:154 frontend/src/sheets/LogSheet.vue:108
 #, python-brace-format
 msgid "Pray with {0}"
 msgstr ""
@@ -2962,7 +2926,7 @@ msgstr ""
 
 #. Option for the 'Kind' (Select) field in DocType 'Eit Log'
 #: evangelizeit/evangelizeit/doctype/eit_log/eit_log.json:22
-#: frontend/src/data/logs.ts:14 frontend/src/screens/PersonView.vue:167
+#: frontend/src/data/logs.ts:14 frontend/src/screens/PersonView.vue:164
 msgid "Prayed"
 msgstr ""
 
@@ -3026,7 +2990,7 @@ msgstr ""
 msgid "Privacy"
 msgstr ""
 
-#: frontend/src/screens/People.vue:21 frontend/src/screens/Start.vue:33
+#: frontend/src/screens/People.vue:21 frontend/src/screens/Start.vue:34
 msgid "Private to you. Church leaders cannot open it in the app."
 msgstr ""
 
@@ -3075,12 +3039,12 @@ msgid "Question"
 msgstr ""
 
 #. Option for the 'Hand-over' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:262
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:263
 msgid "Queued"
 msgstr ""
 
 #. Label of the queued_at (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:276
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:277
 msgid "Queued At"
 msgstr ""
 
@@ -3089,13 +3053,13 @@ msgstr ""
 msgid "RV1909"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:24
-#: frontend/src/sheets/HelpSheet.vue:65
+#: frontend/src/sheets/FollowUpSheet.vue:31
+#: frontend/src/sheets/HelpSheet.vue:51
 msgid "Reach"
 msgstr ""
 
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:215
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:216
 msgid "Reached"
 msgstr ""
 
@@ -3113,22 +3077,22 @@ msgid "Reading Minutes"
 msgstr ""
 
 #. Label of the record (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:301
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:302
 msgid "Record"
 msgstr ""
 
 #. Label of the record_type (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:294
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:295
 msgid "Record Type"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:56
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:65
 msgid "Registered"
 msgstr ""
 
 #. Label of the reminded_at (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:242
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:243
 msgid "Reminded At"
 msgstr ""
 
@@ -3136,12 +3100,12 @@ msgstr ""
 msgid "Reminder time"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:186
+#: frontend/src/screens/PersonView.vue:189
 #: frontend/src/sheets/ReviewSheet.vue:14
 msgid "Remove"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:178
+#: frontend/src/screens/PersonView.vue:175
 msgid "Remove from my list"
 msgstr ""
 
@@ -3155,13 +3119,13 @@ msgstr ""
 msgid "Remove {0}"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:184
+#: frontend/src/screens/PersonView.vue:187
 #, python-brace-format
 msgid "Remove {0}?"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:56
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:65
 #: frontend/src/data/churchSites.ts:31
 msgid "Removed by the church"
 msgstr ""
@@ -3181,7 +3145,7 @@ msgstr ""
 msgid "Replies go to the follow-up team, not to you."
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:82
+#: frontend/src/screens/ChurchConnected.vue:84
 msgid "Replies now go to the church after the first contact."
 msgstr ""
 
@@ -3220,7 +3184,7 @@ msgstr ""
 msgid "Resident asked"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:38
+#: frontend/src/sheets/FollowUpSheet.vue:45
 msgid "Result"
 msgstr ""
 
@@ -3264,7 +3228,7 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: frontend/src/screens/AreaEditor.vue:231 frontend/src/sheets/LogSheet.vue:190
+#: frontend/src/screens/AreaEditor.vue:231 frontend/src/sheets/LogSheet.vue:187
 #: frontend/src/ui.ts:40
 msgid "Saved"
 msgstr ""
@@ -3295,7 +3259,7 @@ msgstr ""
 msgid "Saved. {0} is on the way to the church office."
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:52
+#: frontend/src/sheets/AddSheet.vue:38
 msgid "School"
 msgstr ""
 
@@ -3305,7 +3269,7 @@ msgstr ""
 msgid "Scripture"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:78
+#: frontend/src/screens/Today.vue:81
 #, python-brace-format
 msgid "See all {0} on your list"
 msgstr ""
@@ -3337,7 +3301,7 @@ msgstr ""
 msgid "Send each reply to the church before the first contact. Spam that passes the form checks then also goes to the church."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:86
+#: frontend/src/sheets/FollowUpSheet.vue:93
 msgid "Send it again"
 msgstr ""
 
@@ -3358,15 +3322,15 @@ msgstr ""
 msgid "Send to the church office"
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:27 frontend/src/sheets/HelpSheet.vue:93
+#: frontend/src/parts/DoorHelp.vue:15 frontend/src/sheets/HelpSheet.vue:79
 msgid "Send to the follow-up team"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:78 frontend/src/sheets/ShareSheet.vue:65
+#: frontend/src/sheets/HelpSheet.vue:64 frontend/src/sheets/ShareSheet.vue:65
 msgid "Send with my phone"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:137
+#: frontend/src/sheets/HelpSheet.vue:116
 #, python-brace-format
 msgid "Send {0} a link to say yes"
 msgstr ""
@@ -3381,7 +3345,7 @@ msgid "Sending {0} saved entries"
 msgstr ""
 
 #. Option for the 'Hand-over' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:262
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:263
 msgid "Sent"
 msgstr ""
 
@@ -3391,7 +3355,7 @@ msgstr ""
 msgid "Sent a page"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:161
+#: frontend/src/sheets/FollowUpSheet.vue:168
 #, python-brace-format
 msgid "Sent to {0}"
 msgstr ""
@@ -3408,9 +3372,9 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: frontend/src/App.vue:110 frontend/src/screens/PersonView.vue:153
-#: frontend/src/screens/PersonView.vue:173 frontend/src/screens/Share.vue:2
-#: frontend/src/screens/Share.vue:38 frontend/src/sheets/LogSheet.vue:111
+#: frontend/src/App.vue:112 frontend/src/screens/PersonView.vue:156
+#: frontend/src/screens/PersonView.vue:170 frontend/src/screens/Share.vue:2
+#: frontend/src/screens/Share.vue:38 frontend/src/sheets/LogSheet.vue:110
 msgid "Share"
 msgstr ""
 
@@ -3422,7 +3386,7 @@ msgstr ""
 msgid "Share a page, and the replies to your links show here."
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:153 frontend/src/sheets/LogSheet.vue:111
+#: frontend/src/screens/PersonView.vue:156 frontend/src/sheets/LogSheet.vue:110
 #, python-brace-format
 msgid "Share the gospel with {0}"
 msgstr ""
@@ -3433,7 +3397,7 @@ msgid "Share {0}"
 msgstr ""
 
 #. Label of the shared_by (Link) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:176
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:177
 msgid "Shared By"
 msgstr ""
 
@@ -3448,7 +3412,7 @@ msgstr ""
 msgid "Shared the gospel"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:84 frontend/src/sheets/ShareSheet.vue:67
+#: frontend/src/sheets/HelpSheet.vue:70 frontend/src/sheets/ShareSheet.vue:67
 msgid "Show QR code"
 msgstr ""
 
@@ -3512,12 +3476,12 @@ msgid "Sign out?"
 msgstr ""
 
 #. Label of the site_id (Data) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:95
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:104
 msgid "Site ID"
 msgstr ""
 
 #. Label of the site_key (Password) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:102
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:111
 msgid "Site Key"
 msgstr ""
 
@@ -3533,16 +3497,16 @@ msgstr ""
 msgid "So that we can answer you"
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:365
+#: evangelizeit/api/follow_up.py:367
 msgid "Someone already made the first contact with this friend."
 msgstr ""
 
-#: frontend/src/screens/Today.vue:226
+#: frontend/src/screens/Today.vue:230
 #, python-brace-format
 msgid "Someone answered {0}"
 msgstr ""
 
-#: frontend/src/data/visits.ts:477
+#: frontend/src/data/visits.ts:476
 msgid "Someone asked for a visit"
 msgstr ""
 
@@ -3550,7 +3514,7 @@ msgstr ""
 msgid "Someone else"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:217
+#: frontend/src/screens/Today.vue:221
 msgid "Someone made contact"
 msgstr ""
 
@@ -3564,19 +3528,19 @@ msgid "Something that a member did, such as Prayed or Talked. Only the member wh
 msgstr ""
 
 #: frontend/src/data/api.ts:115 frontend/src/data/session.ts:67
-#: frontend/src/screens/ChurchConnected.vue:66
+#: frontend/src/screens/ChurchConnected.vue:68
 #: frontend/src/sheets/ChurchSiteSheet.vue:88 frontend/src/ui.ts:47
 msgid "Something went wrong. Please try again."
 msgstr ""
 
 #. Label of the source_section (Section Break) field in DocType 'Eit Response'
 #. Label of the source (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:147
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:148
 msgid "Source"
 msgstr ""
 
 #. Label of the source_label (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:160
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:161
 msgid "Source Label"
 msgstr ""
 
@@ -3585,7 +3549,7 @@ msgstr ""
 msgid "Sources"
 msgstr ""
 
-#: frontend/src/screens/Start.vue:86
+#: frontend/src/screens/Start.vue:83
 msgid "Start"
 msgstr ""
 
@@ -3594,7 +3558,7 @@ msgid "Start reading"
 msgstr ""
 
 #: frontend/src/screens/People.vue:74 frontend/src/screens/Start.vue:9
-#: frontend/src/screens/Today.vue:83
+#: frontend/src/screens/Today.vue:86
 msgid "Start with the people God has put near you. A first name is enough."
 msgstr ""
 
@@ -3603,9 +3567,9 @@ msgstr ""
 #. Label of the status (Select) field in DocType 'Eit Do Not Visit'
 #. Label of the status (Select) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_church_link/eit_church_link.json:45
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:55
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:64
 #: evangelizeit/evangelizeit/doctype/eit_do_not_visit/eit_do_not_visit.json:43
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:197
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:198
 msgid "Status"
 msgstr ""
 
@@ -3630,13 +3594,13 @@ msgid "Stop sending replies to {0}?"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:56
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:65
 #: frontend/src/data/churchSites.ts:28
 msgid "Stopped by the church"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:56
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:65
 #: frontend/src/data/churchSites.ts:29
 msgid "Stopped here"
 msgstr ""
@@ -3686,17 +3650,26 @@ msgstr ""
 #. Name of a role
 #: evangelizeit/evangelizeit/doctype/eit_area/eit_area.json:85
 #: evangelizeit/evangelizeit/doctype/eit_church_link/eit_church_link.json:97
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:130
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:139
 #: evangelizeit/evangelizeit/doctype/eit_do_not_visit/eit_do_not_visit.json:77
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:91
 #: evangelizeit/evangelizeit/doctype/eit_page/eit_page.json:187
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:328
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:329
 #: evangelizeit/evangelizeit/doctype/eit_settings/eit_settings.json:156
 msgid "System Manager"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:160
+#: frontend/src/screens/Visits.vue:162
 msgid "Take a few tracts."
+msgstr ""
+
+#: frontend/src/sheets/FollowUpSheet.vue:9
+#, python-brace-format
+msgid "Talk with a parent or guardian before you contact {0}."
+msgstr ""
+
+#: frontend/src/sheets/PaperCardSheet.vue:13
+msgid "Talk with a parent or guardian first"
 msgstr ""
 
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Door Visit'
@@ -3720,7 +3693,7 @@ msgstr ""
 msgid "Team: {0}"
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:32
+#: frontend/src/screens/Numbers.vue:35
 msgid "Teams under 5 members have no totals of their own."
 msgstr ""
 
@@ -3733,13 +3706,18 @@ msgstr ""
 msgid "Text, email or any chat app"
 msgstr ""
 
-#: evangelizeit/sharing.py:96 frontend/src/screens/ChurchConnected.vue:77
+#: evangelizeit/sharing.py:96 frontend/src/screens/ChurchConnected.vue:79
 msgid "Thank you"
 msgstr ""
 
 #: evangelizeit/sharing.py:97
 #, python-brace-format
 msgid "Thank you, {0}."
+msgstr ""
+
+#. Description of the 'Adult Age' (Int) field in DocType 'Eit Church Site'
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:52
+msgid "The Adult Age in the People Settings of the church website."
 msgstr ""
 
 #. Description of the 'Bible Text' (Select) field in DocType 'Eit Page'
@@ -3754,7 +3732,7 @@ msgid "The ID of the church on the church website."
 msgstr ""
 
 #. Description of the 'Site ID' (Data) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:92
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:101
 msgid "The ID that the church website gave this site."
 msgstr ""
 
@@ -3767,21 +3745,21 @@ msgid "The Lord is not slow concerning his promise, as some count slowness; but 
 msgstr ""
 
 #. Description of the 'Host' (Data) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:25
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:26
 msgid "The address of the church website, in lower case."
 msgstr ""
 
 #. Description of the 'Age Group' (Select) field in DocType 'Eit Church Link'
 #: evangelizeit/evangelizeit/doctype/eit_church_link/eit_church_link.json:67
-msgid "The age group that the church website gave: adult (18 or older) or minor."
+msgid "The age group that the church website gave: adult (at its Adult Age or older) or minor."
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:182
+#: frontend/src/screens/Visits.vue:184
 msgid "The answer opens when you have a signal."
 msgstr ""
 
 #: frontend/src/parts/ChurchConnections.vue:130
-msgid "The app then knows your church and whether you are 18 or older. Your list and your friends stay on this site."
+msgid "The app then knows your church and whether you are an adult. Your list and your friends stay on this site."
 msgstr ""
 
 #: frontend/src/screens/AreaEditor.vue:8
@@ -3792,7 +3770,7 @@ msgstr ""
 msgid "The areas did not load"
 msgstr ""
 
-#: frontend/src/sheets/PaperCardSheet.vue:19
+#: frontend/src/sheets/PaperCardSheet.vue:25
 msgid "The card says that the church may contact them"
 msgstr ""
 
@@ -3804,11 +3782,12 @@ msgstr ""
 msgid "The church app could not take the reply. Try again, or ask the people who look after this site."
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:43
-msgid "The church cannot take this"
+#: frontend/src/sheets/PaperCardSheet.vue:14
+#, python-brace-format
+msgid "The church can help at any age. It sees a notice that this person is under {0}."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:122
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:121
 msgid "The church does not know yet that this friend withdrew. Please delete it later."
 msgstr ""
 
@@ -3837,12 +3816,12 @@ msgid "The church office of {0} has a notice. They approve this site in Churchit
 msgstr ""
 
 #. Description of the 'Church' (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:180
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:181
 msgid "The church that the reply goes to, as the people provider names it. Empty on a site with one church."
 msgstr ""
 
 #. Description of the 'Churches' (Table) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:111
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:120
 msgid "The churches of the church website that can get replies from this site."
 msgstr ""
 
@@ -3853,7 +3832,7 @@ msgid "The churches whose replies the member may see as a leader, with their hos
 msgstr ""
 
 #. Description of the 'Last Problem' (Data) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:71
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:80
 msgid "The code of the last problem, such as SiteStopped or unreachable."
 msgstr ""
 
@@ -3869,7 +3848,7 @@ msgid "The day the member sent this friend a link to say yes to a call from the 
 msgstr ""
 
 #. Description of the 'Record Type' (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:291
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:292
 msgid "The doctype of the record that the hand-over made in the people app."
 msgstr ""
 
@@ -3882,11 +3861,11 @@ msgid "The email or the password is not correct."
 msgstr ""
 
 #. Description of the 'Due At' (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:228
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:229
 msgid "The first contact is due by this time."
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:21
+#: frontend/src/parts/DoorHelp.vue:13
 #, python-brace-format
 msgid "The follow-up team also gets this address: {0}"
 msgstr ""
@@ -3896,17 +3875,8 @@ msgid "The follow-up team has their name."
 msgstr ""
 
 #. Description of the 'Church News' (Check) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:131
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:132
 msgid "The friend also asked for church news. This is a separate tick."
-msgstr ""
-
-#: frontend/src/sheets/PaperCardSheet.vue:18
-msgid "The friend is 18 or older"
-msgstr ""
-
-#. Description of the '18 or Older' (Check) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:125
-msgid "The friend is 18 or older. A reply of someone under 18 holds no contact and is never handed over."
 msgstr ""
 
 #. Description of the 'Ask for a Reply' (Check) field in DocType 'Eit Page'
@@ -3920,11 +3890,11 @@ msgid "The highest house number of the range."
 msgstr ""
 
 #. Description of the 'Site Key' (Password) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:99
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:108
 msgid "The key that signs each call to the church website. Only the church website and this site have it."
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:24
+#: frontend/src/screens/Numbers.vue:27
 #, python-brace-format
 msgid "The last 8 full weeks, {0} to {1}. No names, and no one is ranked. A number from 1 to 4 shows as “fewer than 5”."
 msgstr ""
@@ -3947,7 +3917,7 @@ msgstr ""
 msgid "The link of a member to their account on a church website."
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:156
+#: evangelizeit/api/follow_up.py:158
 #, python-brace-format
 msgid "The link of {0}"
 msgstr ""
@@ -3958,7 +3928,7 @@ msgid "The lowest house number of the range."
 msgstr ""
 
 #. Description of the 'Shared By' (Link) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:173
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:174
 msgid "The member whose link the friend opened. Empty for a church link."
 msgstr ""
 
@@ -3968,7 +3938,7 @@ msgid "The members who walk this area."
 msgstr ""
 
 #. Description of the 'Record' (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:298
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:299
 msgid "The name of the record that the hand-over made in the people app."
 msgstr ""
 
@@ -3983,7 +3953,7 @@ msgid "The name that guest pages show."
 msgstr ""
 
 #. Description of the 'Title' (Data) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:42
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:43
 msgid "The name that the church website gives itself."
 msgstr ""
 
@@ -4019,7 +3989,7 @@ msgid "The person who answers you gives you a link that deletes your answer."
 msgstr ""
 
 #. Description of the 'Connected By' (Link) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:78
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:87
 msgid "The person who connected the church website first."
 msgstr ""
 
@@ -4039,7 +4009,7 @@ msgstr ""
 msgid "The record at the church: {0}."
 msgstr ""
 
-#: evangelizeit/member.py:70
+#: evangelizeit/member.py:77
 msgid "The reminder hour must be from 0 to 23."
 msgstr ""
 
@@ -4075,7 +4045,7 @@ msgstr ""
 
 #. Description of the 'Last Good Answer' (Datetime) field in DocType 'Eit
 #. Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:64
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:73
 msgid "The time of the last good answer from the church website."
 msgstr ""
 
@@ -4111,7 +4081,7 @@ msgstr ""
 msgid "The words that a friend agrees to when they reply."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:205
+#: frontend/src/sheets/FollowUpSheet.vue:212
 msgid "Their details are deleted here, and nobody can bring them back."
 msgstr ""
 
@@ -4137,7 +4107,7 @@ msgstr ""
 msgid "They add the person to the church records and plan the next steps"
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:26
+#: frontend/src/parts/DoorHelp.vue:14
 #, python-brace-format
 msgid "They agreed that {0} may follow up"
 msgstr ""
@@ -4146,7 +4116,7 @@ msgstr ""
 msgid "They answer on their own phone. It goes to Follow-up."
 msgstr ""
 
-#: frontend/src/screens/Today.vue:193
+#: frontend/src/screens/Today.vue:197
 msgid "They answered a page, a card or the website"
 msgstr ""
 
@@ -4154,7 +4124,7 @@ msgstr ""
 msgid "They asked us not to visit. Please do not knock here."
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:79
+#: frontend/src/screens/ChurchConnected.vue:81
 msgid "They have a notice in Churchit. You can look for the answer in Church connections, under your name."
 msgstr ""
 
@@ -4182,7 +4152,7 @@ msgstr ""
 msgid "This member is already connected to a church website."
 msgstr ""
 
-#: evangelizeit/www/g.py:71
+#: evangelizeit/www/g.py:72
 msgid "This page is no longer shared"
 msgstr ""
 
@@ -4194,24 +4164,24 @@ msgstr ""
 msgid "This page is not here"
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:256
+#: evangelizeit/api/follow_up.py:258
 msgid "This person cannot sign in, so choose someone else."
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:119
+#: frontend/src/screens/PersonView.vue:122
 msgid "This person is not on your list"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:185
+#: frontend/src/screens/PersonView.vue:188
 #, python-brace-format
 msgid "This removes {0} and everything you wrote. It cannot be undone."
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:332
+#: evangelizeit/api/follow_up.py:334
 msgid "This reply cannot go to a church now. Check the connection, then try again."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:15
+#: frontend/src/sheets/FollowUpSheet.vue:22
 msgid "This reply did not go to the church"
 msgstr ""
 
@@ -4271,7 +4241,7 @@ msgstr ""
 #. Label of the title (Data) field in DocType 'Eit Church Site'
 #. Label of the title (Data) field in DocType 'Eit Church Site Church'
 #. Label of the title (Data) field in DocType 'Eit Page'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:46
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:47
 #: evangelizeit/evangelizeit/doctype/eit_church_site_church/eit_church_site_church.json:27
 #: evangelizeit/evangelizeit/doctype/eit_page/eit_page.json:37
 msgid "Title"
@@ -4289,11 +4259,11 @@ msgstr ""
 msgid "To stop these emails, turn off Prayer reminder in the app, under your name."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:336
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:318
 msgid "To withdraw this reply, use its delete link or Follow-up in the app."
 msgstr ""
 
-#: frontend/src/App.vue:108 frontend/src/dates.ts:30
+#: frontend/src/App.vue:110 frontend/src/dates.ts:30
 #: frontend/src/screens/People.vue:114 frontend/src/screens/Today.vue:2
 msgid "Today"
 msgstr ""
@@ -4301,16 +4271,16 @@ msgstr ""
 #. Option for the 'Consent Method' (Select) field in DocType 'Eit Response'
 #. Option for the 'Source' (Select) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:107
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:154
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:155
 msgid "Told a member"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:70
+#: frontend/src/sheets/HelpSheet.vue:56
 #, python-brace-format
 msgid "Told you in person, {0}"
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:158
+#: evangelizeit/api/follow_up.py:160
 #, python-brace-format
 msgid "Told {0}"
 msgstr ""
@@ -4319,12 +4289,12 @@ msgstr ""
 msgid "Tomorrow"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:70
+#: frontend/src/screens/Today.vue:71
 #, python-brace-format
 msgid "Tomorrow you pray for {0}."
 msgstr ""
 
-#: frontend/src/data/visits.ts:389
+#: frontend/src/data/visits.ts:388
 msgid "Too late to undo. It is saved."
 msgstr ""
 
@@ -4369,10 +4339,10 @@ msgstr ""
 msgid "Trusted Christ"
 msgstr ""
 
-#: frontend/src/main.ts:42 frontend/src/parts/StatusLine.vue:36
+#: frontend/src/main.ts:44 frontend/src/parts/StatusLine.vue:36
 #: frontend/src/screens/AreaEditor.vue:9 frontend/src/screens/Areas.vue:18
-#: frontend/src/screens/ChurchConnected.vue:14
-#: frontend/src/screens/FollowUp.vue:17 frontend/src/screens/Numbers.vue:10
+#: frontend/src/screens/ChurchConnected.vue:15
+#: frontend/src/screens/FollowUp.vue:17 frontend/src/screens/Numbers.vue:13
 #: frontend/src/screens/Present.vue:10 frontend/src/screens/Share.vue:9
 #: frontend/src/screens/Visits.vue:23 frontend/src/sheets/YouSheet.vue:102
 msgid "Try again"
@@ -4386,19 +4356,27 @@ msgstr ""
 msgid "Type what the friend wrote. The card then waits for a first contact like every other answer."
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:12
-msgid "Under 18"
+#: frontend/src/screens/FollowUp.vue:42
+#, python-brace-format
+msgid "Under {0}"
 msgstr ""
 
 #: frontend/src/sheets/YouSheet.vue:159
-msgid "Under 18, your list is only on this phone, so this stays off."
+#, python-brace-format
+msgid "Under {0}, your list is only on this phone, so this stays off."
 msgstr ""
 
-#: frontend/src/screens/Start.vue:33 frontend/src/sheets/AddSheet.vue:26
-msgid "Under 18, your list stays on this phone only."
+#: frontend/src/screens/Start.vue:33 frontend/src/sheets/AddSheet.vue:12
+#, python-brace-format
+msgid "Under {0}, your list stays on this phone only."
 msgstr ""
 
-#: frontend/src/data/visits.ts:340 frontend/src/sheets/FollowUpSheet.vue:180
+#: evangelizeit/sharing.py:82 frontend/src/parts/UnderAge.vue:5
+#, python-brace-format
+msgid "Under {0}?"
+msgstr ""
+
+#: frontend/src/data/visits.ts:340 frontend/src/sheets/FollowUpSheet.vue:187
 msgid "Undo"
 msgstr ""
 
@@ -4443,7 +4421,7 @@ msgstr ""
 msgid "View doors"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:62
+#: frontend/src/screens/Visits.vue:64
 msgid "Visit"
 msgstr ""
 
@@ -4458,16 +4436,16 @@ msgstr ""
 msgid "Visited"
 msgstr ""
 
-#: frontend/src/App.vue:111 frontend/src/screens/Visits.vue:2
+#: frontend/src/App.vue:113 frontend/src/screens/Visits.vue:2
 msgid "Visits"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:256
+#: frontend/src/screens/Today.vue:260
 #, python-brace-format
 msgid "Visits: {0}"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:256
+#: frontend/src/screens/Today.vue:260
 #, python-brace-format
 msgid "Visits: {0} and {1} more"
 msgstr ""
@@ -4482,14 +4460,14 @@ msgstr ""
 #. Option for the 'Status' (Select) field in DocType 'Eit Response'
 #. Option for the 'Hand-over' (Select) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_church_link/eit_church_link.json:46
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:56
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:198
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:262
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:65
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:199
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:263
 #: frontend/src/screens/FollowUp.vue:89
 msgid "Waiting"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:216
+#: frontend/src/screens/Today.vue:220
 msgid "Waiting for a first contact"
 msgstr ""
 
@@ -4502,7 +4480,7 @@ msgstr ""
 msgid "Waiting for {0}"
 msgstr ""
 
-#: frontend/src/screens/FollowUp.vue:46
+#: frontend/src/screens/FollowUp.vue:43
 msgid "Waiting over a day"
 msgstr ""
 
@@ -4538,10 +4516,6 @@ msgstr ""
 msgid "We are therefore ambassadors on behalf of Christ, as though God were entreating by us: we beg you on behalf of Christ, be reconciled to God."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:148
-msgid "We can answer a question or visit you only when you are 18 or older. We can still pray for you."
-msgstr ""
-
 #: evangelizeit/church_sites/web.py:45
 msgid "We cannot find a church website at this address. Check the address and try again."
 msgstr ""
@@ -4560,7 +4534,7 @@ msgstr ""
 msgid "We contact you only if you say yes here."
 msgstr ""
 
-#: evangelizeit/www/g.py:198
+#: evangelizeit/www/g.py:196
 msgid "We found no church near you."
 msgstr ""
 
@@ -4568,29 +4542,25 @@ msgstr ""
 msgid "We have your answer."
 msgstr ""
 
-#: evangelizeit/www/g_withdraw.html:16
+#: evangelizeit/www/g_withdraw.html:17
 msgid "We keep nothing that you wrote."
-msgstr ""
-
-#: frontend/src/parts/DoorHelp.vue:24
-msgid "We keep only their first name and pray for them. Invite them with a parent."
 msgstr ""
 
 #: frontend/src/data/replies.ts:30
 msgid "We talked"
 msgstr ""
 
-#: evangelizeit/www/g_withdraw.html:13
+#: evangelizeit/www/g_withdraw.html:14
 msgid "We will tell the church."
 msgstr ""
 
-#: evangelizeit/www/g_withdraw.html:13
+#: evangelizeit/www/g_withdraw.html:14
 #, python-brace-format
 msgid "We will tell {0}."
 msgstr ""
 
 #. Label of the url (Data) field in DocType 'Eit Church Site'
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:37
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.json:38
 msgid "Website"
 msgstr ""
 
@@ -4603,15 +4573,15 @@ msgid "Website of your church"
 msgstr ""
 
 #. Label of the result_note (Small Text) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:221
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:222
 msgid "What Happened"
 msgstr ""
 
-#: frontend/src/sheets/PaperCardSheet.vue:12
+#: frontend/src/sheets/PaperCardSheet.vue:19
 msgid "What did they ask for?"
 msgstr ""
 
-#: frontend/src/data/pages.ts:169
+#: frontend/src/data/pages.ts:170
 msgid "What do you think happens after we die?"
 msgstr ""
 
@@ -4636,19 +4606,19 @@ msgstr ""
 msgid "What next?"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:59
+#: frontend/src/sheets/HelpSheet.vue:45
 msgid "What the follow-up team gets"
 msgstr ""
 
-#: frontend/src/sheets/PaperCardSheet.vue:17
+#: frontend/src/sheets/PaperCardSheet.vue:24
 msgid "What they wrote (optional)"
 msgstr ""
 
-#: frontend/src/data/pages.ts:172
+#: frontend/src/data/pages.ts:173
 msgid "What was church like when you were growing up?"
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:13 frontend/src/parts/DoorHelp.vue:14
+#: frontend/src/parts/DoorHelp.vue:5 frontend/src/parts/DoorHelp.vue:6
 msgid "What would they like?"
 msgstr ""
 
@@ -4678,23 +4648,23 @@ msgstr ""
 
 #. Description of the 'Handed Over At' (Datetime) field in DocType 'Eit
 #. Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:266
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:267
 msgid "When the church made its record of the reply."
 msgstr ""
 
 #. Description of the 'Withdraw Asked At' (Datetime) field in DocType 'Eit
 #. Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:280
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:281
 msgid "When the friend, the assignee or a leader asked to withdraw the reply after it was queued."
 msgstr ""
 
 #. Description of the 'Reminded At' (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:239
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:240
 msgid "When the last reminder about this reply went out. A reminder goes out once."
 msgstr ""
 
 #. Description of the 'Queued At' (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:273
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:274
 msgid "When the reply was queued to go to the church."
 msgstr ""
 
@@ -4734,7 +4704,7 @@ msgid "While you wait, the Gospel of John is a good place to start reading."
 msgstr ""
 
 #: frontend/src/screens/People.vue:73 frontend/src/screens/Start.vue:8
-#: frontend/src/screens/Today.vue:83
+#: frontend/src/screens/Today.vue:86
 msgid "Who are you praying for?"
 msgstr ""
 
@@ -4743,7 +4713,7 @@ msgid "Who goes"
 msgstr ""
 
 #. Description of the 'Assigned To' (Link) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:201
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:202
 msgid "Who makes the first contact. The app sets it when a leader assigns the reply."
 msgstr ""
 
@@ -4751,7 +4721,7 @@ msgstr ""
 msgid "Who will have all men to be saved, and to come unto the knowledge of the truth."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:70
+#: frontend/src/sheets/FollowUpSheet.vue:77
 msgid "Who will make the first contact?"
 msgstr ""
 
@@ -4763,7 +4733,7 @@ msgstr ""
 msgid "Whole church"
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:31
+#: frontend/src/screens/Numbers.vue:34
 msgid "Whose totals"
 msgstr ""
 
@@ -4773,7 +4743,7 @@ msgstr ""
 
 #. Description of the 'Hand-over Error' (Small Text) field in DocType 'Eit
 #. Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:305
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:306
 msgid "Why the last hand-over failed."
 msgstr ""
 
@@ -4785,7 +4755,7 @@ msgstr ""
 msgid "With the church"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:92
+#: frontend/src/screens/PersonView.vue:97
 msgid "With the follow-up team"
 msgstr ""
 
@@ -4797,12 +4767,12 @@ msgstr ""
 msgid "With you"
 msgstr ""
 
-#: frontend/src/screens/Today.vue:218
+#: frontend/src/screens/Today.vue:222
 msgid "With your church"
 msgstr ""
 
 #: frontend/src/screens/FollowUp.vue:108 frontend/src/screens/FollowUp.vue:110
-#: frontend/src/sheets/FollowUpSheet.vue:159
+#: frontend/src/sheets/FollowUpSheet.vue:166
 #, python-brace-format
 msgid "With {0}"
 msgstr ""
@@ -4812,20 +4782,20 @@ msgid "Withal praying also for us, that God would open unto us a door of utteran
 msgstr ""
 
 #. Label of the withdraw_asked_at (Datetime) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:283
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:284
 msgid "Withdraw Asked At"
 msgstr ""
 
 #. Label of the withdraw_token (Data) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:140
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:141
 msgid "Withdraw Token"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:206
+#: frontend/src/sheets/FollowUpSheet.vue:213
 msgid "Withdraw it"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:204
+#: frontend/src/sheets/FollowUpSheet.vue:211
 #, python-brace-format
 msgid "Withdraw the answer of {0}?"
 msgstr ""
@@ -4835,22 +4805,22 @@ msgid "Withdrawals still go to the church."
 msgstr ""
 
 #. Option for the 'Hand-over' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:262
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:263
 msgid "Withdrawing"
 msgstr ""
 
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Response'
 #. Option for the 'Hand-over' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:215
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:262
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:216
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:263
 msgid "Withdrawn"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:211
+#: frontend/src/sheets/FollowUpSheet.vue:218
 msgid "Withdrawn. The details are deleted."
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:51
+#: frontend/src/sheets/AddSheet.vue:37
 msgid "Work"
 msgstr ""
 
@@ -4858,11 +4828,11 @@ msgstr ""
 msgid "Would like a visit"
 msgstr ""
 
-#: evangelizeit/www/g.py:79
+#: evangelizeit/www/g.py:80
 msgid "Would you like someone from the church to get in touch?"
 msgstr ""
 
-#: evangelizeit/www/g.py:77
+#: evangelizeit/www/g.py:78
 #, python-brace-format
 msgid "Would you like someone from {0} to get in touch?"
 msgstr ""
@@ -4871,14 +4841,14 @@ msgstr ""
 msgid "Would you like to tell us?"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:96
+#: frontend/src/screens/PersonView.vue:101
 #, python-brace-format
 msgid "Would {0} like someone from church to help?"
 msgstr ""
 
 #: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.py:33
-#: frontend/src/data/friends.ts:148 frontend/src/screens/Start.vue:92
-#: frontend/src/sheets/AddSheet.vue:60 frontend/src/sheets/EditSheet.vue:36
+#: frontend/src/data/friends.ts:148 frontend/src/screens/Start.vue:89
+#: frontend/src/sheets/AddSheet.vue:42 frontend/src/sheets/EditSheet.vue:36
 msgid "Write only a first name, with no email address or number."
 msgstr ""
 
@@ -4888,20 +4858,12 @@ msgid "Written for EvangelizeIT"
 msgstr ""
 
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Response'
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:215
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:216
 #: frontend/src/data/replies.ts:32
 msgid "Wrong contact"
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:8 frontend/src/sheets/HelpSheet.vue:117
-msgid "Yes"
-msgstr ""
-
-#: frontend/src/screens/Start.vue:28
-msgid "Yes, I am"
-msgstr ""
-
-#: evangelizeit/templates/guest/macros.html:55
+#: evangelizeit/templates/guest/macros.html:53
 msgid "Yes, contact me"
 msgstr ""
 
@@ -4909,16 +4871,16 @@ msgstr ""
 msgid "Yesterday"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:35 frontend/src/sheets/YouSheet.vue:20
+#: frontend/src/sheets/FollowUpSheet.vue:42 frontend/src/sheets/YouSheet.vue:20
 msgid "You"
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:84
+#: frontend/src/screens/ChurchConnected.vue:86
 #, python-brace-format
 msgid "You are connected to {0}"
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:78
+#: frontend/src/screens/ChurchConnected.vue:80
 #, python-brace-format
 msgid "You are connected when the church office of {0} approves this site."
 msgstr ""
@@ -4927,21 +4889,23 @@ msgstr ""
 msgid "You are not connected to a church website."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.py:76
-msgid "You are under 18, so your list stays on your phone only."
+#: frontend/src/screens/PersonView.vue:90
+#, python-brace-format
+msgid "You are under {0}, so share links and church help are off. Bring {1} along with a parent, or tell a leader."
+msgstr ""
+
+#: evangelizeit/evangelizeit/doctype/eit_friend/eit_friend.py:78
+#, python-brace-format
+msgid "You are under {0}, so your list stays on your phone only."
 msgstr ""
 
 #: frontend/src/sheets/ChurchSheet.vue:6
 msgid "You are welcome to visit. You do not need an account."
 msgstr ""
 
-#: evangelizeit/www/g_withdraw.html:14
+#: evangelizeit/www/g_withdraw.html:15
 #, python-brace-format
 msgid "You can also tell them: {0}"
-msgstr ""
-
-#: frontend/src/sheets/AddSheet.vue:21
-msgid "You can pray and keep notes. Share links and church help are off for anyone under 18."
 msgstr ""
 
 #: frontend/src/parts/ChurchConnections.vue:151
@@ -4961,7 +4925,7 @@ msgstr ""
 msgid "You cannot choose this church."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.py:112
+#: evangelizeit/evangelizeit/doctype/eit_church_site/eit_church_site.py:113
 #, python-brace-format
 msgid "You cannot delete {0}. Replies, areas or the church of this site still use it."
 msgstr ""
@@ -4970,7 +4934,7 @@ msgstr ""
 msgid "You cannot open this area. It belongs to another church or team."
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:354
+#: evangelizeit/api/follow_up.py:356
 msgid "You cannot open this reply."
 msgstr ""
 
@@ -4987,11 +4951,11 @@ msgstr ""
 msgid "You contacted {0}"
 msgstr ""
 
-#: frontend/src/screens/ChurchConnected.vue:49
+#: frontend/src/screens/ChurchConnected.vue:51
 msgid "You did not allow the connection. Nothing changed."
 msgstr ""
 
-#: frontend/src/screens/Numbers.vue:18
+#: frontend/src/screens/Numbers.vue:21
 msgid "You do not lead a church here yet, so there is nothing to count."
 msgstr ""
 
@@ -5028,7 +4992,7 @@ msgstr ""
 msgid "You sign in on the website of the church. This app does not see your password."
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:147
+#: frontend/src/sheets/HelpSheet.vue:126
 msgid "You type how to reach them. The church records that they told you."
 msgstr ""
 
@@ -5041,11 +5005,11 @@ msgstr ""
 msgid "Your address, or a place to meet"
 msgstr ""
 
-#: evangelizeit/www/g_withdraw.html:11
+#: evangelizeit/www/g_withdraw.html:12
 msgid "Your answer is deleted"
 msgstr ""
 
-#: evangelizeit/templates/guest/macros.html:69
+#: evangelizeit/templates/guest/macros.html:67
 msgid "Your answer is deleted."
 msgstr ""
 
@@ -5062,7 +5026,7 @@ msgstr ""
 msgid "Your church leaders answer the replies to your link. The app does not record who opens it."
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:91
+#: frontend/src/screens/Visits.vue:93
 msgid "Your church plans visit areas. When a leader gives you one, or someone asks you for a visit, it shows here."
 msgstr ""
 
@@ -5088,7 +5052,7 @@ msgstr ""
 msgid "Your leaders see this."
 msgstr ""
 
-#: evangelizeit/api/follow_up.py:154
+#: evangelizeit/api/follow_up.py:156
 msgid "Your link"
 msgstr ""
 
@@ -5100,7 +5064,7 @@ msgstr ""
 msgid "Your links are new. Share them again."
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:72
+#: frontend/src/sheets/HelpSheet.vue:58
 msgid "Your list and your notes stay with you."
 msgstr ""
 
@@ -5108,11 +5072,11 @@ msgstr ""
 msgid "Your list is gone"
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:26
+#: frontend/src/sheets/AddSheet.vue:13
 msgid "Your list is private. You can remove anyone at any time."
 msgstr ""
 
-#: frontend/src/screens/People.vue:66 frontend/src/screens/Today.vue:82
+#: frontend/src/screens/People.vue:66 frontend/src/screens/Today.vue:85
 msgid "Your list needs a signal"
 msgstr ""
 
@@ -5140,7 +5104,7 @@ msgstr ""
 msgid "Your own words"
 msgstr ""
 
-#: evangelizeit/www/g.py:197
+#: evangelizeit/www/g.py:195
 msgid "Your phone did not give a place, so we cannot look for churches near you."
 msgstr ""
 
@@ -5197,8 +5161,8 @@ msgstr ""
 msgid "so is my word that goes out of my mouth: it will not return to me void, but it will accomplish that which I please, and it will prosper in the thing I sent it to do."
 msgstr ""
 
-#: evangelizeit/jobs/hand_over.py:264 frontend/src/data/pages.ts:133
-#: frontend/src/sheets/FollowUpSheet.vue:158
+#: evangelizeit/jobs/hand_over.py:264 frontend/src/data/pages.ts:134
+#: frontend/src/sheets/FollowUpSheet.vue:165
 msgid "the church"
 msgstr ""
 
@@ -5245,18 +5209,18 @@ msgstr ""
 msgid "{0} ({1})"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:56
+#: frontend/src/sheets/HelpSheet.vue:42
 #, python-brace-format
 msgid "{0} agreed that {1} may contact them"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:191
+#: frontend/src/screens/PersonView.vue:194
 #: frontend/src/sheets/ReviewSheet.vue:50
 #, python-brace-format
 msgid "{0} and everything you wrote are gone"
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:63
+#: frontend/src/sheets/FollowUpSheet.vue:70
 #, python-brace-format
 msgid "{0} asked to withdraw"
 msgstr ""
@@ -5322,11 +5286,6 @@ msgstr ""
 msgid "{0} does not take connections now."
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:45
-#, python-brace-format
-msgid "{0} does not take contact details for anyone under 18 from this app. Invite {1} to church with a parent."
-msgstr ""
-
 #: evangelizeit/connections.py:100
 #, python-brace-format
 msgid "{0} does not take replies for this church now."
@@ -5337,7 +5296,7 @@ msgstr ""
 msgid "{0} does not take replies from apps now."
 msgstr ""
 
-#: frontend/src/screens/AreaEditor.vue:19 frontend/src/screens/Areas.vue:70
+#: frontend/src/screens/AreaEditor.vue:19 frontend/src/screens/Areas.vue:72
 #, python-brace-format
 msgid "{0} doors"
 msgstr ""
@@ -5347,7 +5306,7 @@ msgstr ""
 msgid "{0} doors knocked"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:174
+#: frontend/src/screens/Visits.vue:176
 #, python-brace-format
 msgid "{0} doors, {1}"
 msgstr ""
@@ -5387,7 +5346,7 @@ msgstr ""
 msgid "{0} friends wait for your first contact."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:191
+#: frontend/src/sheets/FollowUpSheet.vue:198
 #, python-brace-format
 msgid "{0} gets an email about it within the hour"
 msgstr ""
@@ -5397,7 +5356,7 @@ msgstr ""
 msgid "{0} h ago"
 msgstr ""
 
-#: evangelizeit/www/g.py:175 frontend/src/parts/LibraryRow.vue:45
+#: evangelizeit/www/g.py:176 frontend/src/parts/LibraryRow.vue:45
 #, python-brace-format
 msgid "{0} h {1} min read"
 msgstr ""
@@ -5442,11 +5401,6 @@ msgstr ""
 msgid "{0} is not on this site."
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:86
-#, python-brace-format
-msgid "{0} is on this phone only"
-msgstr ""
-
 #: frontend/src/parts/ConnectCard.vue:9
 #: frontend/src/parts/ConnectionsList.vue:83
 #, python-brace-format
@@ -5458,22 +5412,27 @@ msgstr ""
 msgid "{0} is on this site already, so it needs no church website."
 msgstr ""
 
-#: frontend/src/sheets/AddSheet.vue:86
+#: frontend/src/sheets/AddSheet.vue:60
 #, python-brace-format
 msgid "{0} is on your private list."
 msgstr ""
 
-#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:333
+#: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:315
 #, python-brace-format
 msgid "{0} is set by the app, so you cannot change it."
 msgstr ""
 
-#: frontend/src/parts/DoorHelp.vue:87 frontend/src/sheets/HelpSheet.vue:188
+#: frontend/src/sheets/FollowUpSheet.vue:8
+#, python-brace-format
+msgid "{0} is under {1}"
+msgstr ""
+
+#: frontend/src/parts/DoorHelp.vue:73 frontend/src/sheets/HelpSheet.vue:166
 #, python-brace-format
 msgid "{0} is with the follow-up team"
 msgstr ""
 
-#: evangelizeit/www/g.py:173 frontend/src/parts/LibraryRow.vue:44
+#: evangelizeit/www/g.py:174 frontend/src/parts/LibraryRow.vue:44
 #, python-brace-format
 msgid "{0} min read"
 msgstr ""
@@ -5493,7 +5452,7 @@ msgstr ""
 msgid "{0} of {1} doors done"
 msgstr ""
 
-#: frontend/src/screens/Visits.vue:174
+#: frontend/src/screens/Visits.vue:176
 #, python-brace-format
 msgid "{0} of {1} doors, {2}"
 msgstr ""
@@ -5503,7 +5462,7 @@ msgstr ""
 msgid "{0} of {1} today"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:138
+#: frontend/src/sheets/HelpSheet.vue:117
 #, python-brace-format
 msgid "{0} opens a short page from {1}, chooses how they may get in touch, and says yes. Until then the church sees nothing."
 msgstr ""
@@ -5518,7 +5477,7 @@ msgstr ""
 msgid "{0} people leave your list soon. Keep them or let them go."
 msgstr ""
 
-#: frontend/src/screens/Today.vue:192
+#: frontend/src/screens/Today.vue:196
 #, python-brace-format
 msgid "{0} people wait for a first contact"
 msgstr ""
@@ -5543,7 +5502,7 @@ msgstr ""
 msgid "{0} replies"
 msgstr ""
 
-#: frontend/src/sheets/HelpSheet.vue:146
+#: frontend/src/sheets/HelpSheet.vue:125
 #, python-brace-format
 msgid "{0} said yes to me in person"
 msgstr ""
@@ -5558,7 +5517,7 @@ msgstr ""
 msgid "{0} saved entries wait to send"
 msgstr ""
 
-#: frontend/src/screens/PersonView.vue:98
+#: frontend/src/screens/PersonView.vue:103
 #, python-brace-format
 msgid "{0} stays private. Your church sees a name only when {0} says yes."
 msgstr ""

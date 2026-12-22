@@ -14,12 +14,17 @@ REMINDERS_ON = "eit_reminders_on"
 SAFE_MODE = "eit_safe_mode"
 NAME_ON_LINKS = "eit_name_on_links"
 SHARE_KEY = "eit_share_key"
+# The member has been on the Start screen.
+STARTED = "eit_started"
+# What a church website last said of the member's age, kept when their link to it ends.
 AGE = "eit_age"
 CONNECT_HIDDEN_UNTIL = "eit_connect_hidden_until"
 LAST_DIGEST_ON = "eit_last_digest_on"
 
 ADULT = "adult"
 MINOR = "minor"
+# While no church says from which age it counts someone as an adult.
+DEFAULT_ADULT_AGE = 18
 
 
 def get_value(user: str, key: str) -> str | None:
@@ -46,6 +51,7 @@ def get_settings(user: str) -> dict:
 		"reminder_hour": get_number(user, REMINDER_HOUR, 7),
 		"reminders_on": bool(get_number(user, REMINDERS_ON, 1)),
 		"safe_mode": bool(get_number(user, SAFE_MODE, 0)),
+		"has_started": bool(get_number(user, STARTED, 0)),
 		"connect_hidden_until": get_value(user, CONNECT_HIDDEN_UNTIL) or None,
 	}
 
@@ -57,6 +63,7 @@ def set_settings(
 	reminders_on: bool | None = None,
 	safe_mode: bool | None = None,
 	name_on_links: bool | None = None,
+	has_started: bool | None = None,
 	connect_hidden_until: str | None = None,
 ) -> None:
 	"""Change the settings that are given. An empty connect_hidden_until shows the connect card again."""
@@ -70,22 +77,19 @@ def set_settings(
 			frappe.throw(_("The reminder hour must be from 0 to 23."))
 		set_value(user, REMINDER_HOUR, str(reminder_hour))
 
-	for key, value in ((REMINDERS_ON, reminders_on), (SAFE_MODE, safe_mode), (NAME_ON_LINKS, name_on_links)):
+	switches = {
+		REMINDERS_ON: reminders_on,
+		SAFE_MODE: safe_mode,
+		NAME_ON_LINKS: name_on_links,
+		STARTED: has_started,
+	}
+	for key, value in switches.items():
 		if value is not None:
 			set_value(user, key, str(int(value)))
 
 	if connect_hidden_until is not None:
 		hidden_until = str(getdate(connect_hidden_until)) if connect_hidden_until else None
 		set_value(user, CONNECT_HIDDEN_UNTIL, hidden_until)
-
-
-def get_age_answer(user: str) -> str | None:
-	"""The member's own answer to "Are you 18 or older?": "adult", "minor" or None."""
-	return get_value(user, AGE) or None
-
-
-def set_age_answer(user: str, is_adult: bool) -> None:
-	set_value(user, AGE, ADULT if is_adult else MINOR)
 
 
 def get_share_key(user: str) -> str | None:

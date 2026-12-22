@@ -127,7 +127,7 @@ const memberTitle = computed(() => {
 	return church ? __("Connect your {0} account", [church.title]) : __("Connect your church");
 });
 const memberLine = computed(() => {
-	if (!link.value) return __("The app then knows your church and whether you are 18 or older. Your list and your friends stay on this site.");
+	if (!link.value) return __("The app then knows your church and whether you are an adult. Your list and your friends stay on this site.");
 	if (link.value.status === "Waiting") return __("The church office must approve this site first. You do not need to do anything.");
 	return link.value.church_title ? __("Your church: {0}", [link.value.church_title]) : link.value.host;
 });

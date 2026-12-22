@@ -117,6 +117,7 @@ class FakeChurchSite:
 		self.key = secrets.token_urlsafe(32)
 		self.status = "Approved"
 		self.accepts = True
+		self.adult_age = 18
 		self.down = False
 		self.refuse = None
 		self.lose_answers = False
@@ -406,6 +407,7 @@ class FakeChurchSite:
 			"status": self.status,
 			"accepts": self.accepts,
 			"title": self.title,
+			"adult_age": self.adult_age,
 			"churches": self.get_churches() if is_approved else [],
 			"member": grant["facts"] if is_approved else None,
 		}
@@ -416,6 +418,7 @@ class FakeChurchSite:
 			"status": self.status,
 			"accepts": self.accepts,
 			"title": self.title,
+			"adult_age": self.adult_age,
 			"churches": self.get_churches() if is_approved else [],
 		}
 

@@ -38,14 +38,11 @@
 										</span>
 										<span class="mt-0.5 block text-lg text-ink-gray-8">{{ reply.wants.map((want) => WANTS[want]).join(". ") }}</span>
 										<span class="mt-1 block truncate text-lg text-ink-gray-6 lg:text-base">{{ getWithLine(reply) }}</span>
-										<Badge
-											v-if="reply.status === 'Waiting' && isOverDay(reply)"
-											class="mt-2"
-											theme="amber"
-											size="md"
-											:label="__('Waiting over a day')"
-										/>
-										<Badge v-if="reply.hand_over === 'Failed'" class="mt-2" theme="red" size="md" :label="__('Not sent to the church')" />
+										<span class="mt-2 flex flex-wrap gap-1.5 empty:hidden">
+											<Badge v-if="!reply.is_adult" theme="amber" size="md" :label="__('Under {0}', [reply.adult_age])" />
+											<Badge v-if="reply.status === 'Waiting' && isOverDay(reply)" theme="amber" size="md" :label="__('Waiting over a day')" />
+											<Badge v-if="reply.hand_over === 'Failed'" theme="red" size="md" :label="__('Not sent to the church')" />
+										</span>
 									</span>
 								</span>
 							</button>

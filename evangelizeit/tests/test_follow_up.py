@@ -150,6 +150,13 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 		names = [make_reply().name for _ in range(22)]
 		self.assertCountEqual(self.list_names(LEADER_USER), names)
 
+	def test_the_list_says_who_is_under_the_adult_age_of_the_church(self):
+		with use_fake_provider(adult_age=21):
+			make_reply(is_adult=0)
+			with self.set_user(LEADER_USER):
+				reply = follow_up.get_follow_up()["replies"][0]
+		self.assertEqual((reply["is_adult"], reply["adult_age"]), (False, 21))
+
 	def test_nobody_changes_what_the_app_sets(self):
 		reply = make_reply(shared_by=None, is_adult=0)
 		with self.set_user(LEADER_USER):

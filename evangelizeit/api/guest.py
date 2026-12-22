@@ -61,7 +61,7 @@ def send_reply(
 	contact: str = "",
 	address: str = "",
 	message: str = "",
-	is_adult: bool = False,
+	is_adult: bool = True,
 	church_news: bool = False,
 	homepage: str = "",
 ) -> dict:

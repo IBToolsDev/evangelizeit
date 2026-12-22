@@ -55,6 +55,7 @@ class EitChurchSite(Document):
 		before = self.get_connection()
 		self.status = status
 		self.title = answer["title"] or self.title
+		self.adult_age = answer["adult_age"]
 		if answer["status"] == APPROVED:
 			self.set_churches(answer["churches"])
 
@@ -68,7 +69,7 @@ class EitChurchSite(Document):
 	def get_connection(self) -> tuple:
 		"""The values that an answer of the church website can change."""
 		churches = [(row.church_id, row.title, row.contact_line, row.is_listed) for row in self.churches]
-		return self.status, self.title, churches
+		return self.status, self.title, self.adult_age, churches
 
 	def set_churches(self, churches: list[dict]) -> None:
 		"""Update or add each church. One that the church website no longer lists stays, not listed."""

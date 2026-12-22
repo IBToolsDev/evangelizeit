@@ -83,7 +83,7 @@ class IntegrationTestEitLog(IntegrationTestCase):
 			log.save(ignore_permissions=True)
 
 	def test_a_member_under_18_sends_no_log(self):
-		member.set_age_answer(MEMBER_A, False)
+		member.set_value(MEMBER_A, member.AGE, member.MINOR)
 		self.addCleanup(member.set_value, MEMBER_A, member.AGE, None)
 
 		with (

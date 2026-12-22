@@ -46,8 +46,7 @@ const router = createRouter({
 
 router.beforeEach((to) => {
 	if (to.meta.leader && !boot.is_leader) return "/";
-	// Until the age is known, the list starts with the Start screen: under 18 it stays on the phone.
-	if (boot.member.age === null && (to.path === "/" || to.path.startsWith("/people"))) return "/start";
+	if (!boot.member.has_started && (to.path === "/" || to.path.startsWith("/people"))) return "/start";
 });
 
 export default router;

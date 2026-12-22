@@ -116,7 +116,7 @@ async function save(): Promise<void> {
 	try {
 		const state = await markContacted(item, outcome.value, note.value.trim(), next.value, lastName.value.trim());
 		closeSheet();
-		if (next.value === "mine") await addFriend(item.first_name, __("Answered a page"), !item.is_adult);
+		if (next.value === "mine") await addFriend(item.first_name, __("Answered a page"));
 		const message = next.value === "office" ? __("Saved. {0} is on the way to the church office.", [item.first_name]) : __("Saved. Thank you.");
 		showSaved(state, message);
 	} catch (error) {

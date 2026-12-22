@@ -81,8 +81,8 @@ with desk access.
 ## Connections to other IBTools apps
 
 EvangelizeIT is complete on a site with only Frappe and EvangelizeIT. Every feature works without another
-app: replies stay in EvangelizeIT, the age comes from the Start question, reminders go out by email, and
-the site counts as one church.
+app: replies stay in EvangelizeIT, every member counts as an adult, reminders go out by email, and the site
+counts as one church.
 
 - `connections.py` is the only way to a church. It answers the same whether churchit is on this site or
   on another website, so no other file asks which one it is. On this site it finds the app through an
@@ -91,14 +91,17 @@ the site counts as one church.
 - Each connection has a switch in Eit Settings, off by default. While it is off, send nothing new to that
   app. `connect_people` covers churchit on this site and church websites. A withdrawal always goes out,
   even with the switch off, because the friend asked for it.
-- Two things don't wait for the switch: a member's age, which is a safety rule, and the church's colors.
+- Two things don't wait for the switch: a member's age and the adult age, which are safety rules, and
+  the church's colors.
+- The adult age comes only from `connections.get_adult_age(church)`: the Adult Age in the People Settings
+  of that church, or 18. Never write 18 into a rule or a text.
 - A new connection needs an entry in `CONNECTIONS` and a Check field in Eit Settings. Give the field a
   `depends_on` that reads `frappe.boot.evangelizeit_connections`, so the desk shows it only when the
   other app is on the site.
 
 | Hook | Declared by | Use |
 | --- | --- | --- |
-| `ibt_people_provider` | churchit | Takes over replies, and knows a member's age and church, phone notifications and the contact line |
+| `ibt_people_provider` | churchit | Takes over replies, and knows the adult age, a member's age and church, phone notifications and the contact line |
 | `ibt_palette_style` | churchit | The colors of the church's website |
 | `ibt_church_finder` | missionsit | Churches near the friend, on the guest page |
 | `ibt_outreach_page` | missionsit | Tells EvangelizeIT that there is an Outreach page to connect to |
@@ -131,6 +134,11 @@ there is an Eit Church Link. A church on another website is written as `host/id`
   `assigned_to`, because Frappe's own assignment fills a field of that name without a check.
 - Change a reply only through `api/follow_up.py` or `jobs/hand_over.py`, which lock its row.
   `refuse_app_fields` refuses a change to the fields that the app sets, from the desk or over REST.
+- The app never asks a member about age. A member counts as an adult unless churchit says otherwise. Only a
+  card has the gray "Under 18?": the reply form of a page (`parts/ReplyForm.vue`, and `is_minor` on the
+  guest page) and a paper card. Keep it that quiet, and never make it a question that somebody has to answer.
+- Someone under the adult age can answer like anyone else. `EitResponse.is_for_sharer` makes the reply
+  wait for the leaders, they see a notice, and the church gets it with `is_adult` false.
 - Sent and Contacted means that the church has the record. Sent and Closed means that the church has also
   processed it.
 - `EitResponse.blank` deletes the comments, files, emails and ToDos of a reply for good. When you add a
@@ -149,9 +157,9 @@ there is an Eit Church Link. A church on another website is written as `host/id`
 
 ## A member's settings
 
-A member's settings (people a day, reminder hour, safe mode, share key, the 18 or older answer and the
-rest) are user defaults. Read and write them only through `evangelizeit/member.py`, which holds every key
-name. Don't use User Settings: Frappe keeps those in Redis, and a cache clear loses them.
+A member's settings (people a day, reminder hour, safe mode, share key and the rest) are user defaults. Read
+and write them only through `evangelizeit/member.py`, which holds every key name. Don't use User Settings:
+Frappe keeps those in Redis, and a cache clear loses them.
 
 ## Endpoints and the boot
 

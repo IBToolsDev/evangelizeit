@@ -46,7 +46,7 @@ class IntegrationTestEitFriend(IntegrationTestCase):
 		self.assertEqual(getdate(friend.keep_until), getdate(add_days(today(), 30)))
 
 	def test_a_member_under_18_keeps_the_list_on_the_phone(self):
-		member.set_age_answer(MEMBER_A, False)
+		member.set_value(MEMBER_A, member.AGE, member.MINOR)
 		self.addCleanup(member.set_value, MEMBER_A, member.AGE, None)
 
 		with (

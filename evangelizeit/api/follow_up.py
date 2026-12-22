@@ -77,7 +77,11 @@ def get_replies(rows: list) -> list[dict]:
 	people = {row.shared_by for row in rows} | {row.helper for row in rows} | set(helpers.values())
 	names = get_titles("User", "full_name", people)
 	churches = {
-		church: (connections.get_church_title(church) or "", connections.can_hand_over(church))
+		church: {
+			"church_title": connections.get_church_title(church) or "",
+			"can_hand_over": connections.can_hand_over(church),
+			"adult_age": connections.get_adult_age(church),
+		}
 		for church in {row.church for row in rows}
 	}
 	user_leads = is_leader()
@@ -85,7 +89,6 @@ def get_replies(rows: list) -> list[dict]:
 	replies = []
 	for row in rows:
 		helper = row.helper or helpers.get(row.name)
-		church_title, can_hand_over = churches[row.church]
 		replies.append(
 			{
 				"name": row.name,
@@ -107,8 +110,7 @@ def get_replies(rows: list) -> list[dict]:
 				"hand_over": row.hand_over,
 				"hand_over_error": (row.hand_over_error or "") if user_leads else "",
 				"is_with_church": row.hand_over == SENT and row.status == CLOSED,
-				"church_title": church_title,
-				"can_hand_over": can_hand_over and bool(row.is_adult),
+				**churches[row.church],
 				"withdraw_link": f"/g/withdraw/{row.withdraw_token}",
 			}
 		)
@@ -259,7 +261,7 @@ def check_helper(user: str, church: str | None) -> None:
 		frappe.throw(_("Only leaders can be assigned while document sharing is off."))
 
 	if connections.get_age_status(user) == MINOR:
-		frappe.throw(_("Choose someone who is 18 or older."))
+		frappe.throw(_("Choose someone who is {0} or older.").format(connections.get_adult_age(church)))
 
 	if church and not is_in_church(user, church):
 		frappe.throw(_("Choose someone from the church that this reply belongs to."))
