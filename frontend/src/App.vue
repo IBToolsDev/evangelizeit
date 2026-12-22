@@ -28,7 +28,7 @@
 		<DesktopShell v-else :scroll="!SPLIT.some((path) => route.path.startsWith(path))" class="h-full">
 			<template #sidebar>
 				<Sidebar :collapsible="false" class="border-e border-outline-gray-1">
-					<SidebarHeader title="EvangelizeIT" :subtitle="church.name">
+					<SidebarHeader title="EvangelizeIT" :subtitle="church.hasName ? church.name : ''">
 						<template #prefix><Mark class="size-8" /></template>
 					</SidebarHeader>
 					<div class="flex-1 overflow-y-auto px-2 pt-1">

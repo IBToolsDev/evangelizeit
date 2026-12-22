@@ -1,6 +1,6 @@
 <template>
 	<PageHeaderMobile v-if="isMobile">
-		<template v-if="back" #prefix><PageHeaderBackButton class="tap" :fallback-route="back" /></template>
+		<template v-if="back" #prefix><PageHeaderBackButton class="tap" :label="__('Back')" :fallback-route="back" /></template>
 		<!-- Frappe UI keeps each side under 35% of the header: at 320 px that holds two 44 px links, not three. -->
 		<template v-else-if="boot.is_leader" #prefix>
 			<RouterLink
@@ -34,7 +34,7 @@
 	</PageHeaderMobile>
 	<PageHeader v-else>
 		<div class="flex min-w-0 items-center gap-1">
-			<PageHeaderBackButton v-if="back" :fallback-route="back" />
+			<PageHeaderBackButton v-if="back" :label="__('Back')" :fallback-route="back" />
 			<PageHeaderTitle :title="title" />
 		</div>
 		<div class="flex items-center gap-2">
