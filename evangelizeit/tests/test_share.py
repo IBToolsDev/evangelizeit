@@ -168,6 +168,8 @@ class TestGuestPage(ShareTestCase):
 		self.assertIn("This page is no longer shared", self.open("/g/romans-road"))
 
 	def test_text_from_a_church_on_another_site_is_escaped(self):
+		self.enterContext(self.patch_hooks({"ibt_people_provider": []}))
+
 		with FakeChurchSite(
 			churches=[("CHR-01", "<b>Grace</b>")], contact_lines={"CHR-01": "<img src=x>"}
 		) as church:

@@ -4,12 +4,24 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import now_datetime
 
 from evangelizeit import connections
 from evangelizeit.church_sites import client
 
 # The fields that hold a church id or a record name, which can start with "<host>/".
 ID_FIELDS = (("Eit Response", "church"), ("Eit Response", "record"), ("Eit Area", "church"))
+# The status here for each status of the registration on the church website. An Approved one that takes no
+# replies now counts as stopped by the church.
+APPROVED = "Approved"
+STATUSES = {
+	"Registered": connections.REGISTERED,
+	"Waiting": connections.WAITING,
+	APPROVED: connections.CONNECTED,
+	"Stopped": connections.STOPPED_BY_THE_CHURCH,
+	"Stopped by the app": connections.STOPPED_HERE,
+	"Refused": connections.NOT_APPROVED,
+}
 
 
 class EitChurchSite(Document):
@@ -29,6 +41,65 @@ class EitChurchSite(Document):
 			client.disconnect(self)
 		except connections.ChurchError:
 			pass
+
+	def apply_connection(self, answer: dict) -> None:
+		"""Take over the answer of get_connection or connect. Only an approved site gets its churches, so any
+		other answer keeps the rows, their titles and the count of the churches (V3).
+		"""
+		self.checked_at = now_datetime()
+		self.last_error = None
+		status = STATUSES[answer["status"]]
+		if status == connections.CONNECTED and not answer["accepts"]:
+			status = connections.STOPPED_BY_THE_CHURCH
+
+		before = self.get_connection()
+		self.status = status
+		self.title = answer["title"] or self.title
+		if answer["status"] == APPROVED:
+			self.set_churches(answer["churches"])
+
+		if self.get_connection() != before:
+			self.save(ignore_permissions=True)
+			return
+
+		# An hourly check that changes nothing leaves no Version.
+		self.db_set({"checked_at": self.checked_at, "last_error": None}, update_modified=False)
+
+	def get_connection(self) -> tuple:
+		"""The values that an answer of the church website can change."""
+		churches = [(row.church_id, row.title, row.contact_line, row.is_listed) for row in self.churches]
+		return self.status, self.title, churches
+
+	def set_churches(self, churches: list[dict]) -> None:
+		"""Update or add each church. One that the church website no longer lists stays, not listed."""
+		rows = {row.church_id: row for row in self.churches}
+		for row in rows.values():
+			row.is_listed = 0
+
+		for church in churches:
+			row = rows.get(church["church"]) or self.append("churches", {"church_id": church["church"]})
+			row.title = church["title"] or church["church"]
+			row.contact_line = church["contact_line"]
+			row.is_listed = 1
+
+	def note_error(self, code: str) -> None:
+		"""Keep the code of a failed call. A church website that does not know this site has removed it."""
+		if code == "UnknownSite" and self.status != connections.REMOVED_BY_THE_CHURCH:
+			self.status = connections.REMOVED_BY_THE_CHURCH
+			self.last_error = code
+			self.save(ignore_permissions=True)
+			return
+
+		self.db_set("last_error", code, update_modified=False)
+
+	def stop(self) -> None:
+		"""Send no more replies. When the church website does not answer now, the hourly job tells it again."""
+		self.status = connections.STOPPED_HERE
+		self.save(ignore_permissions=True)
+		try:
+			client.disconnect(self)
+		except connections.ChurchError as error:
+			self.note_error(error.code)
 
 	def check_unused(self) -> None:
 		"""Refuse the delete while a reply, an area or the church of this site uses the host."""

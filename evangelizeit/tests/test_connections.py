@@ -43,7 +43,7 @@ class TestConnections(IntegrationTestCase):
 		with self.patch_hooks(NO_APPS):
 			states = connections.get_connection_states()
 			self.assertFalse(any(state["available"] or state["connected"] for state in states.values()))
-			self.assertEqual(states["people"]["title"], "churchit")
+			self.assertEqual(states["people"]["title"], "Churchit")
 			self.assertEqual(connections.get_palette_style(), "")
 			self.assertIsNone(connections.get_church_finder())
 

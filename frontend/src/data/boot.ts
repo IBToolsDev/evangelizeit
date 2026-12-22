@@ -14,6 +14,50 @@ export interface Connection {
 	learn_more: string;
 }
 
+/** A church on another website: its id is opaque text. */
+export interface Church {
+	church: string;
+	title: string;
+}
+
+export type ChurchSiteStatus =
+	| "Registered"
+	| "Waiting"
+	| "Connected"
+	| "Stopped by the church"
+	| "Stopped here"
+	| "Not approved"
+	| "Removed by the church";
+
+/** A church website that this site connected, for leaders. */
+export interface ChurchSite {
+	host: string;
+	title: string;
+	status: ChurchSiteStatus;
+	churches: Church[];
+	/** The code of the last problem, or "". */
+	last_error: string;
+	checked_at: string | null;
+}
+
+/** churchit, on this site or on church websites. No key and no token is ever in here. */
+export interface PeopleConnection extends Connection {
+	switch_on: boolean;
+	/** False when churchit is on this site: then no church website is needed. */
+	other_sites: boolean;
+	site_church: (Church & { host: string }) | null;
+	/** The member's own link to a church website. */
+	church_link: {
+		host: string;
+		site_title: string;
+		church: string | null;
+		church_title: string | null;
+		status: "Waiting" | "Linked";
+	} | null;
+	/** Empty for a member who is not a leader. */
+	sites: ChurchSite[];
+}
+
 /** The member's own settings, kept in user defaults on the server. */
 export interface MemberSettings {
 	people_per_day: number;
@@ -44,7 +88,7 @@ export interface Boot {
 		document_sharing: boolean;
 	};
 	member: MemberSettings;
-	connections: Record<ConnectionName, Connection>;
+	connections: Record<ConnectionName, Connection> & { people: PeopleConnection };
 	/** A <style> element with the website palette, from an ibt_palette_style hook, or "". */
 	palette_style: string;
 	lang: string;

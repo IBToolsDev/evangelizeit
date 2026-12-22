@@ -4,6 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import now_datetime
 
 from evangelizeit import connections, member
 
@@ -36,12 +37,42 @@ class EitChurchLink(Document):
 		self.status = connections.UNLINKING
 		self.save(ignore_permissions=True)
 
+	def apply_facts(self, facts: dict | None) -> None:
+		"""Take over what the church website says of the member. None: the church office must approve first."""
+		self.status = connections.LINKED if facts else connections.WAITING
+		self.checked_at = now_datetime()
+		facts = facts or {}
+		self.church = self.get_full_id(facts["church"]) if facts.get("church") else None
+		self.age_status = facts.get("age_status") or ""
+		self.leader_churches = frappe.as_json(
+			[self.get_full_id(church) for church in facts.get("leader_churches") or []], indent=None
+		)
+		self.save(ignore_permissions=True)
+
+	def get_full_id(self, church: str) -> str:
+		return f"{self.site}/{church}"
+
 	def keep_minor_answer(self) -> None:
 		"""After a "minor" answer of the church website, "minor" becomes the member's Start answer, so the age
 		never turns to unknown by itself when the link ends (D13).
 		"""
 		if self.user and self.age_status == member.MINOR:
 			member.set_age_answer(self.user, False)
+
+
+def link_member(user: str, host: str, member_key: str, facts: dict | None) -> None:
+	"""Save the link of a member who just signed in on a church website. It replaces their link to another one."""
+	name = frappe.db.get_value(connections.LINK, {"user": user, "status": ("in", ACTIVE)})
+	link = frappe.get_doc(connections.LINK, name) if name else None
+	if link and link.site != host:
+		link.unlink()
+		link = None
+
+	if not link:
+		link = frappe.new_doc(connections.LINK, user=user, site=host)
+
+	link.member_key = member_key
+	link.apply_facts(facts)
 
 
 def forget_user(user, method=None) -> None:

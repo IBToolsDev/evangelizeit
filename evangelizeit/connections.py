@@ -21,7 +21,7 @@ from typing import NamedTuple
 
 import frappe
 from frappe import N_, _
-from frappe.utils import get_datetime, get_datetime_str, validate_email_address, validate_phone_number
+from frappe.utils import get_datetime_str, validate_email_address, validate_phone_number
 
 from evangelizeit import member
 from evangelizeit.church_sites import client
@@ -32,10 +32,15 @@ PEOPLE_INTERFACE = 1
 SITE = "Eit Church Site"
 SITE_CHURCH = "Eit Church Site Church"
 LINK = "Eit Church Link"
+# Eit Church Site.status. WAITING is also a status of Eit Church Link.
+REGISTERED = "Registered"
+WAITING = "Waiting"
 CONNECTED = "Connected"
+STOPPED_BY_THE_CHURCH = "Stopped by the church"
+STOPPED_HERE = "Stopped here"
+NOT_APPROVED = "Not approved"
 REMOVED_BY_THE_CHURCH = "Removed by the church"
 # Eit Church Link.status
-WAITING = "Waiting"
 LINKED = "Linked"
 UNLINKING = "Unlinking"
 
@@ -47,11 +52,19 @@ DATA_LENGTH = 140
 # The name of an Eit Response: a UUID in its usual form, as the church website checks it.
 REFERENCE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 WANTS = ("pray", "question", "trusted", "visit")
+# A date outside these years breaks when its time zone is taken off.
+FIRST_YEAR, LAST_YEAR = 1900, 9999
 CONSENT_METHODS = (None, "", "On the page", "Told a member")
 
 
 class ChurchError(frappe.ValidationError):
-	"""A church could not take a call. The message is EvangelizeIT's own translated text and holds no friend data."""
+	"""A church could not take a call. The message is EvangelizeIT's own translated text and holds no friend data.
+
+	skip_error_log: in developer mode Frappe would else keep the locals of the call, with the contact or
+	the token of a sign-in, in an Error Log.
+	"""
+
+	skip_error_log = True
 
 	def __init__(self, message: str, code: str):
 		super().__init__(message)
@@ -69,7 +82,7 @@ class ChurchRefused(ChurchError):
 # The error classes of an HTTP 429 that are kept as codes.
 BUSY_CODES = ("DailyCapReached", "TooManyWaiting", "RateLimitExceededError")
 UNREACHABLE_CODES = ("unreachable", *BUSY_CODES)
-NOT_AN_ANSWER = N_("{0} does not answer as a churchit site that can connect.")
+NOT_AN_ANSWER = N_("{0} does not answer as a Churchit site that can connect.")
 CANNOT_CONNECT = N_("This website cannot connect to EvangelizeIT.")
 # {0} is a church website, a church or a field of a reply: never a value that a friend gave.
 ERROR_TEXTS = {
@@ -114,12 +127,12 @@ class Connection(NamedTuple):
 
 
 CONNECTIONS = {
-	"people": Connection("connect_people", "ibt_people_provider", "churchit", "https://churchit.app"),
+	"people": Connection("connect_people", "ibt_people_provider", "Churchit", "https://churchit.app"),
 	"outreach": Connection(
-		"connect_outreach", "ibt_outreach_page", "missionsit", "https://github.com/IBToolsDev/missionsit"
+		"connect_outreach", "ibt_outreach_page", "MissionsIT", "https://github.com/IBToolsDev/missionsit"
 	),
 	"church_finder": Connection(
-		"connect_church_finder", "ibt_church_finder", "missionsit", "https://github.com/IBToolsDev/missionsit"
+		"connect_church_finder", "ibt_church_finder", "MissionsIT", "https://github.com/IBToolsDev/missionsit"
 	),
 }
 
@@ -464,14 +477,16 @@ def is_phone(value) -> bool:
 
 
 def is_datetime(value) -> bool:
-	"""Null, or an ISO date and time that get_datetime reads."""
+	"""Null, or an ISO date and time in a year that a church can store. get_datetime alone reads "monday" too."""
 	if value is None or value == "":
 		return True
 
 	try:
-		return isinstance(value, str) and isinstance(get_datetime(value), datetime)
-	except (ValueError, OverflowError):
+		moment = datetime.fromisoformat(value) if isinstance(value, str) else None
+	except ValueError:
 		return False
+
+	return moment is not None and FIRST_YEAR <= moment.year < LAST_YEAR
 
 
 CONTACT_RULES = {
@@ -598,7 +613,7 @@ def get_people_title() -> str:
 
 
 def get_palette_style() -> str:
-	"""The <style> with the website palette from the last ibt_palette_style hook, or "" for Frappe UI colours."""
+	"""The <style> with the website palette from the last ibt_palette_style hook, or "" for Frappe UI colors."""
 	paths = frappe.get_hooks("ibt_palette_style")
 	return frappe.get_attr(paths[-1])() if paths else ""
 

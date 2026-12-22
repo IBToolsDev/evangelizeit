@@ -16,7 +16,9 @@ no_cache = 1
 
 def get_context(context):
 	if frappe.session.user == "Guest":
-		frappe.local.flags.redirect_location = "/login?redirect-to=" + quote(frappe.request.path)
+		# With the query: the way back from a church website carries its code there (church_sites/sign_in.py).
+		here = frappe.request.full_path.rstrip("?")
+		frappe.local.flags.redirect_location = "/login?redirect-to=" + quote(here)
 		raise frappe.Redirect(302)
 
 	context.no_cache = 1

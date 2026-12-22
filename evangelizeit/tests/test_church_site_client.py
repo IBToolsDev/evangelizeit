@@ -3,10 +3,25 @@
 
 """The signed calls to a church website: the address, the signature and the answer check (cross_site.md 8.1)."""
 
+import datetime
 import hashlib
+import json
+import socket
+import ssl
+import tempfile
+import threading
+import time
+from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from unittest.mock import patch
 
 import frappe
+import urllib3
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from frappe.tests import IntegrationTestCase
 
 from evangelizeit import connections
@@ -257,3 +272,352 @@ class TestAddress(IntegrationTestCase):
 			self.assertEqual(web.check_address("localhost:8000"), "localhost:8000")
 			with self.assertRaises(frappe.ValidationError):
 				web.check_address("church.local")
+
+
+NOT_PUBLIC = (
+	"10.0.0.5",
+	"172.16.0.1",
+	"192.168.1.1",
+	"127.0.0.1",
+	"0.0.0.0",
+	"169.254.169.254",
+	"100.64.0.1",
+	"240.0.0.1",
+	"255.255.255.255",
+	"224.0.0.1",
+	"198.51.100.7",
+	"::",
+	"::1",
+	"fe80::1",
+	"fc00::1",
+	"ff0e::1",
+	"2001:db8::1",
+	"::ffff:127.0.0.1",
+	"::ffff:10.0.0.5",
+	"::127.0.0.1",
+	"::a9fe:a9fe",
+	"64:ff9b::a9fe:a9fe",
+	"64:ff9b::7f00:1",
+	"::ffff:0:127.0.0.1",
+	"fec0::1",
+)
+PUBLIC = ("93.184.215.14", "2606:4700::1111", "::ffff:8.8.8.8", "64:ff9b::808:808")
+LOCAL = {"eit_allow_local_church_sites": 1}
+
+
+def answer_with(*addresses: str, names: list | None = None):
+	"""Patch getaddrinfo to give these addresses for every name, and to note each name in names."""
+
+	def getaddrinfo(name, port, *args, **kwargs):
+		if names is not None:
+			names.append(name)
+
+		return [
+			(
+				socket.AF_INET6 if ":" in address else socket.AF_INET,
+				socket.SOCK_STREAM,
+				6,
+				"",
+				(address, port),
+			)
+			for address in addresses
+		]
+
+	return patch("socket.getaddrinfo", getaddrinfo)
+
+
+def json_reply(message) -> tuple[int, dict, bytes]:
+	return 200, {"Content-Type": "application/json"}, json.dumps({"message": message}).encode()
+
+
+class LocalServer:
+	"""A web server on 127.0.0.1 in a thread. reply(path) gives the status, the headers and the body."""
+
+	def __init__(self, reply: Callable[[str], tuple[int, dict, bytes]], tls: ssl.SSLContext | None = None):
+		self.reply = reply
+		self.requests: list[dict] = []
+		self.names: list[str] = []
+		server = self
+
+		class Handler(BaseHTTPRequestHandler):
+			def do_GET(self):
+				server.answer(self)
+
+			do_POST = do_GET
+
+			def log_message(self, *args):
+				pass
+
+		self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+		self.httpd.daemon_threads = True
+		self.httpd.block_on_close = False
+		# A call that the client gave up on (a timeout or a refused certificate) is no test failure.
+		self.httpd.handle_error = lambda request, client_address: None
+		if tls:
+			tls.sni_callback = lambda tls_socket, name, context: self.names.append(name)
+			self.httpd.socket = tls.wrap_socket(self.httpd.socket, server_side=True)
+
+		self.port = self.httpd.server_address[1]
+
+	def answer(self, handler: BaseHTTPRequestHandler) -> None:
+		length = int(handler.headers.get("Content-Length") or 0)
+		self.requests.append(
+			{
+				"method": handler.command,
+				"path": handler.path,
+				"host": handler.headers["Host"],
+				"body": handler.rfile.read(length),
+			}
+		)
+		status, headers, body = self.reply(handler.path)
+		handler.send_response(status)
+		for name, value in {**headers, "Content-Length": str(len(body))}.items():
+			handler.send_header(name, value)
+
+		handler.end_headers()
+		handler.wfile.write(body)
+
+	def __enter__(self):
+		threading.Thread(target=self.httpd.serve_forever, args=(0.05,), daemon=True).start()
+		return self
+
+	def __exit__(self, *exc_info):
+		self.httpd.shutdown()
+		self.httpd.server_close()
+
+
+def make_certificates(directory: Path, name: str) -> tuple[Path, ssl.SSLContext]:
+	"""A test CA file, and a TLS server context with a certificate of that CA for the name."""
+	now = datetime.datetime.now(datetime.UTC)
+	ca_key = ec.generate_private_key(ec.SECP256R1())
+	ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "EvangelizeIT test CA")])
+	ca = (
+		x509.CertificateBuilder()
+		.subject_name(ca_name)
+		.issuer_name(ca_name)
+		.public_key(ca_key.public_key())
+		.serial_number(x509.random_serial_number())
+		.not_valid_before(now - datetime.timedelta(minutes=5))
+		.not_valid_after(now + datetime.timedelta(hours=1))
+		.add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+		.add_extension(
+			x509.KeyUsage(False, False, False, False, False, True, True, False, False), critical=True
+		)
+		.add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
+		.sign(ca_key, hashes.SHA256())
+	)
+	key = ec.generate_private_key(ec.SECP256R1())
+	certificate = (
+		x509.CertificateBuilder()
+		.subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)]))
+		.issuer_name(ca_name)
+		.public_key(key.public_key())
+		.serial_number(x509.random_serial_number())
+		.not_valid_before(now - datetime.timedelta(minutes=5))
+		.not_valid_after(now + datetime.timedelta(hours=1))
+		.add_extension(x509.SubjectAlternativeName([x509.DNSName(name)]), critical=False)
+		.add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+		.add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+		.add_extension(
+			x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False
+		)
+		.sign(ca_key, hashes.SHA256())
+	)
+	ca_file = directory / f"{name}-ca.pem"
+	ca_file.write_bytes(ca.public_bytes(serialization.Encoding.PEM))
+	chain = directory / f"{name}.pem"
+	chain.write_bytes(
+		certificate.public_bytes(serialization.Encoding.PEM)
+		+ key.private_bytes(
+			serialization.Encoding.PEM,
+			serialization.PrivateFormat.PKCS8,
+			serialization.NoEncryption(),
+		)
+	)
+	context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+	context.load_cert_chain(chain)
+	return ca_file, context
+
+
+class TestGuardedAddress(IntegrationTestCase):
+	def test_a_name_with_an_address_that_is_not_public_is_refused(self):
+		for address in NOT_PUBLIC:
+			with self.subTest(address=address), answer_with(address):
+				self.assert_unreachable(lambda: web.resolve("church.example.org"))
+
+	def test_every_address_of_the_name_must_be_public(self):
+		for address in NOT_PUBLIC[:3]:
+			with self.subTest(address=address), answer_with("93.184.215.14", address):
+				self.assert_unreachable(lambda: web.resolve("church.example.org"))
+
+		with answer_with(*PUBLIC):
+			self.assertEqual(web.resolve("church.example.org"), "93.184.215.14")
+
+		for address in PUBLIC:
+			with self.subTest(address=address), answer_with(address):
+				self.assertEqual(web.resolve("church.example.org"), address)
+
+	def test_a_name_without_an_address_is_unreachable(self):
+		with patch("socket.getaddrinfo", side_effect=socket.gaierror(socket.EAI_NONAME, "unknown")):
+			self.assert_unreachable(lambda: web.resolve("church.example.org"))
+
+		with answer_with():
+			self.assert_unreachable(lambda: web.resolve("church.example.org"))
+
+	def test_loopback_only_with_the_site_config_key(self):
+		with answer_with("127.0.0.1"):
+			with patch.dict(frappe.local.conf, {"developer_mode": 1, "allow_tests": 1}):
+				self.assert_unreachable(lambda: web.resolve("church.example.org"))
+
+			with patch.dict(frappe.local.conf, LOCAL):
+				self.assertEqual(web.resolve("church.localhost:8018"), "127.0.0.1")
+
+		with answer_with("10.0.0.5"), patch.dict(frappe.local.conf, LOCAL):
+			self.assert_unreachable(lambda: web.resolve("church.localhost:8018"))
+
+	def test_the_address_of_a_site(self):
+		self.assertEqual(web.get_url("church.example.org"), "https://church.example.org")
+		self.assertEqual(web.get_url("church.localhost:8018"), "http://church.localhost:8018")
+
+	def assert_unreachable(self, action: Callable) -> None:
+		with self.assertRaises(connections.ChurchUnreachable) as context:
+			action()
+
+		self.assertEqual(context.exception.code, "unreachable")
+
+
+class TestGuardedSend(IntegrationTestCase):
+	def test_a_call_goes_to_the_checked_address_with_the_host(self):
+		names = []
+		with LocalServer(lambda path: json_reply({"status": "Approved"})) as server:
+			host = f"church.localhost:{server.port}"
+			with answer_with("127.0.0.1", names=names), patch.dict(frappe.local.conf, LOCAL):
+				status, answer = web.send(host, "POST", "/api/method/ibt_people.disconnect", b'{"a":1}')
+
+		self.assertEqual((status, answer), (200, {"message": {"status": "Approved"}}))
+		# The guard looks up the name once; the connection goes to the address that it checked.
+		self.assertEqual(names, ["church.localhost", "127.0.0.1"])
+		self.assertEqual(
+			server.requests,
+			[
+				{
+					"method": "POST",
+					"path": "/api/method/ibt_people.disconnect",
+					"host": host,
+					"body": b'{"a":1}',
+				}
+			],
+		)
+
+	def test_a_redirect_is_not_followed(self):
+		def reply(path):
+			return 302, {"Location": "/api/method/other"}, b""
+
+		with LocalServer(reply) as server:
+			host = f"church.localhost:{server.port}"
+			with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL), patch("frappe.log_error"):
+				self.assertEqual(web.send(host, "GET", "/api/method/ibt_people.get_site_info"), (302, {}))
+				with self.assertRaises(connections.ChurchRefused) as context:
+					client.request(host, "Grace Church", "GET", "/api/method/ibt_people.get_site_info")
+
+		self.assertEqual(context.exception.code, "redirect")
+		self.assertEqual(len(server.requests), 2)
+
+	def test_an_answer_over_256_kb_is_refused(self):
+		def reply(path):
+			size = int(path.rpartition("/")[2])
+			text = "a" * (size - len(json.dumps({"message": ""})))
+			return 200, {"Content-Type": "application/json"}, json.dumps({"message": text}).encode()
+
+		with LocalServer(reply) as server:
+			host = f"church.localhost:{server.port}"
+			with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL):
+				self.assertEqual(web.send(host, "GET", f"/{web.MAX_ANSWER}")[0], 200)
+				for size in (web.MAX_ANSWER + 1, 300 * 1024):
+					with self.subTest(size=size), self.assertRaises(connections.ChurchRefused) as context:
+						web.send(host, "GET", f"/{size}")
+
+					self.assertEqual(context.exception.code, "answer")
+
+	def test_an_answer_that_is_not_a_json_object_has_no_message(self):
+		bodies = [b"<html>Grace Church</html>", b"[1, 2]", b'"text"', b"[" * 5000 + b"]" * 5000, b"\xff\xfe"]
+		for body in bodies:
+			with self.subTest(body=body[:20]), LocalServer(lambda path, body=body: (200, {}, body)) as server:
+				host = f"church.localhost:{server.port}"
+				with (
+					answer_with("127.0.0.1"),
+					patch.dict(frappe.local.conf, LOCAL),
+					patch("frappe.log_error"),
+				):
+					self.assertEqual(web.send(host, "GET", "/"), (200, {}))
+					with self.assertRaises(connections.ChurchRefused) as context:
+						client.request(host, "Grace Church", "GET", "/")
+
+				self.assertEqual(context.exception.code, "answer")
+
+	def test_a_slow_answer_times_out(self):
+		def reply(path):
+			time.sleep(1)
+			return json_reply({})
+
+		timeout = urllib3.Timeout(connect=1, read=0.2)
+		with LocalServer(reply) as server:
+			host = f"church.localhost:{server.port}"
+			with (
+				answer_with("127.0.0.1"),
+				patch.dict(frappe.local.conf, LOCAL),
+				patch.object(web, "TIMEOUT", timeout),
+			):
+				with self.assertRaises(connections.ChurchUnreachable) as context:
+					web.send(host, "GET", "/")
+
+		self.assertEqual(context.exception.code, "unreachable")
+
+	def test_a_closed_port_is_unreachable(self):
+		with LocalServer(lambda path: json_reply({})) as server:
+			host = f"church.localhost:{server.port}"
+
+		with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL):
+			with self.assertRaises(connections.ChurchUnreachable):
+				web.send(host, "GET", "/")
+
+	def test_a_local_site_only_with_the_site_config_key(self):
+		with LocalServer(lambda path: json_reply({})) as server:
+			for host in (f"church.localhost:{server.port}", f"localhost:{server.port}", "127.0.0.1"):
+				for conf in ({}, {"developer_mode": 1, "allow_tests": 1}):
+					with self.subTest(host=host, conf=conf), patch.dict(frappe.local.conf, conf):
+						with answer_with("127.0.0.1"), self.assertRaises(connections.ChurchUnreachable):
+							web.send(host, "GET", "/")
+
+			with answer_with("127.0.0.1"), self.assertRaises(connections.ChurchUnreachable):
+				web.send("church.example.org", "GET", "/")
+
+			self.assertEqual(server.requests, [])
+			with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL):
+				self.assertEqual(web.send(f"localhost:{server.port}", "GET", "/"), (200, {"message": {}}))
+
+	def test_tls_checks_the_name_of_the_host_at_the_checked_address(self):
+		with tempfile.TemporaryDirectory() as directory:
+			ca_file, tls = make_certificates(Path(directory), "church.example.org")
+			other_ca_file, other_tls = make_certificates(Path(directory), "other.example.org")
+			cases = [(ca_file, tls, True), (other_ca_file, other_tls, False), (other_ca_file, tls, False)]
+			for trusted, context, is_accepted in cases:
+				with (
+					self.subTest(is_accepted=is_accepted),
+					LocalServer(lambda path: json_reply({}), context) as server,
+				):
+					host = f"church.example.org:{server.port}"
+					with (
+						answer_with("127.0.0.1"),
+						patch.dict(frappe.local.conf, LOCAL),
+						patch("certifi.where", return_value=str(trusted)),
+					):
+						if is_accepted:
+							self.assertEqual(web.send(host, "GET", "/"), (200, {"message": {}}))
+						else:
+							self.assertRaises(connections.ChurchUnreachable, web.send, host, "GET", "/")
+
+				self.assertEqual(server.names, ["church.example.org"])
+				self.assertEqual(
+					[request["host"] for request in server.requests], [host] if is_accepted else []
+				)

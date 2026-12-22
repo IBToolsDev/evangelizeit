@@ -16,14 +16,14 @@ import time
 import uuid
 from collections.abc import Iterable
 from unittest.mock import patch
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 import frappe
 from frappe.utils import now_datetime
 from frappe.utils.password import delete_all_passwords_for
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client, web
+from evangelizeit.church_sites import client, sign_in, web
 
 CARD = "Cit Connection Card"
 PATH = "/api/method/ibt_people."
@@ -46,12 +46,22 @@ HTTP_STATUSES = {
 	),
 	**dict.fromkeys(("UnknownSite", "SignatureRefused"), 401),
 	**dict.fromkeys(
-		("UnknownApp", "InvalidRedirect", "ContactRefused", "ChurchNotInConnection", "AppNotAllowed"), 417
+		(
+			"UnknownApp",
+			"InvalidRedirect",
+			"InvalidCall",
+			"ContactRefused",
+			"ChurchNotInConnection",
+			"AppNotAllowed",
+		),
+		417,
 	),
 	"CardOfAnotherSite": 409,
 	**dict.fromkeys(("TooManyWaiting", "DailyCapReached", "RateLimitExceededError"), 429),
 	"PermissionError": 403,
 	"ValidationError": 417,
+	# Python's own error, when register_site gets a body that Frappe does not read into its parameters.
+	"TypeError": 500,
 }
 # The registration statuses that refuse cards and facts, and the class of each refusal.
 CLOSED_STATUSES = {
@@ -110,16 +120,23 @@ class FakeChurchSite:
 		self.down = False
 		self.refuse = None
 		self.lose_answers = False
+		# The registration was approved at least once. Only then can it have sent a card.
+		self.was_approved = True
 		self.cards: dict[str, dict] = {}
 		self.calls: list[str] = []
 		self.members: dict[str, dict | None] = {}
 		self.tokens: dict[str, dict] = {}
+		self.codes: dict[str, dict] = {}
+		self.revoked: list[str] = []
 		self.nonces: set[str] = set()
 
 	def __setattr__(self, name, value):
 		super().__setattr__(name, value)
 		if name in STATE_FIELDS:
 			client.get_unreachable_hosts().discard(self.host)
+
+		if name == "status" and value == "Approved":
+			self.was_approved = True
 
 	def __enter__(self):
 		remove_site(self.host)
@@ -198,6 +215,27 @@ class FakeChurchSite:
 		self.tokens[token] = {"scope": scope, "facts": facts, "is_approver": is_approver}
 		return token
 
+	def allow(
+		self, url: str, facts: dict | None = None, is_approver: bool = False, scope: str | None = None
+	) -> dict[str, str]:
+		"""A person signs in at the authorize address and taps Allow: the {"code", "state"} that comes back.
+
+		scope: a wider scope that the person wrote into the address. facts and is_approver as in new_token.
+		"""
+		address, _separator, query = url.partition("?")
+		assert address == f"https://{self.host}{client.OAUTH_PATH.format('authorize')}", address
+		values = dict(parse_qsl(query))
+		assert values["response_type"] == "code"
+		assert values["code_challenge_method"] == "S256"
+		assert values["client_id"] == self.site_id, "The sign-in names another registration."
+		code = secrets.token_urlsafe(16)
+		self.codes[code] = {
+			**values,
+			"token": self.new_token(scope or values["scope"], facts, is_approver),
+			"scope": scope or values["scope"],
+		}
+		return {"code": code, "state": values["state"]}
+
 	def process(self, name: str) -> None:
 		self.cards[name]["status"] = "done"
 
@@ -219,6 +257,9 @@ class FakeChurchSite:
 			return self.previous_send(host, method, path, body, headers)
 
 		path, _separator, query = path.partition("?")
+		if path.startswith(client.OAUTH_PATH.format("")):
+			return self.answer_oauth(path.rpartition(".")[2], method, body, headers or {})
+
 		function = path.removeprefix(PATH)
 		self.calls.append(f"ibt_people.{function}")
 		if self.down:
@@ -236,12 +277,42 @@ class FakeChurchSite:
 
 		return 200, {"message": message}
 
+	def answer_oauth(self, function: str, method: str, body: bytes, headers: dict) -> tuple[int, dict]:
+		"""Frappe's own get_token and revoke_token: a form in, and an answer with no message."""
+		if self.down:
+			raise connections.get_error("unreachable", self.host)
+
+		assert method == "POST" and headers["Content-Type"] == "application/x-www-form-urlencoded"
+		values = dict(parse_qsl(body.decode()))
+		if function == "revoke_token":
+			self.revoked.append(values["token"])
+			self.tokens.pop(values["token"], None)
+			return 200, {}
+
+		grant = self.codes.pop(values["code"], None)
+		if (
+			not grant
+			or values["grant_type"] != "authorization_code"
+			or values["client_id"] != grant["client_id"]
+			or values["redirect_uri"] != grant["redirect_uri"]
+			or sign_in.get_challenge(values["code_verifier"]) != grant["code_challenge"]
+		):
+			return 400, {"error": "invalid_grant", "error_description": CHURCH_TEXT}
+
+		return 200, {
+			"access_token": grant["token"],
+			"refresh_token": f"refresh-{grant['token']}",
+			"token_type": "Bearer",
+			"expires_in": 3600,
+			"scope": grant["scope"],
+		}
+
 	def answer(self, function: str, method: str, path: str, query: str, body: bytes, headers: dict):
 		if self.refuse:
 			raise Refusal(self.refuse)
 
 		if function not in ENDPOINTS or not path.startswith(PATH):
-			raise Refusal("ValidationError")
+			raise Refusal("InvalidCall")
 
 		allowed_method, is_signed = ENDPOINTS[function]
 		if method != allowed_method:
@@ -249,6 +320,8 @@ class FakeChurchSite:
 
 		if is_signed:
 			self.check_signature(method, path, query, body, headers)
+		elif method == "POST" and headers.get("Content-Type") != "application/json":
+			raise Refusal("TypeError")
 
 		data = get_body(body, method)
 		if function == "connect":
@@ -265,6 +338,7 @@ class FakeChurchSite:
 		if not is_signature_shape(moment, nonce, signature):
 			raise Refusal("SignatureRefused")
 
+		# Exactly as register_site gave it, also in its letter case.
 		if site_id != self.site_id:
 			raise Refusal("UnknownSite")
 
@@ -304,6 +378,7 @@ class FakeChurchSite:
 			raise Refusal("InvalidRedirect")
 
 		self.site_id, self.key, self.status = secrets.token_hex(5), secrets.token_urlsafe(32), "Registered"
+		self.was_approved = False
 		return {"site": self.site_id, "key": self.key, "title": self.title, "interface": 1}
 
 	def connect(self, data: dict, headers: dict) -> dict:
@@ -318,7 +393,7 @@ class FakeChurchSite:
 			raise Refusal(CLOSED_STATUSES[self.status])
 
 		if not MEMBER_KEY.fullmatch(str(data.get("member_key") or "")):
-			raise Refusal("ValidationError")
+			raise Refusal("InvalidCall")
 
 		if "ibt.church" in grant["scope"].split() and grant["is_approver"]:
 			self.status = "Approved"
@@ -350,7 +425,7 @@ class FakeChurchSite:
 		return {"members": {key: self.members.get(key) for key in keys}}
 
 	def receive_contact(self, data: dict) -> dict:
-		"""receive_contact of churchit, in its order: the check, the church, the daily cap, the reference."""
+		"""receive_contact of churchit, in its order: the check, the church, the reference, the daily cap."""
 		self.check_open()
 		contact = data.get("contact")
 		if connections.get_invalid_field(contact):
@@ -359,11 +434,11 @@ class FakeChurchSite:
 		if contact.get("church") not in {church for church, _title in self.churches}:
 			raise Refusal("ChurchNotInConnection")
 
-		if len(self.cards) >= self.cards_per_day:
-			raise Refusal("DailyCapReached")
-
 		name = self.find_card(reference=contact["reference"])
 		if not name:
+			if len(self.cards) >= self.cards_per_day:
+				raise Refusal("DailyCapReached")
+
 			name = f"CONN-{len(self.cards) + 1:05d}"
 			self.cards[name] = {
 				"contact": contact,
@@ -384,7 +459,10 @@ class FakeChurchSite:
 		"""By the card name or by the reference of its reply, never both. No card still answers withdrawn."""
 		name, reference = data.get("name"), data.get("reference")
 		if bool(name) == bool(reference):
-			raise Refusal("ValidationError")
+			raise Refusal("InvalidCall")
+
+		if not self.was_approved:
+			raise Refusal(CLOSED_STATUSES[self.status])
 
 		card = self.cards.get(name or self.find_card(reference=reference))
 		if card and card["status"] == "waiting":
@@ -429,7 +507,7 @@ def get_body(body: bytes, method: str) -> dict:
 		data = None
 
 	if not isinstance(data, dict):
-		raise Refusal("ValidationError")
+		raise Refusal("InvalidCall")
 
 	return data
 
@@ -437,7 +515,7 @@ def get_body(body: bytes, method: str) -> dict:
 def get_names(data: dict, key: str) -> list:
 	names = data.get(key)
 	if not isinstance(names, list) or not 1 <= len(names) <= MAX_NAMES:
-		raise Refusal("ValidationError")
+		raise Refusal("InvalidCall")
 
 	return names
 

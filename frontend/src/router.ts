@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 
 import { boot } from "./data/boot";
+import ChurchConnected from "./screens/ChurchConnected.vue";
 import FollowUp from "./screens/FollowUp.vue";
 import People from "./screens/People.vue";
 import Present from "./screens/Present.vue";
@@ -34,6 +35,7 @@ const router = createRouter({
 		// Numbers loads its charts only when a leader opens it.
 		{ path: "/numbers", component: () => import("./screens/Numbers.vue"), meta: { tab: "numbers", leader: true } },
 		{ path: "/start", component: Start, meta: { bare: true } },
+		{ path: "/church-connected", component: ChurchConnected, meta: { bare: true } },
 		{ path: "/:rest(.*)*", redirect: "/" },
 	],
 	scrollBehavior: () => ({ top: 0 }),

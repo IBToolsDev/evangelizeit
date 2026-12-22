@@ -301,7 +301,10 @@ class TestAnotherSite(ChurchSiteTestCase):
 
 	def test_the_daily_cap_keeps_the_reply_for_later(self):
 		with FakeChurchSite(cards_per_day=1) as church:
-			connections.receive_contact(make_contact(church.id("CHR-01")))
+			contact = make_contact(church.id("CHR-01"))
+			record = connections.receive_contact(contact)
+			# A repeat finds its card before the church website counts.
+			self.assertEqual(connections.receive_contact(contact), record)
 			with self.assertRaises(connections.ChurchUnreachable) as context:
 				connections.receive_contact(make_contact(church.id("CHR-01")))
 
@@ -363,6 +366,29 @@ class TestAnotherSite(ChurchSiteTestCase):
 			self.assertEqual(church.cards["CONN-00001"]["status"], "gone")
 			self.assertTrue(church.cards["CONN-00002"]["withdrawn"])
 			self.assertEqual(connections.get_contact_statuses([(CARD, waiting)]), {waiting: "gone"})
+
+	def test_a_registration_that_was_never_approved_takes_no_withdrawal(self):
+		with FakeChurchSite() as church:
+			church.was_approved = False
+			for status, code in {
+				"Waiting": "SiteWaiting",
+				"Refused": "SiteRefused",
+				"Stopped by the app": "SiteStopped",
+			}.items():
+				church.status = status
+				with self.subTest(status=status), self.assertRaises(connections.ChurchRefused) as context:
+					connections.withdraw_contact(CARD, church.record("CONN-00001"))
+
+				self.assertEqual(context.exception.code, code)
+
+	def test_a_key_that_this_site_can_no_longer_read_is_a_refusal(self):
+		with FakeChurchSite() as church:
+			frappe.db.delete("__Auth", {"doctype": connections.SITE, "name": church.host})
+			with self.assertRaises(connections.ChurchRefused) as context:
+				connections.withdraw_contact(CARD, church.record("CONN-00001"))
+
+			self.assertEqual(context.exception.code, "SignatureRefused")
+			self.assertEqual(church.calls, [])
 
 	def test_a_withdrawal_by_reference_after_a_lost_answer_leaves_no_card(self):
 		with FakeChurchSite() as church:
@@ -607,7 +633,7 @@ class TestContactCheck(ChurchSiteTestCase):
 			"wants": {"wants": ["money"]},
 			"church_news": {"church_news": 1},
 			"consent_method": {"consent_method": "By letter"},
-			"consented_at": {"consented_at": "the day after tomorrow"},
+			"consented_at": {"consented_at": "monday"},
 			"is_adult": {"is_adult": False},
 			"nickname": {"nickname": "Theo"},
 		}
@@ -620,6 +646,28 @@ class TestContactCheck(ChurchSiteTestCase):
 			for value in values.values():
 				if isinstance(value, str) and value:
 					self.assertNotIn(value, str(context.exception))
+
+	def test_the_time_of_the_consent_is_an_iso_date_and_time(self):
+		for value in (
+			None,
+			"",
+			"2026-12-20 10:00:00",
+			"2026-12-20T10:00:00.123456",
+			"2026-12-20T10:00:00+02:00",
+		):
+			with self.subTest(value=value):
+				connections.check_contact(make_contact(consented_at=value))
+
+		for value in (
+			"1",
+			"monday",
+			"20-12-2026",
+			"2026-12-20T10:00:00+25:00",
+			"0001-01-01T00:00:00+14:00",
+			5,
+		):
+			with self.subTest(value=value), self.assertRaises(connections.ChurchRefused):
+				connections.check_contact(make_contact(consented_at=value))
 
 	def test_the_check_runs_before_any_call_on_both_paths(self):
 		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
@@ -749,10 +797,11 @@ class TestLeaderChurches(ChurchSiteTestCase):
 		):
 			hope.link(LEADER_USER, church="CHR-01", leader_churches=["CHR-01"])
 			grace.status = "Stopped"
-			# refresh() is a stub until E4: set the status that it gives.
-			frappe.db.set_value(connections.SITE, grace.host, "status", "Stopped by the church")
 			church_sites.refresh()
 
+			self.assertEqual(
+				frappe.db.get_value(connections.SITE, grace.host, "status"), "Stopped by the church"
+			)
 			self.assertEqual(connections.get_leader_churches(LEADER_USER), [hope.id("CHR-01")])
 			self.assertEqual(connections.get_church_title(grace.id("CHR-01")), "Grace Church")
 			self.assertEqual(
@@ -1038,6 +1087,8 @@ class TestChurchPaths(IntegrationTestCase):
 			self.assertEqual(connections.get_member_church(MEMBER_A), "TEST-01")
 
 	def test_another_site(self):
+		self.enterContext(self.patch_hooks(NO_PROVIDER))
+
 		with FakeChurchSite(churches=[("CHR-01", "Grace Church"), ("CHR-02", "Grace North")]) as church:
 			church.link(MEMBER_A, church="CHR-02", age="adult", leader_churches=["CHR-02"])
 			self.assertEqual(connections.get_member_church(MEMBER_A), church.id("CHR-02"))

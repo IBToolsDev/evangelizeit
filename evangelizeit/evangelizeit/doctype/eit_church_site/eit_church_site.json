@@ -2,7 +2,7 @@
  "actions": [],
  "autoname": "field:host",
  "creation": "2026-12-20 23:30:00.000000",
- "description": "A church website with churchit that this site sends replies to. The church office approves it once.",
+ "description": "A church website with Churchit that this site sends replies to. The church office approves it once.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -117,7 +117,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-20 23:30:00.000000",
+ "modified": "2026-12-21 21:15:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Church Site",

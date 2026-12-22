@@ -13,17 +13,26 @@ a port and localhost names, for a check with two local sites.
 """
 
 import ipaddress
+import json
 import re
+import socket
 from urllib.parse import urlsplit
 
+import certifi
 import frappe
+import urllib3
 from frappe import _
 
 from evangelizeit import connections
 
 MAX_HOST_LENGTH = 100
+MAX_ANSWER = 256 * 1024
 LABEL = re.compile(r"[a-z0-9-]+")
 LOCAL_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa", ".onion", ".test", ".invalid")
+PORTS = {"https": 443, "http": 80}
+TIMEOUT = urllib3.Timeout(connect=5, read=15)
+# IPv6 forms that carry an IPv4 address in their last 32 bits: IPv4-compatible, IPv4-translated and NAT64.
+IPV4_CARRIERS = tuple(map(ipaddress.IPv6Network, ("::/96", "::ffff:0:0:0/96", "64:ff9b::/96")))
 
 
 def check_address(address: str) -> str:
@@ -96,12 +105,61 @@ def is_ip_address(name: str) -> bool:
 	return True
 
 
-def resolve(host: str) -> str:
-	"""One checked public address of a host, to pin the connection to.
+def get_url(host: str) -> str:
+	"""The address of a church website: https, or http for a localhost name of the dev exception."""
+	name = host.partition(":")[0]
+	scheme = "http" if name == "localhost" or name.endswith(".localhost") else "https"
+	return f"{scheme}://{host}"
 
-	Not built yet: until the guarded client lands, it raises ChurchUnreachable with the code unreachable.
+
+def resolve(host: str) -> str:
+	"""One checked address of a host, to pin the connection to. Every address of the name must be public.
+
+	The dev exception also lets a loopback address pass. No answer, or an address that is not allowed,
+	raises ChurchUnreachable with the code unreachable.
 	"""
-	raise connections.get_error("unreachable", host)
+	parts = urlsplit(get_url(host))
+	try:
+		answers = socket.getaddrinfo(
+			parts.hostname, parts.port or PORTS[parts.scheme], type=socket.SOCK_STREAM
+		)
+	except (OSError, UnicodeError) as error:
+		raise connections.get_error("unreachable", host) from error
+
+	local = is_local_allowed()
+	addresses = [answer[4][0] for answer in answers]
+	if not addresses or not all(is_allowed(address, local) for address in addresses):
+		raise connections.get_error("unreachable", host)
+
+	return addresses[0]
+
+
+def is_allowed(address: str, local: bool) -> bool:
+	try:
+		ip = ipaddress.ip_address(address)
+	except ValueError:
+		return False
+
+	return (local and ip.is_loopback) or is_public(ip)
+
+
+def is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+	"""A global unicast address. An IPv6 address that carries an IPv4 address must carry a public one."""
+	if not ip.is_global or ip.is_multicast:
+		return False
+
+	if ip.version == 4:
+		return True
+
+	# The old site-local range (fec0::/10) is private, but Python calls it global.
+	if ip.is_site_local:
+		return False
+
+	carried = ip.ipv4_mapped
+	if carried is None and any(ip in carrier for carrier in IPV4_CARRIERS):
+		carried = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+
+	return carried is None or is_public(carried)
 
 
 def send(
@@ -111,9 +169,58 @@ def send(
 
 	Returns the HTTP status and the JSON object of the answer ({} when the body is not a JSON object). No
 	answer, a timeout, a DNS or TLS failure or an address that is not public raise ChurchUnreachable with the
-	code unreachable; a body over 256 KB raises ChurchRefused with the code answer.
-
-	Not built yet: until the guarded client lands, every call raises ChurchUnreachable with the code
-	unreachable, as a host that does not answer.
+	code unreachable; a body over 256 KB raises ChurchRefused with the code answer. The caller logs.
 	"""
-	raise connections.get_error("unreachable", host)
+	if get_host(host, is_local_allowed()) != host:
+		raise connections.get_error("unreachable", host)
+
+	address = resolve(host)
+	try:
+		with get_pool(host, address) as pool:
+			response = pool.urlopen(
+				method,
+				path,
+				body=body or None,
+				headers={**(headers or {}), "Host": host},
+				redirect=False,
+				preload_content=False,
+				retries=False,
+			)
+			data = response.read(MAX_ANSWER + 1)
+	except (urllib3.exceptions.HTTPError, OSError) as error:
+		raise connections.get_error("unreachable", host) from error
+
+	if len(data) > MAX_ANSWER:
+		raise connections.get_error("answer", host)
+
+	return response.status, get_object(data)
+
+
+def get_pool(host: str, address: str) -> urllib3.HTTPConnectionPool:
+	"""A pool of one connection to the checked address, with the TLS name check of the host."""
+	parts = urlsplit(get_url(host))
+	port = parts.port or PORTS[parts.scheme]
+	if parts.scheme == "http":
+		return urllib3.HTTPConnectionPool(address, port, timeout=TIMEOUT, retries=False, maxsize=1)
+
+	return urllib3.HTTPSConnectionPool(
+		address,
+		port,
+		server_hostname=parts.hostname,
+		assert_hostname=parts.hostname,
+		cert_reqs="CERT_REQUIRED",
+		ca_certs=certifi.where(),
+		timeout=TIMEOUT,
+		retries=False,
+		maxsize=1,
+	)
+
+
+def get_object(data: bytes) -> dict:
+	"""The JSON object of an answer body, or {} for anything else."""
+	try:
+		answer = json.loads(data)
+	except (ValueError, RecursionError):
+		return {}
+
+	return answer if isinstance(answer, dict) else {}

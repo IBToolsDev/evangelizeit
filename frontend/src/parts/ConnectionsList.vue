@@ -1,4 +1,6 @@
 <template>
+	<ChurchConnections />
+
 	<!-- Other IBTools apps: connect one that is on the site, or learn about one that is not. Never in a friend's view. -->
 	<section v-if="rows.length" class="mt-5" :aria-label="__('Connections')">
 		<p class="text-base-medium text-ink-gray-6">{{ __("Connections") }}</p>
@@ -43,8 +45,10 @@ import { Button, dialog, toast } from "frappe-ui";
 import { computed } from "vue";
 
 import { type ConnectionName, boot } from "@/data/boot";
+import { hasChurchWebsite } from "@/data/churchSites";
 import { CONNECTION_BENEFITS, canConnect, setConnection } from "@/data/member";
 import { __ } from "@/data/translate";
+import ChurchConnections from "@/parts/ChurchConnections.vue";
 import { showError } from "@/ui";
 
 interface Row {
@@ -86,6 +90,7 @@ function getSiteRows(): Row[] {
 /** Each app that is not on the site, once, with one line and a Learn more link. An app with any hook is on the site. */
 function getMissingRows(): Row[] {
 	const skip = new Set(NAMES.filter((key) => boot.connections[key].available).map((key) => boot.connections[key].title));
+	if (hasChurchWebsite.value) skip.add(boot.connections.people.title);
 	const rows: Row[] = [];
 	for (const key of NAMES) {
 		const connection = boot.connections[key];
