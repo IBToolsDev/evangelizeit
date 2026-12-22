@@ -3,6 +3,8 @@
 
 """The boot GET: the contract with frontend/src/data/boot.ts (build brief, "The boot")."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -111,6 +113,12 @@ class TestBoot(IntegrationTestCase):
 			first = get_boot()["member"]["share_key"]
 			self.assertTrue(first)
 			self.assertEqual(get_boot()["member"]["share_key"], first)
+
+	def test_a_start_that_read_no_share_key_uses_the_key_of_a_start_just_before(self):
+		with self.set_user(MEMBER_A):
+			first = get_boot()["member"]["share_key"]
+			with patch("evangelizeit.member.get_share_key", return_value=None):
+				self.assertEqual(get_boot()["member"]["share_key"], first)
 
 	def test_a_site_in_the_united_kingdom_reads_the_web(self):
 		with self.set_user(MEMBER_A):

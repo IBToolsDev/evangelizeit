@@ -5,6 +5,7 @@
 
 import frappe
 from frappe import _
+from frappe.cache_manager import clear_defaults_cache
 from frappe.utils import cint, getdate
 
 PEOPLE_PER_DAY = "eit_people_per_day"
@@ -89,6 +90,27 @@ def set_age_answer(user: str, is_adult: bool) -> None:
 
 def get_share_key(user: str) -> str | None:
 	return get_value(user, SHARE_KEY) or None
+
+
+def ensure_share_key(user: str) -> str:
+	"""The member's share key, made when there is none. Two tabs can open the app at once: the second one
+	waits here for the first and uses its key.
+	"""
+	key = get_share_key(user)
+	if key:
+		return key
+
+	frappe.db.get_value("User", user, "name", for_update=True)
+	filters = {"parent": user, "defkey": SHARE_KEY}
+	key = frappe.db.get_value("DefaultValue", filters, "defvalue", for_update=True)
+	if key:
+		# The cached defaults are from before this key.
+		clear_defaults_cache(user)
+		return key
+
+	# A GET is rolled back unless it asks for a commit.
+	frappe.local.flags.commit = True
+	return new_share_key(user)
 
 
 def new_share_key(user: str) -> str:

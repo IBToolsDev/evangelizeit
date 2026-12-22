@@ -45,11 +45,28 @@ export const isOffline = ref(!navigator.onLine);
 window.addEventListener("online", () => (isOffline.value = false));
 window.addEventListener("offline", () => (isOffline.value = true));
 
+type Method = "GET" | "POST";
+
+const TRIES = 3;
+
 /**
  * Call the server: a whitelisted method by its dotted path, or a path under /api/. A GET sends *params* in
  * the query string, a POST as JSON with the CSRF token. Resolves with `message`, or `data` for /api/resource.
  */
-export async function call<T>(path: string, params: Params = {}, method: "GET" | "POST" = "POST"): Promise<T> {
+export async function call<T>(path: string, params: Params = {}, method: Method = "POST"): Promise<T> {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await send<T>(path, params, method);
+		} catch (error) {
+			// Two members did the same thing at the same moment. The database saved nothing of this one, so it goes again.
+			const isDeadlock = error instanceof ApiError && error.type === "QueryDeadlockError";
+			if (!isDeadlock || attempt === TRIES) throw error;
+			await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 300));
+		}
+	}
+}
+
+async function send<T>(path: string, params: Params, method: Method): Promise<T> {
 	const url = new URL(path.startsWith("/") ? path : `/api/method/${path}`, window.location.origin);
 	const headers: Record<string, string> = { Accept: "application/json" };
 	const init: RequestInit = { method, headers };

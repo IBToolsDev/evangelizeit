@@ -72,15 +72,9 @@ def get_settings() -> dict:
 
 def get_member(user: str) -> dict:
 	"""The member's own settings, the share key and the age. The first boot makes the share key."""
-	share_key = member.get_share_key(user)
-	if not share_key:
-		share_key = member.new_share_key(user)
-		# A GET is rolled back unless it asks for a commit.
-		frappe.local.flags.commit = True
-
 	return {
 		**member.get_settings(user),
-		"share_key": share_key,
+		"share_key": member.ensure_share_key(user),
 		"age": get_age_status(user),
 	}
 

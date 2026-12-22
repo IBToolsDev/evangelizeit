@@ -97,15 +97,9 @@ class EitPage(Document):
 	def get_print_card(self, church_link: bool = False) -> dict:
 		"""The link of a printed card or tract and its QR code: the user's personal link, else the church link."""
 		user = frappe.session.user
-		key = None
-		if not church_link and user != "Guest":
-			key = member.get_share_key(user)
-			if not key:
-				key = member.new_share_key(user)
-				# A print is a GET, and Frappe rolls a GET back unless it asks for a commit.
-				frappe.local.flags.commit = True
-
-		church = connections.get_member_church(None if church_link or user == "Guest" else user)
+		is_personal = not church_link and user != "Guest"
+		key = member.ensure_share_key(user) if is_personal else None
+		church = connections.get_member_church(user if is_personal else None)
 		link = self.get_link(key)
 		return {
 			"link": link,
