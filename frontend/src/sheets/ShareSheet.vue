@@ -43,6 +43,7 @@ import { Button, Switch, dialog, toast } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
 import { boot } from "@/data/boot";
+import { isMinorMember } from "@/data/friends";
 import { addLog } from "@/data/logs";
 import { isSafeMode, newShareKey } from "@/data/member";
 import { church, getPrintLink, getShareLink, gospelPages, isBook } from "@/data/pages";
@@ -75,7 +76,9 @@ const rows = computed(() => {
 	return all;
 });
 const note = computed(() => {
-	const seen = __("You see the replies to your link. The app does not record who opens it.");
+	const seen = isMinorMember.value
+		? __("Your church leaders answer the replies to your link. The app does not record who opens it.")
+		: __("You see the replies to your link. The app does not record who opens it.");
 	if (isChurchLink.value) return __("The page shows {0} and no name of a member.", [church.name]);
 	if (isSafeMode.value || !boot.member.name_on_links) return `${__("The page does not show your name.")} ${seen}`;
 	return `${__("The page shows your first name.")} ${seen}`;

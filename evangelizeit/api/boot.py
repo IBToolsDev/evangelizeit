@@ -13,7 +13,7 @@ from frappe.translate import get_translations_from_apps, get_user_translations
 from frappe.utils import get_fullname, get_system_timezone
 from frappe.utils.jinja_globals import is_rtl
 
-from evangelizeit import member
+from evangelizeit import member, sharing
 from evangelizeit.connections import get_age_status, get_connection_states, get_palette_style
 from evangelizeit.roles import SYSTEM_MANAGER, is_leader, is_page_editor
 
@@ -74,6 +74,7 @@ def get_member(user: str) -> dict:
 	"""The member's own settings, the share key and the age. The first boot makes the share key."""
 	return {
 		**member.get_settings(user),
+		"name_on_links": sharing.has_name_on_links(user),
 		"share_key": member.ensure_share_key(user),
 		"age": get_age_status(user),
 	}

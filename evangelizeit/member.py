@@ -39,13 +39,13 @@ def get_number(user: str, key: str, default: int) -> int:
 
 
 def get_settings(user: str) -> dict:
-	"""The settings of the You sheet, with their defaults."""
+	"""The settings of the You sheet, with their defaults. The default of the name on links depends on the
+	member's age, so sharing.has_name_on_links has it."""
 	return {
 		"people_per_day": get_number(user, PEOPLE_PER_DAY, 5),
 		"reminder_hour": get_number(user, REMINDER_HOUR, 7),
 		"reminders_on": bool(get_number(user, REMINDERS_ON, 1)),
 		"safe_mode": bool(get_number(user, SAFE_MODE, 0)),
-		"name_on_links": bool(get_number(user, NAME_ON_LINKS, 1)),
 		"connect_hidden_until": get_value(user, CONNECT_HIDDEN_UNTIL) or None,
 	}
 

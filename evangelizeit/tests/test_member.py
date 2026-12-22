@@ -27,13 +27,13 @@ class TestMemberSettings(IntegrationTestCase):
 				"reminder_hour": 7,
 				"reminders_on": True,
 				"safe_mode": False,
-				"name_on_links": True,
 				"connect_hidden_until": None,
 			},
 		)
 
 	def test_a_member_changes_only_their_own_settings(self):
 		with self.set_user(MEMBER_A):
+			api.set_settings(name_on_links=True)
 			settings = api.set_settings(people_per_day=3, reminder_hour=0, safe_mode=True, reminders_on=False)
 
 		self.assertEqual(

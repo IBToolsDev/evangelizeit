@@ -9,7 +9,7 @@ The guest page (www/g.py) and Present in the member app use the same words, in t
 import frappe
 from frappe import _
 
-from evangelizeit import member
+from evangelizeit import connections, member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import is_safe_mode
 
 # The picture of each answer, in the order that the form shows them.
@@ -33,9 +33,18 @@ def get_sharer(key: str | None) -> str | None:
 	return user
 
 
+def has_name_on_links(user: str) -> bool:
+	"""The member's own choice. Until they choose, only the name of a member of 18 or older shows."""
+	choice = member.get_value(user, member.NAME_ON_LINKS)
+	if choice:
+		return choice == "1"
+
+	return connections.get_age_status(user) == member.ADULT
+
+
 def get_sharer_name(user: str | None) -> str:
 	"""The member's first name, or "" when the member keeps it off links or uses safe mode."""
-	if not user or is_safe_mode(user) or not member.get_settings(user)["name_on_links"]:
+	if not user or is_safe_mode(user) or not has_name_on_links(user):
 		return ""
 
 	return frappe.db.get_value("User", user, "first_name") or ""

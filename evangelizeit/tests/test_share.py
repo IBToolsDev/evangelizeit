@@ -16,6 +16,7 @@ from frappe.website.serve import get_response
 
 from evangelizeit import member, sharing
 from evangelizeit.api import guest, pages
+from evangelizeit.api.boot import get_member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people_provider import use_fake_provider
@@ -123,6 +124,20 @@ class TestGuestPage(ShareTestCase):
 		member.set_settings(MEMBER_A, safe_mode=False)
 		frappe.db.set_single_value("Eit Settings", "safe_mode_for_everyone", 1)
 		self.assertNotIn("Shared by", self.open("/g/romans-road", k=KEY))
+
+	def test_until_a_member_chooses_only_the_name_of_an_adult_shows(self):
+		member.set_value(MEMBER_A, member.NAME_ON_LINKS, None)
+		member.set_value(MEMBER_A, member.AGE, None)
+		for age, is_shown in (("adult", True), ("minor", False), (None, False)):
+			with self.subTest(age=age), use_fake_provider(ages={MEMBER_A: age}):
+				self.assertEqual(get_member(MEMBER_A)["name_on_links"], is_shown)
+				self.assertEqual("Shared by Anna" in self.open("/g/romans-road", k=KEY), is_shown)
+
+	def test_a_member_under_18_can_turn_the_name_on(self):
+		with use_fake_provider(ages={MEMBER_A: "minor"}):
+			member.set_settings(MEMBER_A, name_on_links=True)
+			self.assertTrue(get_member(MEMBER_A)["name_on_links"])
+			self.assertIn("Shared by Anna", self.open("/g/romans-road", k=KEY))
 
 	def test_after_new_link_the_old_link_has_no_sharer(self):
 		self.assertEqual(sharing.get_sharer(KEY), MEMBER_A)

@@ -50,7 +50,7 @@ Tap your picture to:
 - turn the daily prayer reminder on or off and choose its hour. You get one email a day when something is due. It gives numbers only, never a name.
 - choose how many people you pray for each day, and light or dark colors.
 - keep nothing on this phone, for a shared phone. Lists then load and save only with a signal. The app first tells you how many entries exist only on the phone.
-- show or hide your first name on your links.
+- show or hide your first name on your links. If you are under 18, it stays off until you turn it on.
 - see what your church can and cannot see.
 - download your list as a spreadsheet, or delete it for good.
 - sign out your other phones and computers.

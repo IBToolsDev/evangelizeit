@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EvangelizeIT VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-21 22:51-0856\n"
-"PO-Revision-Date: 2026-12-21 20:40-2104\n"
+"POT-Creation-Date: 2026-12-22 10:53-0656\n"
+"PO-Revision-Date: 2026-12-21 20:40-2256\n"
 "Last-Translator: church@meichthys.com\n"
 "Language: es\n"
 "Language-Team: church@meichthys.com\n"
@@ -424,11 +424,11 @@ msgstr "Todo listo."
 msgid "All my churches"
 msgstr "Todas mis iglesias"
 
-#: evangelizeit/sharing.py:80
+#: evangelizeit/sharing.py:89
 msgid "Also send me news from the church"
 msgstr "Envíame también noticias de la iglesia"
 
-#: evangelizeit/sharing.py:78
+#: evangelizeit/sharing.py:87
 #, python-brace-format
 msgid "Also send me news from {0}"
 msgstr "Envíame también noticias de {0}"
@@ -494,7 +494,7 @@ msgstr "Respondió hace {0} días"
 msgid "Answered {0} h ago"
 msgstr "Respondió hace {0} h"
 
-#: evangelizeit/sharing.py:72
+#: evangelizeit/sharing.py:81
 msgid "Anything you want to say (optional)"
 msgstr "Algo que quieras decir (opcional)"
 
@@ -688,7 +688,7 @@ msgstr "Cambiar datos"
 msgid "Change {0}"
 msgstr "Cambiar {0}"
 
-#: evangelizeit/sharing.py:93
+#: evangelizeit/sharing.py:102
 msgid "Changed your mind? This link deletes your answer at any time. Keep it."
 msgstr "¿Cambiaste de opinión? Este enlace borra tu respuesta en cualquier momento. Guárdalo."
 
@@ -737,7 +737,7 @@ msgstr "Elige una persona para poner un siguiente paso."
 msgid "Choose a reason"
 msgstr "Elige un motivo"
 
-#: evangelizeit/sharing.py:59
+#: evangelizeit/sharing.py:68
 msgid "Choose any that fit."
 msgstr "Elige las que correspondan."
 
@@ -1108,7 +1108,7 @@ msgstr "Copiado"
 
 #: evangelizeit/templates/guest/macros.html:67
 #: frontend/src/sheets/FollowUpSheet.vue:56
-#: frontend/src/sheets/ShareSheet.vue:65
+#: frontend/src/sheets/ShareSheet.vue:66
 msgid "Copy the link"
 msgstr "Copiar el enlace"
 
@@ -1322,7 +1322,7 @@ msgstr "Cada amigo que alcances puede pasar al seguimiento de tu iglesia como un
 msgid "Edit area"
 msgstr "Editar área"
 
-#: frontend/src/sheets/ShareSheet.vue:67
+#: frontend/src/sheets/ShareSheet.vue:68
 msgid "Eight cards on one sheet, with the QR code"
 msgstr "Ocho tarjetas en una hoja, con el código QR"
 
@@ -1531,7 +1531,7 @@ msgstr "Primera publicación"
 msgid "First contact within {0} hours"
 msgstr "Primer contacto en {0} horas"
 
-#: evangelizeit/sharing.py:66 frontend/src/data/friends.ts:334
+#: evangelizeit/sharing.py:75 frontend/src/data/friends.ts:334
 #: frontend/src/parts/DoorHelp.vue:4 frontend/src/screens/Start.vue:11
 #: frontend/src/sheets/AddSheet.vue:3 frontend/src/sheets/HelpSheet.vue:61
 #: frontend/src/sheets/PaperCardSheet.vue:6
@@ -1627,7 +1627,7 @@ msgstr "Porque el Hijo del hombre vino á buscar y á salvar lo que se había pe
 msgid "For the Son of man is come to seek and to save that which was lost."
 msgstr "Porque el Hijo del hombre vino á buscar y á salvar lo que se había perdido."
 
-#: frontend/src/sheets/ShareSheet.vue:86
+#: frontend/src/sheets/ShareSheet.vue:89
 #, python-brace-format
 msgid "For {0} to say yes"
 msgstr "Para que {0} diga que sí"
@@ -1841,7 +1841,7 @@ msgstr "Cómo lo pidió el residente: en la puerta, o por carta o correo a la ig
 msgid "How you know them"
 msgstr "Cómo lo conoces"
 
-#: evangelizeit/sharing.py:73
+#: evangelizeit/sharing.py:82
 msgid "I am 18 or older"
 msgstr "Tengo 18 años o más"
 
@@ -1857,7 +1857,7 @@ msgstr "AMONESTO pues, ante todas cosas, que se hagan rogativas, oraciones, peti
 msgid "I exhort therefore, that, first of all, supplications, prayers, intercessions, and giving of thanks, be made for all men;"
 msgstr "AMONESTO pues, ante todas cosas, que se hagan rogativas, oraciones, peticiones, hacimientos de gracias, por todos los hombres;"
 
-#: evangelizeit/sharing.py:62 frontend/src/parts/DoorHelp.vue:49
+#: evangelizeit/sharing.py:71 frontend/src/parts/DoorHelp.vue:49
 msgid "I have a question"
 msgstr "Tengo una pregunta"
 
@@ -1889,7 +1889,7 @@ msgstr "Os digo, que así habrá más gozo en el cielo de un pecador que se arre
 msgid "I told them"
 msgstr "Se lo dije"
 
-#: evangelizeit/sharing.py:61
+#: evangelizeit/sharing.py:70
 msgid "I trusted Christ"
 msgstr "Confié en Cristo"
 
@@ -1897,7 +1897,7 @@ msgstr "Confié en Cristo"
 msgid "I will also give you a new heart, and I will put a new spirit within you. I will take away the stony heart out of your flesh, and I will give you a heart of flesh."
 msgstr "Y os daré corazón nuevo, y pondré espíritu nuevo dentro de vosotros; y quitaré de vuestra carne el corazón de piedra, y os daré corazón de carne."
 
-#: evangelizeit/sharing.py:75
+#: evangelizeit/sharing.py:84
 msgid "If you are under 18, we keep only your first name, and we pray for you. Please talk to a parent about your questions."
 msgstr "Si eres menor de 18 años, solo guardamos tu nombre y oramos por ti. Habla con uno de tus padres sobre tus preguntas."
 
@@ -2251,11 +2251,11 @@ msgstr "Lucas 19:10"
 msgid "Mail"
 msgstr "Correo postal"
 
-#: frontend/src/sheets/ShareSheet.vue:30 frontend/src/sheets/ShareSheet.vue:129
+#: frontend/src/sheets/ShareSheet.vue:30 frontend/src/sheets/ShareSheet.vue:132
 msgid "Make a new link"
 msgstr "Crear un enlace nuevo"
 
-#: frontend/src/sheets/ShareSheet.vue:127
+#: frontend/src/sheets/ShareSheet.vue:130
 msgid "Make a new link?"
 msgstr "¿Crear un enlace nuevo?"
 
@@ -2368,7 +2368,7 @@ msgstr "Área nueva"
 msgid "New team"
 msgstr "Equipo nuevo"
 
-#: evangelizeit/sharing.py:99 frontend/src/screens/PersonView.vue:40
+#: evangelizeit/sharing.py:108 frontend/src/screens/PersonView.vue:40
 #: frontend/src/screens/Today.vue:92 frontend/src/screens/Today.vue:93
 #: frontend/src/sheets/LogSheet.vue:70
 msgid "Next"
@@ -2743,7 +2743,7 @@ msgstr "Abre las puertas de {0}"
 msgid "Open {0}"
 msgstr "Abrir {0}"
 
-#: frontend/src/sheets/ShareSheet.vue:73
+#: frontend/src/sheets/ShareSheet.vue:74
 msgid "Opens another website"
 msgstr "Abre otro sitio web"
 
@@ -2766,7 +2766,7 @@ msgstr "Opcional. Un punto para el mapa de áreas."
 msgid "Order Printed Copies"
 msgstr "Pedir copias impresas"
 
-#: frontend/src/sheets/ShareSheet.vue:73
+#: frontend/src/sheets/ShareSheet.vue:74
 msgid "Order printed copies"
 msgstr "Pedir copias impresas"
 
@@ -2845,7 +2845,7 @@ msgstr "Enlace personal"
 msgid "Phone or Email"
 msgstr "Teléfono o correo"
 
-#: evangelizeit/sharing.py:67 frontend/src/parts/DoorHelp.vue:19
+#: evangelizeit/sharing.py:76 frontend/src/parts/DoorHelp.vue:19
 #: frontend/src/sheets/HelpSheet.vue:32
 #: frontend/src/sheets/PaperCardSheet.vue:9
 msgid "Phone or email"
@@ -2872,7 +2872,7 @@ msgid "Planned by {0}"
 msgstr "Planeado por {0}"
 
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:163
-#: evangelizeit/sharing.py:69 frontend/src/parts/DoorHelp.vue:20
+#: evangelizeit/sharing.py:78 frontend/src/parts/DoorHelp.vue:20
 #: frontend/src/sheets/HelpSheet.vue:33
 #: frontend/src/sheets/PaperCardSheet.vue:10
 msgid "Please check the phone number or the email address."
@@ -2892,7 +2892,7 @@ msgstr "Escribe tu nombre."
 msgid "Please give a phone number or an email address, so that we can answer."
 msgstr "Escribe un número de teléfono o un correo para que podamos responder."
 
-#: evangelizeit/sharing.py:63 frontend/src/parts/DoorHelp.vue:47
+#: evangelizeit/sharing.py:72 frontend/src/parts/DoorHelp.vue:47
 msgid "Please pray for me"
 msgstr "Por favor, oren por mí"
 
@@ -2913,7 +2913,7 @@ msgstr "Marca que tienes 18 años o más. Si eres menor, elige solo oración y d
 msgid "Please try again later."
 msgstr "Inténtalo de nuevo más tarde."
 
-#: evangelizeit/sharing.py:64 frontend/src/parts/DoorHelp.vue:48
+#: evangelizeit/sharing.py:73 frontend/src/parts/DoorHelp.vue:48
 msgid "Please visit me"
 msgstr "Por favor, visítenme"
 
@@ -3002,7 +3002,7 @@ msgstr "Presentar o enviar"
 msgid "Present {0}"
 msgstr "Presentar {0}"
 
-#: frontend/src/sheets/ShareSheet.vue:70
+#: frontend/src/sheets/ShareSheet.vue:71
 msgid "Print a pamphlet"
 msgstr "Imprimir un folleto"
 
@@ -3010,7 +3010,7 @@ msgstr "Imprimir un folleto"
 msgid "Print area card"
 msgstr "Imprimir tarjeta del área"
 
-#: frontend/src/sheets/ShareSheet.vue:67
+#: frontend/src/sheets/ShareSheet.vue:68
 msgid "Print cards"
 msgstr "Imprimir tarjetas"
 
@@ -3101,7 +3101,7 @@ msgstr "Alcanzar"
 msgid "Reached"
 msgstr "Contactado"
 
-#: evangelizeit/sharing.py:91
+#: evangelizeit/sharing.py:100
 msgid "Read John 1"
 msgstr "Lee Juan 1"
 
@@ -3324,7 +3324,7 @@ msgstr "Buscad á Jehová mientras puede ser hallado, llamadle en tanto que est�
 msgid "Seek ye the LORD while he may be found, call ye upon him while he is near:"
 msgstr "Buscad á Jehová mientras puede ser hallado, llamadle en tanto que está cercano."
 
-#: evangelizeit/sharing.py:86
+#: evangelizeit/sharing.py:95
 msgid "Send"
 msgstr "Enviar"
 
@@ -3364,7 +3364,7 @@ msgstr "Enviar a la oficina de la iglesia"
 msgid "Send to the follow-up team"
 msgstr "Enviar al equipo de seguimiento"
 
-#: frontend/src/sheets/HelpSheet.vue:78 frontend/src/sheets/ShareSheet.vue:64
+#: frontend/src/sheets/HelpSheet.vue:78 frontend/src/sheets/ShareSheet.vue:65
 msgid "Send with my phone"
 msgstr "Enviar con mi teléfono"
 
@@ -3439,7 +3439,7 @@ msgstr "Compartir {0}"
 msgid "Shared By"
 msgstr "Compartido por"
 
-#: evangelizeit/sharing.py:98
+#: evangelizeit/sharing.py:107
 #, python-brace-format
 msgid "Shared by {0}"
 msgstr "Compartido por {0}"
@@ -3450,7 +3450,7 @@ msgstr "Compartido por {0}"
 msgid "Shared the gospel"
 msgstr "Compartí el evangelio"
 
-#: frontend/src/sheets/HelpSheet.vue:84 frontend/src/sheets/ShareSheet.vue:66
+#: frontend/src/sheets/HelpSheet.vue:84 frontend/src/sheets/ShareSheet.vue:67
 msgid "Show QR code"
 msgstr "Mostrar código QR"
 
@@ -3531,7 +3531,7 @@ msgstr "SiteRefused"
 msgid "So shall my word be that goeth forth out of my mouth: it shall not return unto me void, but it shall accomplish that which I please, and it shall prosper in the thing whereto I sent it."
 msgstr "Así será mi palabra que sale de mi boca: no volverá á mí vacía, antes hará lo que yo quiero, y será prosperada en aquello para que la envié."
 
-#: evangelizeit/sharing.py:68
+#: evangelizeit/sharing.py:77
 msgid "So that we can answer you"
 msgstr "Para que podamos responderte"
 
@@ -3731,15 +3731,15 @@ msgstr "Los equipos de menos de 5 miembros no tienen totales propios."
 msgid "Text"
 msgstr "Texto"
 
-#: frontend/src/sheets/ShareSheet.vue:64
+#: frontend/src/sheets/ShareSheet.vue:65
 msgid "Text, email or any chat app"
 msgstr "Mensaje de texto, correo o cualquier chat"
 
-#: evangelizeit/sharing.py:87 frontend/src/screens/ChurchConnected.vue:77
+#: evangelizeit/sharing.py:96 frontend/src/screens/ChurchConnected.vue:77
 msgid "Thank you"
 msgstr "Gracias"
 
-#: evangelizeit/sharing.py:88
+#: evangelizeit/sharing.py:97
 #, python-brace-format
 msgid "Thank you, {0}."
 msgstr "Gracias, {0}."
@@ -3989,15 +3989,15 @@ msgstr "El nombre que muestran las páginas para visitantes."
 msgid "The name that the church website gives itself."
 msgstr "El nombre que el sitio web de la iglesia se da a sí mismo."
 
-#: frontend/src/sheets/ShareSheet.vue:80
+#: frontend/src/sheets/ShareSheet.vue:83
 msgid "The page does not show your name."
 msgstr "La página no muestra tu nombre."
 
-#: frontend/src/sheets/ShareSheet.vue:81
+#: frontend/src/sheets/ShareSheet.vue:84
 msgid "The page shows your first name."
 msgstr "La página muestra tu nombre."
 
-#: frontend/src/sheets/ShareSheet.vue:79
+#: frontend/src/sheets/ShareSheet.vue:82
 #, python-brace-format
 msgid "The page shows {0} and no name of a member."
 msgstr "La página muestra {0} y ningún nombre de miembro."
@@ -4016,7 +4016,7 @@ msgstr "La página que esta página ofrece en otro idioma o texto bíblico."
 msgid "The pages did not load"
 msgstr "No se cargaron las páginas"
 
-#: evangelizeit/sharing.py:96
+#: evangelizeit/sharing.py:105
 msgid "The person who answers you gives you a link that deletes your answer."
 msgstr "La persona que te responda te dará un enlace que borra tu respuesta."
 
@@ -4058,7 +4058,7 @@ msgstr "La respuesta no puede ir a una iglesia. Revisa este campo: {0}."
 msgid "The resident asked us to"
 msgstr "El residente nos pidió"
 
-#: evangelizeit/setup/sample_data.py:74
+#: evangelizeit/setup/sample_data.py:76
 msgid "The sample data is here already."
 msgstr "Los datos de muestra ya están aquí."
 
@@ -4103,7 +4103,7 @@ msgstr "El pueblo, la calle y el número de casa en minúsculas, separados por |
 msgid "The verse that the member prays for this friend, by its number in the app. 0 shows the verse of the day."
 msgstr "El versículo que el miembro ora por este amigo, por su número en la aplicación. 0 muestra el versículo del día."
 
-#: frontend/src/sheets/ShareSheet.vue:70
+#: frontend/src/sheets/ShareSheet.vue:71
 msgid "The whole text to fold, with the QR code on the back"
 msgstr "El texto completo para doblar, con el código QR atrás"
 
@@ -4283,7 +4283,7 @@ msgstr "Título"
 msgid "To number"
 msgstr "Hasta el número"
 
-#: frontend/src/sheets/ShareSheet.vue:65
+#: frontend/src/sheets/ShareSheet.vue:66
 msgid "To paste it anywhere"
 msgstr "Para pegarlo donde quieras"
 
@@ -4566,7 +4566,7 @@ msgstr "Solo te contactamos si aquí dices que sí."
 msgid "We found no church near you."
 msgstr "No encontramos ninguna iglesia cerca de ti."
 
-#: evangelizeit/sharing.py:89
+#: evangelizeit/sharing.py:98
 msgid "We have your answer."
 msgstr "Recibimos tu respuesta."
 
@@ -4710,7 +4710,7 @@ msgstr "Cuándo el servidor puso esta negativa como activa. Se rechaza la visita
 msgid "When you remove someone, the app keeps no copy. Signing out other devices stops them from sending or getting anything new, but a phone keeps the first names it already has until its data is cleared."
 msgstr "Cuando quitas a alguien, la aplicación no guarda copia. Cerrar sesión en otros dispositivos les impide enviar o recibir algo nuevo, pero un teléfono conserva los nombres que ya tiene hasta que se borren sus datos."
 
-#: evangelizeit/sharing.py:70
+#: evangelizeit/sharing.py:79
 msgid "Where can we visit you?"
 msgstr "¿Dónde podemos visitarte?"
 
@@ -4731,7 +4731,7 @@ msgstr "Qué páginas enviaste y a quién"
 msgid "Which tract?"
 msgstr "¿Qué folleto?"
 
-#: evangelizeit/sharing.py:90
+#: evangelizeit/sharing.py:99
 msgid "While you wait, the Gospel of John is a good place to start reading."
 msgstr "Mientras esperas, el Evangelio de Juan es un buen lugar para empezar a leer."
 
@@ -4869,7 +4869,7 @@ msgstr "¿Te gustaría que alguien de la iglesia se comunique contigo?"
 msgid "Would you like someone from {0} to get in touch?"
 msgstr "¿Te gustaría que alguien de {0} se comunique contigo?"
 
-#: evangelizeit/sharing.py:58
+#: evangelizeit/sharing.py:67
 msgid "Would you like to tell us?"
 msgstr "¿Quieres contarnos?"
 
@@ -5017,7 +5017,7 @@ msgstr "Oraste por todos"
 msgid "You prayed for this friend on this day already."
 msgstr "Ya oraste por este amigo hoy."
 
-#: frontend/src/sheets/ShareSheet.vue:78
+#: frontend/src/sheets/ShareSheet.vue:81
 msgid "You see the replies to your link. The app does not record who opens it."
 msgstr "Ves las respuestas a tu enlace. La aplicación no registra quién lo abre."
 
@@ -5039,7 +5039,7 @@ msgstr "Escribe cómo contactarlo. La iglesia registra que te lo dijeron."
 msgid "Your account on {0} cannot connect. Ask your church office."
 msgstr "Tu cuenta en {0} no se puede conectar. Pregunta a la oficina de tu iglesia."
 
-#: evangelizeit/sharing.py:71
+#: evangelizeit/sharing.py:80
 msgid "Your address, or a place to meet"
 msgstr "Tu dirección o un lugar para vernos"
 
@@ -5060,6 +5060,10 @@ msgstr "Tu iglesia"
 msgid "Your church can see"
 msgstr "Tu iglesia puede ver"
 
+#: frontend/src/sheets/ShareSheet.vue:80
+msgid "Your church leaders answer the replies to your link. The app does not record who opens it."
+msgstr "Los líderes de tu iglesia responden a quienes contestan a tu enlace. La aplicación no registra quién lo abre."
+
 #: frontend/src/screens/Visits.vue:91
 msgid "Your church plans visit areas. When a leader gives you one, or someone asks you for a visit, it shows here."
 msgstr "Tu iglesia planea áreas de visita. Cuando un líder te dé una, o alguien te pida una visita, aparece aquí."
@@ -5073,7 +5077,7 @@ msgstr "Tu iglesia activó esto para todos."
 msgid "Your church: {0}"
 msgstr "Tu iglesia: {0}"
 
-#: frontend/src/sheets/ShareSheet.vue:66
+#: frontend/src/sheets/ShareSheet.vue:67
 msgid "Your friend scans it with a camera"
 msgstr "Tu amigo lo escanea con la cámara"
 
@@ -5094,7 +5098,7 @@ msgstr "Tu enlace"
 msgid "Your links"
 msgstr "Tus enlaces"
 
-#: frontend/src/sheets/ShareSheet.vue:133
+#: frontend/src/sheets/ShareSheet.vue:136
 msgid "Your links are new. Share them again."
 msgstr "Tus enlaces son nuevos. Compártelos otra vez."
 
@@ -5122,7 +5126,7 @@ msgstr "Tu lista, tus notas ni tus siguientes pasos"
 msgid "Your name and everything you wrote will be deleted."
 msgstr "Se borrará tu nombre y todo lo que escribiste."
 
-#: frontend/src/sheets/ShareSheet.vue:128
+#: frontend/src/sheets/ShareSheet.vue:131
 msgid "Your old links and printed cards still open the page, but their replies go to the follow-up team and no longer to you."
 msgstr "Tus enlaces viejos y tarjetas impresas aún abren la página, pero sus respuestas van al equipo de seguimiento y ya no a ti."
 
@@ -5591,7 +5595,7 @@ msgstr "{0} a {1}, lado impar"
 msgid "{0} waiting"
 msgstr "{0} en espera"
 
-#: evangelizeit/sharing.py:83
+#: evangelizeit/sharing.py:92
 #, python-brace-format
 msgid "{0} will contact you."
 msgstr "{0} se comunicará contigo."
