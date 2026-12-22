@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What Frappe's uninstall leaves behind: the leader role, the dock, members' settings and the portal menu item."""
+"""What Frappe's uninstall leaves behind: the leader role, the dock, the scheduled jobs, members' settings and the
+portal menu item."""
 
 import frappe
 
@@ -18,6 +19,12 @@ def remove_leftovers() -> None:
 	# The app's own dock, and the arrangements of it that the site and its users saved.
 	for dock in frappe.get_all("Dock", {"app": "evangelizeit"}, pluck="name"):
 		frappe.delete_doc("Dock", dock, force=True, ignore_permissions=True, delete_permanently=True)
+
+	# Frappe drops these only at the next migrate. Until then every run of each job would fail.
+	for job in frappe.get_all("Scheduled Job Type", {"method": ("like", "evangelizeit.%")}, pluck="name"):
+		frappe.delete_doc(
+			"Scheduled Job Type", job, force=True, ignore_permissions=True, delete_permanently=True
+		)
 
 	portal = frappe.get_single("Portal Settings")
 	for item in portal.get_all_menu_items():
