@@ -4,23 +4,42 @@
 import frappe
 from frappe import _
 from frappe.desk.form.assign_to import close_all_assignments
+from frappe.model import optional_fields
 from frappe.model.document import Document
 from frappe.utils import (
 	add_days,
 	add_to_date,
+	get_datetime,
 	now_datetime,
 	validate_email_address,
 	validate_phone_number,
 )
 
 from evangelizeit import connections
+from evangelizeit.evangelizeit.doctype.eit_friend.eit_friend import refuse_minor_member
+from evangelizeit.member import MINOR
 from evangelizeit.roles import is_leader
 
 WANTS = ("trusted", "question", "pray", "visit")
 # The team can answer these only with a phone number or an email address.
 WANTS_WITH_CONTACT = {"question", "visit"}
 ON_THE_PAGE = "On the page"
+# status
+OPEN_STATUSES = ("Waiting", "Assigned")
+CONTACTED = "Contacted"
+CLOSED = "Closed"
+# outcome
+REACHED = "Reached"
+NO_REPLY = "No reply"
+OUTCOMES = (REACHED, NO_REPLY, "Wrong contact", "Not interested")
 WITHDRAWN = "Withdrawn"
+# hand_over. A Sent reply is Contacted until the church has processed its record, then Closed.
+NOT_NEEDED = "Not needed"
+WAITING = "Waiting"
+QUEUED = "Queued"
+SENT = "Sent"
+FAILED = "Failed"
+WITHDRAWING = "Withdrawing"
 # The friend's own details, which a withdrawal blanks.
 FRIEND_FIELDS = (
 	"first_name",
@@ -34,21 +53,77 @@ FRIEND_FIELDS = (
 	"hand_over_error",
 )
 # The church can have a record of the reply. Failed counts too: an answer of the church can get lost.
-MAYBE_AT_CHURCH = ("Queued", "Sent", "Failed", "Withdrawing")
+MAYBE_AT_CHURCH = (QUEUED, SENT, FAILED, WITHDRAWING)
+# What only the app sets. A save by a person, in the desk or through REST, cannot change these.
+APP_FIELDS = (
+	"church",
+	"church_news",
+	"closed_at",
+	"consent_method",
+	"consent_wording",
+	"consented_at",
+	"hand_over",
+	"handed_over_at",
+	"helper",
+	"is_adult",
+	"queued_at",
+	"record",
+	"record_type",
+	"reminded_at",
+	"shared_by",
+	"withdraw_asked_at",
+	"withdraw_token",
+)
+# What people can add to a reply. It can name the friend, so it goes when the reply is blanked.
+ADDED_DOCTYPES = (
+	("File", "attached_to_doctype", "attached_to_name"),
+	("Communication", "reference_doctype", "reference_name"),
+	("ToDo", "reference_type", "reference_name"),
+	("Comment", "reference_doctype", "reference_name"),
+	("Tag Link", "document_type", "document_name"),
+)
 
 
 class EitResponse(Document):
-	"""A reply from a friend. Leaders of its church and its assignee follow it up (P3)."""
+	"""A reply from a friend. The leaders of its church and the person it is assigned to follow it up."""
 
 	def before_insert(self):
+		if not self.flags.from_guest_page:
+			refuse_minor_member(frappe.session.user)
+
 		self.set_source()
 		self.check_age()
 		self.check_wants()
 		self.start_follow_up()
 
+	def validate(self):
+		if self.is_new():
+			self.start_hand_over()
+			return
+
+		if not self.flags.ignore_permissions:
+			self.refuse_app_fields()
+
+		if self.status in OPEN_STATUSES:
+			self.closed_at = None
+		else:
+			self.finish_first_contact()
+
+	def on_update(self):
+		if self.status not in OPEN_STATUSES and self.has_value_changed("status"):
+			close_all_assignments(self.doctype, self.name, ignore_permissions=True)
+
 	def after_insert(self):
 		if self.status == "Assigned":
 			self.assign_to_sharer()
+
+	def on_trash(self):
+		if self.hand_over == WITHDRAWING and not self.flags.ignore_permissions:
+			frappe.throw(_("The church does not know yet that this friend withdrew. Please delete it later."))
+
+	def after_delete(self):
+		"""Frappe writes a Deleted Document next. It must not tell who the friend was."""
+		self.clear_details()
 
 	def set_source(self) -> None:
 		"""The guest page names the sharer itself. A member adds replies only as the one who shares."""
@@ -101,8 +176,21 @@ class EitResponse(Document):
 		self.status = "Assigned" if self.is_for_sharer else "Waiting"
 		hours = frappe.db.get_single_value("Eit Settings", "first_contact_hours")
 		self.due_at = add_to_date(now_datetime(), hours=hours)
-		self.hand_over = "Not needed"
-		for fieldname in ("outcome", "contacted_at", "closed_at", "reminded_at", "record_type", "record"):
+		self.helper = self.shared_by if self.status == "Assigned" else None
+		self.hand_over = NOT_NEEDED
+		for fieldname in (
+			"outcome",
+			"result_note",
+			"contacted_at",
+			"closed_at",
+			"reminded_at",
+			"queued_at",
+			"handed_over_at",
+			"withdraw_asked_at",
+			"record_type",
+			"record",
+			"hand_over_error",
+		):
 			self.set(fieldname, None)
 
 	@property
@@ -110,17 +198,21 @@ class EitResponse(Document):
 		"""A friend who answers a page of a member hears from that member.
 
 		A friend who says yes to the church (no page, or told in person) waits for the leaders. So does
-		every reply while document sharing is off, because then a member cannot be assigned.
+		every reply while document sharing is off, because then a member cannot be assigned, and a reply to
+		a member under 18, who gets no contact details of a stranger.
 		"""
 		if not (self.shared_by and self.page and self.consent_method == ON_THE_PAGE):
 			return False
 
-		return not frappe.get_system_settings("disable_document_sharing")
+		if connections.get_age_status(self.shared_by) == MINOR:
+			return False
+
+		return not frappe.db.get_single_value("System Settings", "disable_document_sharing")
 
 	def assign_to_sharer(self) -> None:
-		"""A ToDo for the sharer, who also counts as the one who assigned it. So Frappe sends no notice: the
-		daily digest tells the member how many friends wait, with no name. (assign_to.add checks the rights
-		of the session, and here that is a guest.)"""
+		"""A ToDo for the sharer, who also counts as the one who assigned it. So Frappe sends no notice with a
+		link to the desk: Today shows the reply. (assign_to.add checks the rights of the session, and here
+		that is a guest.)"""
 		frappe.get_doc(
 			{
 				"doctype": "ToDo",
@@ -133,9 +225,136 @@ class EitResponse(Document):
 			}
 		).insert(ignore_permissions=True)
 
-	def blank(self) -> None:
-		"""Remove everything that tells who the friend is or what the friend said."""
-		for fieldname in FRIEND_FIELDS:
+	@property
+	def is_blank(self) -> bool:
+		"""The friend's details are gone. Every reply has a first name until then."""
+		return not self.first_name
+
+	@property
+	def never_went(self) -> bool:
+		"""It failed the check when it arrived, so the job never sent it."""
+		return self.hand_over == FAILED and not self.queued_at
+
+	@property
+	def can_go_to_church(self) -> bool:
+		return bool(self.is_adult and not self.is_blank and connections.can_hand_over(self.church))
+
+	@property
+	def may_be_handed_over(self) -> bool:
+		"""After the first contact. The friend's consent covers a hand-over after no answer too. A wrong
+		contact, or a friend who is not interested, stays here."""
+		is_wanted = self.outcome == REACHED or (self.outcome == NO_REPLY and self.consent_method)
+		return bool(is_wanted and self.can_go_to_church)
+
+	def start_hand_over(self) -> None:
+		"""A new reply waits for the first contact, or goes to the church at once when the church chose that.
+
+		A reply that the church can never take shows why now, and still waits here for its first contact.
+		"""
+		if not self.can_go_to_church:
+			return
+
+		try:
+			connections.check_contact(self.get_contact())
+		except connections.ChurchRefused as error:
+			self.hand_over = FAILED
+			self.hand_over_error = str(error)
+			return
+
+		if frappe.db.get_single_value("Eit Settings", "hand_over_at_once"):
+			self.queue()
+		else:
+			self.hand_over = WAITING
+
+	def queue(self) -> None:
+		"""The next run of the job (jobs/hand_over.py) hands the reply to its church."""
+		self.update({"hand_over": QUEUED, "queued_at": now_datetime(), "hand_over_error": None})
+
+	def get_contact(self) -> dict:
+		"""The reply as a church takes it: the contact keys of the people provider, with None for what is empty."""
+		is_email = "@" in (self.contact or "")
+		source = frappe.db.get_value("Eit Page", self.page, "title") if self.page else self.source
+		return {
+			"reference": self.name,
+			"source_app": "EvangelizeIT",
+			"first_name": self.first_name,
+			"last_name": self.last_name or None,
+			"email": self.contact if is_email else None,
+			"phone": self.contact if self.contact and not is_email else None,
+			"address": self.address or None,
+			"message": self.message or None,
+			"wants": (self.wants or "").split(),
+			"how_heard": f"EvangelizeIT: {source}"[:140] if source else "EvangelizeIT",
+			"church": self.church or None,
+			"language": self.language or None,
+			"church_news": bool(self.church_news),
+			"consent_method": self.consent_method or None,
+			"consent_wording": self.consent_wording or None,
+			"consented_at": get_datetime(self.consented_at).isoformat() if self.consented_at else None,
+			"is_adult": self.is_adult,
+		}
+
+	def close(self, outcome: str, note: str, last_name: str, to_church: bool) -> None:
+		"""Keep how the first contact went. *to_church* asks to hand the reply over; validate queues it."""
+		if outcome not in OUTCOMES:
+			frappe.throw(_("Choose how the first contact went."))
+
+		self.update({"outcome": outcome, "result_note": note or None})
+		if last_name and self.is_adult:
+			self.last_name = last_name
+
+		to_church = to_church and self.may_be_handed_over
+		is_started = self.hand_over in (QUEUED, SENT, FAILED) and not self.never_went
+		if not is_started or (to_church and self.hand_over == FAILED):
+			self.hand_over = WAITING if to_church else NOT_NEEDED
+
+		self.status = CONTACTED if outcome == REACHED or self.hand_over != NOT_NEEDED else CLOSED
+
+	def finish_first_contact(self) -> None:
+		"""A reply that is contacted or closed, in the app or in the desk, goes to its church when it can."""
+		self.helper = None
+		self.closed_at = self.closed_at or now_datetime()
+		if self.outcome in OUTCOMES or self.status == CONTACTED:
+			self.contacted_at = self.contacted_at or now_datetime()
+
+		if self.hand_over != WAITING or self.outcome not in OUTCOMES:
+			return
+
+		if self.may_be_handed_over:
+			self.queue()
+		else:
+			self.hand_over = NOT_NEEDED
+
+	def refuse_app_fields(self) -> None:
+		"""A read-only field is only read only in the form, so REST could name another church or a record."""
+		changed = next((field for field in APP_FIELDS if self.has_value_changed(field)), None)
+		if changed:
+			label = _(self.meta.get_label(changed))
+			frappe.throw(_("{0} is set by the app, so you cannot change it.").format(label))
+
+		if self.outcome == WITHDRAWN and self.has_value_changed("outcome"):
+			frappe.throw(_("To withdraw this reply, use its delete link or Follow-up in the app."))
+
+	def blank(self, keep_wants: bool = False) -> None:
+		"""Remove everything that tells who the friend is or what the friend said, also what people added.
+
+		After 30 days the reply keeps what the friend asked for (keep_wants). A withdrawal keeps nothing.
+		"""
+		wants = self.wants
+		self.clear_details()
+		self.wants = wants if keep_wants else None
+		self.helper = None
+		for doctype, type_field, name_field in ADDED_DOCTYPES:
+			filters = {type_field: self.doctype, name_field: self.name}
+			for name in frappe.get_all(doctype, filters, pluck="name"):
+				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True, delete_permanently=True)
+
+		# A save does not write these, and a tag can name the friend.
+		desk_fields = {"_user_tags": None, "_comments": None, "_assign": None}
+		frappe.db.set_value(self.doctype, self.name, desk_fields, update_modified=False)
+
+	def clear_details(self) -> None:
+		for fieldname in (*FRIEND_FIELDS, *optional_fields):
 			self.set(fieldname, None)
 
 	@staticmethod
@@ -163,50 +382,87 @@ def withdraw(name: str) -> bool:
 	function never calls another app.
 	"""
 	reply = frappe.get_doc("Eit Response", name, for_update=True)
-	is_at_church = reply.hand_over in MAYBE_AT_CHURCH
+	is_at_church = reply.hand_over in MAYBE_AT_CHURCH and not reply.never_went
 	if reply.outcome == WITHDRAWN:
 		return is_at_church
 
 	reply.blank()
-	reply.update({"status": "Closed", "outcome": WITHDRAWN, "closed_at": now_datetime(), "church_news": 0})
+	reply.update({"status": CLOSED, "outcome": WITHDRAWN, "closed_at": now_datetime(), "church_news": 0})
 	if is_at_church:
-		reply.update({"hand_over": "Withdrawing", "withdraw_asked_at": now_datetime()})
+		# The job counts its own reminders from here (jobs/hand_over.py).
+		reply.update({"hand_over": WITHDRAWING, "withdraw_asked_at": now_datetime(), "reminded_at": None})
 	else:
-		reply.hand_over = "Not needed"
+		reply.hand_over = NOT_NEEDED
 
 	reply.save(ignore_permissions=True)
-	close_all_assignments(reply.doctype, reply.name, ignore_permissions=True)
 	return is_at_church
 
 
 def get_status_word(reply: dict) -> str:
-	"""What the sharer may know about a reply: one word."""
-	if reply["hand_over"] == "Sent":
+	"""What the sharer may know about a reply: one word. A reply is with the church once the church processed it."""
+	if reply["hand_over"] == SENT and reply["status"] == CLOSED:
 		return "With the church"
 
-	return reply["status"] if reply["status"] in ("Contacted", "Closed") else "Waiting"
+	return reply["status"] if reply["status"] in (CONTACTED, CLOSED) else "Waiting"
 
 
 def forget_sharer(user, method=None) -> None:
-	"""User on_trash: a reply keeps no link to a deleted member, so the link does not stop the delete."""
+	"""User on_trash: no reply keeps a link to a deleted member, so the link does not stop the delete.
+
+	What that member had to answer waits for the team again.
+	"""
 	response = frappe.qb.DocType("Eit Response")
 	frappe.qb.update(response).set(response.shared_by, None).where(response.shared_by == user.name).run()
+	assigned = response.helper == user.name
+	frappe.qb.update(response).set(response.status, "Waiting").set(response.reminded_at, None).where(
+		assigned & (response.status == "Assigned")
+	).run()
+	frappe.qb.update(response).set(response.helper, None).where(assigned).run()
+
+
+def can_lead(user: str, church: str | None) -> bool:
+	"""The user leads this church. A reply with no church is for leaders of every church."""
+	if not is_leader(user):
+		return False
+
+	churches = connections.get_leader_churches(user)
+	return churches is None or church in churches
 
 
 def has_permission(doc, ptype=None, user=None) -> bool:
-	"""Every member adds a reply (before_insert sets who shared it). Leaders and the assignee read it.
+	"""Every member adds a reply (before_insert sets who shared it). Leaders of its church work it, and the
+	person it is assigned to reads it.
 
-	P3 narrows leaders to the replies of their churches.
+	The church and the assignee come from the database, because *doc* holds what a request wants to save.
+	The assignee is the helper field, not _assign: any member can make a ToDo on a reply and get into _assign.
+	It is not named assigned_to, because Frappe's own assignment writes a field of that name with no check.
 	"""
 	user = user or frappe.session.user
 	if ptype == "create":
 		return user != "Guest"
 
-	return is_leader(user) or (
-		ptype in (None, "read") and user in frappe.parse_json(doc.get("_assign") or "[]")
-	)
+	kept = doc.name and frappe.db.get_value(doc.doctype, doc.name, ["church", "helper"], as_dict=True)
+	reply = kept or doc
+	if can_lead(user, reply.church):
+		return True
+
+	return ptype in (None, "read") and bool(reply.helper) and reply.helper == user
 
 
 def get_permission_query_conditions(user: str | None = None, doctype: str | None = None) -> str:
-	"""Leaders list every reply (P3 stub: P3 narrows leaders to their churches and adds the assignee)."""
-	return "" if is_leader(user) else "1=0"
+	"""Leaders list the replies of their churches, and everyone the replies assigned to them."""
+	user = user or frappe.session.user
+	table = "`tabEit Response`"
+	assigned = f"{table}.helper = {frappe.db.escape(user)}"
+	if not is_leader(user):
+		return assigned
+
+	churches = connections.get_leader_churches(user)
+	if churches is None:
+		return ""
+
+	if not churches:
+		return assigned
+
+	names = ", ".join(frappe.db.escape(church) for church in churches)
+	return f"({table}.church in ({names}) or {assigned})"

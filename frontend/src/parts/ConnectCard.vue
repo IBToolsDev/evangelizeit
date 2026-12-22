@@ -23,6 +23,7 @@ import { computed, ref } from "vue";
 
 import { boot } from "@/data/boot";
 import { CONNECTION_BENEFITS, hideConnectCard, setConnection } from "@/data/member";
+import { loadReplies } from "@/data/replies";
 import { __ } from "@/data/translate";
 import { showError } from "@/ui";
 
@@ -34,6 +35,8 @@ async function connect(): Promise<void> {
 	try {
 		await setConnection("people", true);
 		toast.success(__("Connected to {0}", [connection.value.title]));
+		// Each open reply can go to the church now.
+		await loadReplies();
 	} catch (error) {
 		showError(error);
 	} finally {

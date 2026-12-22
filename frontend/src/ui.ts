@@ -15,7 +15,7 @@ const narrow = window.matchMedia("(max-width: 1023.98px)");
 export const isMobile = ref(narrow.matches);
 narrow.addEventListener("change", (event) => (isMobile.value = event.matches));
 
-export type SheetName = "" | "you" | "log" | "add" | "edit" | "share" | "qr" | "help" | "followup" | "contact" | "door" | "sees" | "review" | "signin" | "churchsite";
+export type SheetName = "" | "you" | "log" | "add" | "edit" | "share" | "qr" | "help" | "followup" | "contact" | "door" | "sees" | "review" | "signin" | "papercard" | "churchsite";
 
 /** The open sheet and what it is about. One sheet is open at a time. */
 export const sheet = reactive({

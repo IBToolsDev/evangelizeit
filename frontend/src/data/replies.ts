@@ -1,9 +1,9 @@
-import { computed, reactive } from "vue";
+import { computed, reactive, ref, shallowRef, watch } from "vue";
 
+import { ApiError, call } from "./api";
 import { boot } from "./boot";
 import type { Friend, Tone } from "./friends";
-import { hoursAgo, mockSave } from "./mock";
-import { type SaveState, insert } from "./outbox";
+import { type SaveState, callLater, discard, insert, newUuid, refusedItems, waitingItems } from "./outbox";
 import { getShareLink } from "./pages";
 import { __ } from "./translate";
 
@@ -22,25 +22,60 @@ export const WANTS: Record<Want, string> = {
 /** Where a reply is in Follow-up: waiting for a person, assigned to one, or contacted. */
 export type ReplyStatus = "Waiting" | "Assigned" | "Contacted";
 
+/** How the first contact went (Eit Response.outcome). */
+export type Outcome = "Reached" | "No reply" | "Wrong contact" | "Not interested";
+
+/** The words for each outcome. */
+export const OUTCOMES: Record<Outcome, string> = {
+	Reached: __("We talked"),
+	"No reply": __("No answer"),
+	"Wrong contact": __("Wrong contact"),
+	"Not interested": __("Not interested"),
+};
+
 /** What the member does after the first contact. */
 export type NextAfterContact = "office" | "mine" | "close";
 
-/** A person who answered a page, a card, a visit or the website (Eit Response). Mock data until phase P3 reads the server. */
+/** Where a reply is on its way to the church (Eit Response.hand_over). */
+export type HandOver = "Not needed" | "Waiting" | "Queued" | "Sent" | "Failed";
+
+/** A person who answered a page, a card, a visit or the website (Eit Response), as api/follow_up.py sends it. */
 export interface Reply {
 	name: string;
 	first_name: string;
+	last_name: string;
 	tone: Tone;
 	wants: Want[];
 	message: string;
-	/** Where the answer came from, such as "Door, 14 Oak Street". */
+	is_adult: boolean;
+	/** Where the answer came from, such as "Your link, The Romans Road". */
 	source_label: string;
 	creation: string;
 	status: ReplyStatus;
-	/** The user who makes the first contact. */
+	/** The user who makes the first contact, or who made it. */
 	assigned_to: string | null;
-	/** How to reach the person, such as "Phone 555-0110". */
+	assigned_name: string;
+	/** A phone number or an email address. */
 	contact: string;
-	outcome: string;
+	address: string;
+	outcome: Outcome | "";
+	/** What the person who made the first contact wrote. */
+	result_note: string;
+	hand_over: HandOver;
+	/** Why the church did not take the reply, for leaders. */
+	hand_over_error: string;
+	/** The church processed the reply, so it follows up from here. */
+	is_with_church: boolean;
+	church_title: string;
+	/** The church can take this reply after the first contact. */
+	can_hand_over: boolean;
+	withdraw_link: string;
+}
+
+/** A withdrawal that the app could not tell the church. A leader tells the church by hand. */
+export interface Withdrawal {
+	name: string;
+	text: string;
 }
 
 /** A person who can make a first contact. */
@@ -49,29 +84,60 @@ export interface TeamMember {
 	label: string;
 }
 
-const OTHERS: TeamMember[] = [
-	{ value: "ruth.miller@example.com", label: "Ruth Miller" },
-	{ value: "pastor.cole@example.com", label: "Pastor Cole" },
-	{ value: "ben.ortiz@example.com", label: "Ben Ortiz" },
-	{ value: "grace.lee@example.com", label: "Grace Lee" },
-];
+interface FollowUp {
+	replies: Reply[];
+	withdrawals: Withdrawal[];
+}
+
+const FOLLOW_UP_API = "evangelizeit.api.follow_up";
+const CLOSE = `${FOLLOW_UP_API}.close`;
+const TONES: Tone[] = ["amber", "green", "blue", "violet", "red"];
+
+/** Everyone who can take a reply, for leaders. */
+const helpers = shallowRef<TeamMember[]>([]);
 
 /** The people who can take a reply, the signed-in member first as "Me". */
-export const team = computed<TeamMember[]>(() => [{ value: boot.user.name, label: __("Me") }, ...OTHERS]);
-
-/** Answers that leaders and the assignee see, newest first. */
-export const replies = reactive<Reply[]>([
-	mock("maria", "Maria", "violet", ["question"], "I never heard it put that way. Can I ask you something?", "Your link, The Romans Road", 2, "Assigned", "Text 555-0148"),
-	mock("robert", "Robert", "green", ["visit"], "Home most evenings after six.", "Door, 14 Oak Street", 20, "Assigned", "Phone 555-0110"),
-	mock("lena", "Lena", "amber", ["trusted", "question"], "I prayed while I read it. What happens now?", "QR card, town fair", 5, "Waiting", "Email lena.m@example.com"),
-	mock("dale", "Dale", "gray", ["pray"], "I lost my job in November.", "Church website", 7, "Waiting", "Text 555-0175"),
-	mock("keisha", "Keisha", "blue", ["question"], "What time is the service?", "Ben’s link, Come with me on Sunday", 27, "Waiting", "Phone 555-0199"),
-	{
-		...mock("sam", "Sam", "red", ["question"], "", "Door, Maple Street", 80, "Contacted", ""),
-		assigned_to: "ruth.miller@example.com",
-		outcome: "Coming to the Tuesday study.",
-	},
+export const team = computed<TeamMember[]>(() => [
+	{ value: boot.user.name, label: __("Me") },
+	...helpers.value.filter((member) => member.value !== boot.user.name),
 ]);
+
+/** Answers that leaders and the assignee see, newest first. They stay in memory: this phone keeps no friend's contact. */
+export const replies = reactive<Reply[]>([]);
+/** The withdrawals that this leader has to tell the church. */
+export const withdrawals = ref<Withdrawal[]>([]);
+/** True until the first answer of the server. */
+export const isLoadingReplies = ref(true);
+/** Why the replies did not load. */
+export const repliesError = ref("");
+
+/** Get the replies that the member may work. */
+export async function loadReplies(): Promise<void> {
+	try {
+		const fresh = await call<FollowUp>(`${FOLLOW_UP_API}.get_follow_up`, {}, "GET");
+		// A first contact that waits on this phone counts as done here.
+		const closed = waitingItems.value.filter((item) => item.method === CLOSE).map((item) => item.doc.name);
+		const rows = fresh.replies.map((reply) => ({
+			...reply,
+			wants: reply.wants.length ? reply.wants : (["contact"] as Want[]),
+			tone: getTone(reply.name),
+			status: closed.includes(reply.name) ? "Contacted" : reply.status,
+		}));
+		replies.splice(0, replies.length, ...rows);
+		withdrawals.value = fresh.withdrawals;
+		repliesError.value = "";
+	} catch (error) {
+		if (!(error instanceof ApiError)) throw error;
+		repliesError.value = error.message;
+	} finally {
+		isLoadingReplies.value = false;
+	}
+}
+
+/** Get the people whom a leader can assign. */
+export async function loadTeam(): Promise<void> {
+	helpers.value = await call<TeamMember[]>(`${FOLLOW_UP_API}.get_team`, {}, "GET");
+}
 
 /** How many answers wait for someone to take them. */
 export const waitingCount = computed(() => replies.filter((reply) => reply.status === "Waiting").length);
@@ -88,25 +154,93 @@ export function getReplies(status: ReplyStatus): Reply[] {
 
 /** The full name of a user who can take a reply. */
 export function getFullName(user: string): string {
-	return [...OTHERS, { value: boot.user.name, label: boot.user.full_name }].find((member) => member.value === user)?.label ?? user;
+	if (user === boot.user.name) return boot.user.full_name;
+	const helper = helpers.value.find((member) => member.value === user)?.label;
+	return helper ?? (replies.find((reply) => reply.assigned_to === user)?.assigned_name || user);
 }
 
 /** Give an answer to a person for the first contact. */
 export function assignReply(reply: Reply, user: string): Promise<SaveState> {
-	Object.assign(reply, { status: "Assigned", assigned_to: user });
-	return mockSave();
+	return change("assign", { name: reply.name, user });
 }
 
 /** Give an answer back to the team ("I can't this week"), or undo an assignment. */
 export function unassignReply(reply: Reply): Promise<SaveState> {
-	Object.assign(reply, { status: "Waiting", assigned_to: null });
-	return mockSave();
+	return change("give_back", { name: reply.name });
 }
 
-/** Note the first contact, what happened and what comes next. *lastName* goes to the church office only. */
-export function markContacted(reply: Reply, outcome: string, _next: NextAfterContact, _lastName = ""): Promise<SaveState> {
-	Object.assign(reply, { status: "Contacted", assigned_to: reply.assigned_to || boot.user.name, outcome: outcome || __("Contacted.") });
-	return mockSave();
+/** Send an answer to the church again, after the hand-over failed. */
+export function retryHandOver(reply: Reply): Promise<SaveState> {
+	return change("retry", { name: reply.name });
+}
+
+/** Note the first contact: how it went, a note for the leaders, and whether the church office gets the friend. */
+export async function markContacted(reply: Reply, outcome: Outcome, note: string, next: NextAfterContact, lastName = ""): Promise<SaveState> {
+	const id = newUuid();
+	const params = { name: reply.name, outcome, note, last_name: lastName, to_church: next === "office" };
+	try {
+		const { state } = await callLater(CLOSE, "Eit Response", params, __("Contacted {0}", [reply.first_name]), { id });
+		if (state === "sent") await loadReplies();
+		else Object.assign(getReply(reply.name) ?? {}, { status: "Contacted", outcome, result_note: note });
+		return state;
+	} catch (error) {
+		await discardRefused(id);
+		throw error;
+	}
+}
+
+/** The person asked to withdraw: the details are deleted. True when the church is told too. */
+export async function withdrawReply(reply: Reply): Promise<boolean> {
+	const isAtChurch = await call<boolean>(`${FOLLOW_UP_API}.withdraw_reply`, { name: reply.name });
+	await loadReplies();
+	return isAtChurch;
+}
+
+/** The leader told the church about a withdrawal. */
+export function finishWithdrawal(withdrawal: Withdrawal): Promise<SaveState> {
+	return change("finish_withdrawal", { name: withdrawal.name });
+}
+
+/** The link that deletes the answer, for the person at the first contact. */
+export function getWithdrawLink(reply: Reply): string {
+	return window.location.origin + reply.withdraw_link;
+}
+
+/** What a leader types from a paper card. */
+export interface PaperCard {
+	first_name: string;
+	last_name: string;
+	contact: string;
+	wants: Want[];
+	message: string;
+	is_adult: boolean;
+}
+
+/** A paper card that a friend filled in. It waits for the team like every other answer. */
+export async function addPaperCard({ wants, is_adult, ...values }: PaperCard): Promise<SaveState> {
+	const doc = {
+		...values,
+		wants: wants.join("\n"),
+		is_adult: Number(is_adult),
+		consent_method: "Told a member",
+		consent_wording: "The friend filled in a paper card and agreed that the church may contact them.",
+		source: "Paper card",
+	};
+	const { state } = await insertReply(doc, __("Paper card of {0}", [values.first_name]));
+	if (state === "sent") await loadReplies();
+	return state;
+}
+
+/** Only with a signal: another leader can work the same reply at this moment. */
+async function change(method: string, params: Record<string, unknown>): Promise<SaveState> {
+	await call(`${FOLLOW_UP_API}.${method}`, params);
+	await loadReplies();
+	return "sent";
+}
+
+/** The same color for the same reply every time. */
+function getTone(name: string): Tone {
+	return TONES[Number.parseInt(name.slice(0, 6), 16) % TONES.length];
 }
 
 /** What a friend typed in the reply form on the member's phone. */
@@ -134,8 +268,25 @@ export async function addReply({ consent, wants, ...values }: PresentedReply): P
 		consent_method: "On the page",
 		consent_wording: `${consent} [${values.language}]`,
 		source: "Personal link",
+		shared_by: boot.user.name,
 	};
-	return (await insert("Eit Response", doc, __("Answer from {0}", [values.first_name]))).state;
+	return (await insertReply(doc, __("Answer from {0}", [values.first_name]))).state;
+}
+
+/** Save a reply. The form stays open when the server refuses it, so the phone keeps no second copy. */
+async function insertReply(doc: Record<string, unknown>, label: string): Promise<{ name: string; state: SaveState }> {
+	const id = newUuid();
+	try {
+		return await insert("Eit Response", doc, label, { id });
+	} catch (error) {
+		await discardRefused(id);
+		throw error;
+	}
+}
+
+async function discardRefused(id: string): Promise<void> {
+	const refused = refusedItems.value.find((item) => item.id === id);
+	if (refused) await discard(refused);
 }
 
 /** "Ask the church to help": the friend said yes to the member in person, so the reply waits for the team. */
@@ -149,7 +300,7 @@ export async function askChurchToHelp(friend: Friend, contact: string, note: str
 		consent_wording: "The friend agreed in person that the church may contact them.",
 		source: "Told a member",
 	};
-	return insert("Eit Response", doc, __("Ask the church to help {0}", [friend.first_name]));
+	return insertReply(doc, __("Ask the church to help {0}", [friend.first_name]));
 }
 
 /** The link on which a friend says yes to contact from the church. It names the member, never the friend. */
@@ -157,27 +308,17 @@ export function getConsentLink(_friend: Friend): string {
 	return getShareLink("yes");
 }
 
-/** The person asked to withdraw: the details are blanked, or the church notes that they withdrew. */
-export async function withdrawReply(reply: Reply): Promise<void> {
-	replies.splice(replies.indexOf(reply), 1);
-}
-
-/** The link that deletes the answer, for the person at the first contact. */
-export function getWithdrawLink(reply: Reply): string {
-	return `${window.location.origin}/g/withdraw/${reply.name}`;
-}
-
-function mock(
-	name: string,
-	firstName: string,
-	tone: Tone,
-	wants: Want[],
-	message: string,
-	source: string,
-	hours: number,
-	status: ReplyStatus,
-	contact: string,
-): Reply {
-	const assignedTo = status === "Assigned" ? boot.user.name : null;
-	return { name, first_name: firstName, tone, wants, message, source_label: source, creation: hoursAgo(hours), status, assigned_to: assignedTo, contact, outcome: "" };
-}
+// Today and Follow-up show the replies, so they load as soon as the boot names the member.
+watch(
+	() => boot.user?.name,
+	(user) => {
+		if (!user) return;
+		loadReplies();
+		if (boot.is_leader) loadTeam().catch(() => undefined);
+	},
+	{ immediate: true },
+);
+document.addEventListener("visibilitychange", () => {
+	if (document.visibilityState === "visible" && boot.user) loadReplies();
+});
+window.addEventListener("online", () => boot.user && loadReplies());

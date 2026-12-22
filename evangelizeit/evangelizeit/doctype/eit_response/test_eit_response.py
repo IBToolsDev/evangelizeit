@@ -7,7 +7,9 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
+from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import get_status_word, withdraw
+from evangelizeit.private import PrivateRecordError
 from evangelizeit.tests.fake_people_provider import use_fake_provider
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
 
@@ -45,6 +47,7 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		make_test_users()
+		insert_starter_pages()
 
 	def setUp(self):
 		frappe.db.set_single_value("System Settings", "disable_document_sharing", 0)
@@ -82,6 +85,41 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 
 		frappe.db.set_single_value("System Settings", "disable_document_sharing", 1)
 		self.assertEqual(make_reply().status, "Waiting")
+
+	def test_a_member_under_18_sends_no_friend_and_gets_no_reply_to_answer(self):
+		with use_fake_provider(ages={MEMBER_A: "minor"}):
+			reply = make_reply(contact="maria@example.com", is_adult=1)
+			self.assertEqual((reply.shared_by, reply.status), (MEMBER_A, "Waiting"))
+			self.assertEqual(get_open_todos(reply), [])
+
+			for method in ("On the page", "Told a member"):
+				with (
+					self.subTest(method=method),
+					self.set_user(MEMBER_A),
+					self.assertRaises(PrivateRecordError),
+				):
+					make_reply(from_guest_page=False, consent_method=method, **BY_EMAIL)
+
+	def test_a_request_cannot_claim_to_come_from_the_guest_page(self):
+		with self.set_user(MEMBER_A):
+			reply = frappe.get_doc(
+				{
+					"doctype": "Eit Response",
+					"first_name": "Maria",
+					"wants": "pray",
+					"page": "romans-road",
+					"consent_method": "On the page",
+					"shared_by": MEMBER_B,
+					"flags": {"from_guest_page": True},
+				}
+			).insert()
+		self.assertEqual(reply.shared_by, MEMBER_A)
+
+	def test_a_friend_who_answers_on_a_leaders_phone_hears_from_that_leader(self):
+		with self.set_user(LEADER_USER):
+			reply = make_reply(from_guest_page=False, shared_by=LEADER_USER)
+		self.assertEqual(reply.status, "Assigned")
+		self.assertEqual(get_open_todos(reply), [LEADER_USER])
 
 	def test_the_church_comes_from_the_sharer(self):
 		with use_fake_provider(member_churches={MEMBER_A: "TEST-02"}):
@@ -155,7 +193,8 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 		for hand_over in ("Queued", "Sent", "Failed"):
 			with self.subTest(hand_over=hand_over), use_fake_provider() as provider:
 				reply = make_reply(**BY_EMAIL)
-				reply.db_set({"hand_over": hand_over, "record_type": "Test Card", "record": "TC-0001"})
+				went = {"queued_at": now_datetime(), "record_type": "Test Card", "record": "TC-0001"}
+				reply.db_set({"hand_over": hand_over, **went})
 				provider.CARDS["TC-0001"] = {"contact": {}, "status": "waiting", "withdrawn": False}
 				self.assertTrue(withdraw(reply.name))
 				self.assertTrue(withdraw(reply.name))
