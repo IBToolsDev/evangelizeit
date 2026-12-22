@@ -4,13 +4,14 @@
 			<p class="text-base-medium text-ink-gray-6">{{ __("For leaders") }}</p>
 			<ul class="mt-1 divide-y divide-outline-gray-1">
 				<li>
-					<button class="flex min-h-14 w-full items-center gap-4 text-start text-lg text-ink-gray-8" @click="go('/follow-up')">
+					<button class="flex min-h-14 w-full items-center gap-4 px-2 text-start text-lg text-ink-gray-8" @click="go('/follow-up')">
 						<span class="lucide-message-circle-reply size-5 text-ink-gray-6" aria-hidden="true" /><span class="flex-1">{{ __("Follow-up") }}</span>
-						<span class="text-lg text-accent-ink">{{ __("{0} waiting", [waitingCount]) }}</span>
+						<span v-if="waitingCount" class="text-lg text-accent-ink">{{ __("{0} waiting", [waitingCount]) }}</span>
+						<span v-else class="lucide-chevron-right size-5 text-ink-gray-6 rtl:-scale-x-100" aria-hidden="true" />
 					</button>
 				</li>
 				<li>
-					<button class="flex min-h-14 w-full items-center gap-4 text-start text-lg text-ink-gray-8" @click="go('/numbers')">
+					<button class="flex min-h-14 w-full items-center gap-4 px-2 text-start text-lg text-ink-gray-8" @click="go('/numbers')">
 						<span class="lucide-chart-no-axes-column size-5 text-ink-gray-6" aria-hidden="true" /><span class="flex-1">{{ __("Numbers") }}</span>
 						<span class="lucide-chevron-right size-5 text-ink-gray-6 rtl:-scale-x-100" aria-hidden="true" />
 					</button>
@@ -29,7 +30,7 @@
 				:description="boot.member.reminders_on ? __('Every day at {0}, by email', [reminderTime]) : __('Off')"
 				@update:model-value="(value: boolean) => save({ reminders_on: value })"
 			/>
-			<div v-if="boot.member.reminders_on" class="flex min-h-12 items-center gap-4 ps-11">
+			<div v-if="boot.member.reminders_on" class="flex min-h-12 items-center gap-4 pe-2 ps-11">
 				<span class="flex-1 text-lg text-ink-gray-7">{{ __("Time") }}</span>
 				<TimePicker
 					:model-value="reminderTime"

@@ -17,7 +17,7 @@
 			<Button size="lg" class="mt-4 min-h-11" :label="__('Try again')" @click="loadReplies()" />
 		</Empty>
 		<template v-else>
-			<TabButtons v-if="isMobile" v-model="tab" class="segments mt-5 [&_[data-slot=tab-button]]:flex [&_[data-slot=tab-button]]:items-center [&_[data-slot=tab-button]]:justify-center" size="md" fluid :options="tabOptions" />
+			<TabButtons v-if="isMobile" v-model="tab" class="segments mt-5" size="md" fluid :options="tabOptions" />
 			<div class="mt-5 grid gap-6 lg:grid-cols-3">
 				<section v-for="column in COLUMNS" v-show="!isMobile || tab === column.status" :key="column.status" class="min-w-0" :aria-label="column.label">
 					<h2 v-if="!isMobile" class="flex items-center gap-2 text-lg-semibold text-ink-gray-9">

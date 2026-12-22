@@ -12,7 +12,7 @@
 					<span :class="row.icon" class="size-6 shrink-0 text-ink-gray-8" aria-hidden="true" />
 					<span class="min-w-0 flex-1">
 						<span class="block text-xl-medium text-ink-gray-9">{{ row.label }}</span>
-						<span class="block text-lg text-ink-gray-6 lg:text-base">{{ row.summary }}</span>
+						<span class="block text-lg text-ink-gray-7 lg:text-base">{{ row.summary }}</span>
 					</span>
 				</button>
 			</li>

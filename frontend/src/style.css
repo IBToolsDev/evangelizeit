@@ -89,15 +89,39 @@ body {
 input.tall {
 	min-height: 48px;
 }
+/* The two buttons under a sheet: side by side when both labels fit, else under each other. */
+.button-pair {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+.button-pair > * {
+	flex: 1 0 auto;
+}
+@media (max-width: 639.98px) {
+	.button-pair > * {
+		width: 100%;
+	}
+}
 /* Segments a thumb can hit. */
 .segments [role="tab"],
 .segments [role="radio"],
 .segments button {
 	min-height: 44px;
 }
+.segments [data-slot="tab-button"] {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
 /* Less space inside each segment, so that "Contacted 1" is not cut on a 320 px phone. */
 .segments [data-slot="tab-button"] > span {
 	padding-inline: 0.25rem;
+}
+
+/* Frappe UI's Undo link is too faint on the dark toast. */
+[data-sonner-toast] .text-ink-blue-link {
+	color: color-mix(in srgb, var(--ink-blue-link) 60%, var(--ink-base));
 }
 
 /* Phone tabs: a label an older member can read. */

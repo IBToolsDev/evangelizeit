@@ -97,11 +97,11 @@
 				:loading="isSaving"
 				@click="assign()"
 			/>
-			<div v-else class="grid gap-2 sm:grid-cols-2">
+			<div v-else class="button-pair">
 				<Button
 					size="lg"
 					variant="solid"
-					class="min-h-12 w-full text-lg-medium"
+					class="min-h-12 text-lg-medium"
 					icon-left="lucide-check"
 					:label="__('I made contact')"
 					@click="openSheet('contact', { reply })"
@@ -110,12 +110,12 @@
 					v-if="isMine"
 					size="lg"
 					variant="subtle"
-					class="min-h-12 w-full text-lg-medium"
+					class="min-h-12 text-lg-medium"
 					:label="__('I can\'t this week')"
 					:loading="isSaving"
 					@click="save(() => unassignReply(reply!), __('Back with the team. Someone else will take it.'))"
 				/>
-				<Button v-else size="lg" variant="subtle" class="min-h-12 w-full text-lg-medium" :label="__('Give it to someone else')" @click="isReassigning = true" />
+				<Button v-else size="lg" variant="subtle" class="min-h-12 text-lg-medium" :label="__('Give it to someone else')" @click="isReassigning = true" />
 			</div>
 		</template>
 	</FormSheet>

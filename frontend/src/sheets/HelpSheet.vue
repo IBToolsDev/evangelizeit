@@ -74,12 +74,12 @@
 			</template>
 		</template>
 		<template #actions>
-			<div v-if="way === 'link'" class="grid gap-2 sm:grid-cols-2">
-				<Button size="lg" variant="solid" class="min-h-12 w-full text-lg-medium" icon-left="lucide-send" :label="__('Send with my phone')" @click="sendConsentLink()" />
+			<div v-if="way === 'link'" class="button-pair">
+				<Button size="lg" variant="solid" class="min-h-12 text-lg-medium" icon-left="lucide-send" :label="__('Send with my phone')" @click="sendConsentLink()" />
 				<Button
 					size="lg"
 					variant="outline"
-					class="min-h-12 w-full text-lg-medium"
+					class="min-h-12 text-lg-medium"
 					icon-left="lucide-qr-code"
 					:label="__('Show QR code')"
 					@click="openSheet('qr', { friend, kind: 'yes' })"

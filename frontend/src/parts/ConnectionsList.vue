@@ -15,7 +15,7 @@
 						:href="row.learnMore"
 						target="_blank"
 						rel="noopener noreferrer"
-						class="inline-flex min-h-11 items-center text-base-medium text-ink-blue-link"
+						class="inline-flex min-h-11 items-center text-base-medium text-ink-gray-7 underline decoration-outline-gray-3 underline-offset-4"
 						>{{ __("Learn more about {0}", [row.app]) }}</a
 					>
 				</span>

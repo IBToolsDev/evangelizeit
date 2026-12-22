@@ -76,10 +76,12 @@
 						<div v-if="!step.color" class="mt-2 h-[min(34dvh,20rem)] shrink-0 overflow-hidden rounded-8">
 							<Cover :kind="page?.cover ?? 'story'" :image="page?.image" />
 						</div>
-						<p v-if="step.heading && step.heading !== presentation.title" class="mt-6 text-lg-medium text-accent-ink">{{ presentation.title }}</p>
-						<h1 class="mb-4 mt-1 text-balance text-[2rem] font-semibold leading-[1.12] tracking-tight text-ink-gray-9">
-							{{ step.heading || presentation.title }}
-						</h1>
+						<div class="mb-4 mt-6">
+							<p v-if="step.heading && step.heading !== presentation.title" class="mb-1 text-lg-medium text-accent-ink">{{ presentation.title }}</p>
+							<h1 class="text-balance text-[2rem] font-semibold leading-[1.12] tracking-tight text-ink-gray-9">
+								{{ step.heading || presentation.title }}
+							</h1>
+						</div>
 						<StepText :step="step" hide-heading />
 					</template>
 					<div v-else class="my-auto py-4"><StepText :step="step" /></div>

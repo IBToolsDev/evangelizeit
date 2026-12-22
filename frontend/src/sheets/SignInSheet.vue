@@ -30,7 +30,7 @@
 			</TextInput>
 			<ErrorMessage :message="error" />
 		</form>
-		<a :href="getSignInPageUrl()" class="mt-3 inline-flex min-h-11 items-center text-base-medium text-ink-blue-link">{{ __("Other ways to sign in") }}</a>
+		<a :href="getSignInPageUrl()" class="mt-3 inline-flex min-h-11 items-center text-base-medium text-ink-gray-7 underline decoration-outline-gray-3 underline-offset-4">{{ __("Other ways to sign in") }}</a>
 		<template #actions>
 			<Button
 				type="submit"
