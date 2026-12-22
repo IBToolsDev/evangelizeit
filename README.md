@@ -74,9 +74,10 @@ notifications, and members find EvangelizeIT in the menu of the Churchit member 
 
 ## Install
 
-EvangelizeIT is a [Frappe Framework](https://frappe.io/framework) app. It needs Frappe 16.50 or later.
-The build makes the member app, so the server needs Node and Yarn, as for every Frappe app with a
-front end.
+EvangelizeIT is a [Frappe Framework](https://frappe.io/framework) app. It needs Frappe 16.50 or later. On
+a live site, use 16.55 or later: before that, a page can show a server error when many people sign in at
+the same moment. The build makes the member app, so the server needs Node and Yarn, as for every Frappe
+app with a front end.
 
 On a [Pilot](https://github.com/frappe/pilot) bench:
 
