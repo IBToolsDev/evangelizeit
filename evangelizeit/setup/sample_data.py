@@ -52,6 +52,8 @@ WEEKLY = {
 NOW_AND_THEN = (("Shared the gospel", 2), ("Gave a tract", 3), ("Invited", 4))
 # The doors of one walk, in walk order.
 OUTCOMES = ("No answer", "No answer", "Left a tract", "No answer", "Talked", "Left a tract", "Come back")
+# The page that the friends in REPLIES answered, and the tract that members left. A church can delete both.
+PAGE = "romans-road"
 TRACT = "reality"
 WALK_NOTE = "Meet at the church at 10:00"
 # A friend who answered the link of a member: first name, hours until the first contact (None: not yet) and week.
@@ -235,15 +237,16 @@ def add_replies() -> None:
 	"""A reply to the Romans Road link of a member in each week, and a paper card from today."""
 	members = list(MEMBERS)
 	source = {"source": "Told a member", "consent_method": "Told a member"}
-	if frappe.db.exists("Eit Page", "romans-road"):
-		source = {"source": "Personal link", "consent_method": "On the page", "page": "romans-road"}
+	if frappe.db.exists("Eit Page", PAGE):
+		source = {"source": "Personal link", "consent_method": "On the page", "page": PAGE}
 
 	for index, (first_name, hours, week) in enumerate(REPLIES):
 		frappe.set_user(members[index % len(members)])
 		name = add_reply(first_name, message="I read your page. Can we talk about it?", **source)
+		# Without the page the reply waits for the leaders, and then only a leader can close it.
+		frappe.set_user(LEADER_EMAIL)
 		date_reply(name, get_time(week, 1, 9), hours)
 
-	frappe.set_user(LEADER_EMAIL)
 	name = add_reply(CARD_NAME, source="Paper card", consent_method="Told a member")
 	date_reply(name, now_datetime(), None)
 
@@ -255,7 +258,7 @@ def add_reply(first_name: str, **values) -> str:
 
 
 def date_reply(name: str, arrived: datetime, hours: int | None) -> None:
-	"""Move a sample reply into the past and, with hours, record its first contact as the member who has it."""
+	"""Move a sample reply into the past and, with hours, record its first contact."""
 	values = {"creation": arrived, "consented_at": arrived, "due_at": arrived + timedelta(hours=48)}
 	if hours is None:
 		values["due_at"] = get_datetime(today()) + timedelta(days=1, hours=9)

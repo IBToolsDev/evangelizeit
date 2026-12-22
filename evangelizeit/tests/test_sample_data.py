@@ -3,6 +3,8 @@
 
 """Sample data: it fills Numbers with invented people, runs once and goes away again."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import today
@@ -37,13 +39,24 @@ class TestSampleData(IntegrationTestCase):
 		frappe.db.rollback(save_point=SAVEPOINT)
 		super().tearDown()
 
-	def test_it_fills_numbers_once_and_goes_away_again(self):
+	def prepare(self):
 		# Deleting a signed-in user commits, so the test must not remove sample data that someone is using.
 		if frappe.db.exists("User", sample_data.LEADER_EMAIL):
 			self.skipTest("This site already has the sample data.")
 
 		# An old session of a deleted sample person ends, with a commit, when the person is made again.
 		frappe.db.delete("Sessions", {"user": ("in", [sample_data.LEADER_EMAIL, *sample_data.MEMBERS])})
+
+	def test_it_needs_no_starter_page(self):
+		self.prepare()
+		with patch.multiple(sample_data, PAGE="no-such-page", TRACT="no-such-page"):
+			sample_data.create_sample_data()
+
+		self.check_the_replies()
+		sample_data.delete_sample_data()
+
+	def test_it_fills_numbers_once_and_goes_away_again(self):
+		self.prepare()
 		before = count_rows()
 
 		sample_data.create_sample_data()
