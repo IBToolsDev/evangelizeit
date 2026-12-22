@@ -24,6 +24,8 @@ a field, a hook, an endpoint, a job or a guest page.
 | `frontend/` | The member app (Vue and frappe-ui). The build writes `evangelizeit/public/frontend/` and `evangelizeit/www/evangelize.html`, and git ignores both. |
 | `frontend/src/data/phone.ts`, `outbox.ts` | What a member's phone keeps, and what waits there to be sent. |
 | `evangelizeit/tests/` | Tests that cover more than one doctype. `test_privacy.py` checks the rules below. |
+| `manual/` | The user manual, in the format that Frappe Wiki syncs from a repository. |
+| `docs/screenshots.py` | Takes the pictures of the manual into `evangelizeit/public/manual/`. |
 
 ## Private records
 
@@ -208,6 +210,28 @@ A drawing helps a screen say one thing. Keep them few: at most one on a screen, 
   `bench update-po-files --app evangelizeit`, then write the Spanish in `evangelizeit/locale/es.po`. In the
   frontend, don't put a template string inside another one: Frappe then misses every later string in that
   file, and it stays English.
+
+## The manual
+
+Change the manual together with whatever a user sees. It has the format of churchit's manual, so that Frappe
+Wiki's GitHub Sync can show both (its Docs folder is `manual`). `tests/test_manual.py` checks the format.
+
+- Each folder is one part, and each file in it is a page with `title`, `emoji` and `sidebar_position` in its
+  front matter. The file name becomes the address, so keep it. `manual/.wiki.json` is the sidebar.
+- The wiki never shows the `README.md` of a folder: the address of the folder opens its first page. So keep
+  that file to a line or two, put every fact on a page, and link to the page.
+- Write for a church member or a leader, not for a developer. Say what to tap and what happens, with the
+  words on the screen in bold. Leave out class names, hooks and file paths.
+- Start a page with what the thing is and why someone uses it, then a picture, then a `##` heading for each
+  task. Number the steps. Put rules that fit nowhere else under **Good to know**.
+- Keep a paragraph on one line, and under about 80 words. The wiki makes a line break of every line end.
+- Link the first mention of another feature with a relative path, such as `[Log](log.md)`. The wiki is a
+  site of its own, so an address of the app, such as `/evangelize`, goes in backticks.
+- Use few callouts, each with a title: `:::note[Example]`, `:::tip`, `:::caution` and, for what is lost for
+  good, `:::danger`.
+- A picture shows only the part of the screen that the text is about, in a light and a dark version. Add a
+  `ManualShot` to `docs/screenshots.py`, run it on a site with only the sample data, and copy the `<picture>`
+  of another page. Take the picture again when its screen changes.
 
 ## Doctype JSON
 

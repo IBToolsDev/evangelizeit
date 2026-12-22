@@ -1,0 +1,40 @@
+{
+	"sidebar": [
+		"README.md",
+		{
+			"label": "Getting Started",
+			"slug": "getting-started",
+			"autogenerate": {
+				"directory": "getting-started"
+			}
+		},
+		{
+			"label": "For Members",
+			"slug": "members",
+			"autogenerate": {
+				"directory": "members"
+			}
+		},
+		{
+			"label": "For Leaders",
+			"slug": "leaders",
+			"autogenerate": {
+				"directory": "leaders"
+			}
+		},
+		{
+			"label": "For Page Editors",
+			"slug": "page-editors",
+			"autogenerate": {
+				"directory": "page-editors"
+			}
+		},
+		{
+			"label": "Connections",
+			"slug": "connections",
+			"autogenerate": {
+				"directory": "connections"
+			}
+		}
+	]
+}
