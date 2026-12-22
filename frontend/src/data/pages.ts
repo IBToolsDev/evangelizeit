@@ -53,7 +53,7 @@ export interface Step {
 	body: string;
 	question: string;
 	link_url: string;
-	colour: string;
+	color: string;
 }
 
 /** The words around a page and in its reply form, in the language of the page (sharing.py). */

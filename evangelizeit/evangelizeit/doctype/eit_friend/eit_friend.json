@@ -31,7 +31,7 @@
    "reqd": 1
   },
   {
-   "description": "A few words, such as Work or Neighbour.",
+   "description": "A few words, such as Work or Neighbor.",
    "fieldname": "how_known",
    "fieldtype": "Data",
    "label": "How You Know Them"
@@ -99,7 +99,7 @@
  ],
  "hide_toolbar": 1,
  "links": [],
- "modified": "2026-12-21 18:28:03.000000",
+ "modified": "2026-12-21 21:08:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Friend",

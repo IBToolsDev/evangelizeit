@@ -9,7 +9,7 @@
 
 {% block content %}
 {% if view == "missing" %}
-<main class="centre"><div class="stack">
+<main class="center"><div class="stack">
 	<h1>{{ title | e }}</h1>
 	<p class="lead">{{ _("The link has ended, or the page was removed.") }}</p>
 	{% if contact_line %}<p>{{ _("You can still ask us anything:") }}<br><b>{{ contact_line | e }}</b></p>{% endif %}
@@ -32,7 +32,7 @@
 	<main class="track" id="track" tabindex="0" aria-label="{{ page.title | e }}">
 		{% for step in steps %}
 		<section class="card" tabindex="0" aria-label="{{ (step.heading or step.reference or page.title) | e }}"><div class="middle stack">
-			{% if step.colour %}<div class="colour" style="background:{{ step.colour | e }}"></div>
+			{% if step.color %}<div class="color" style="background:{{ step.color | e }}"></div>
 			{% elif loop.first %}{{ guest.picture(page) }}{% endif %}
 			{% if loop.first %}
 			{% if step.heading %}<p class="accent">{{ page.title | e }}</p>{% endif %}

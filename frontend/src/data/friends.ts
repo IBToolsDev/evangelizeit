@@ -35,7 +35,7 @@ import {
 } from "./phone";
 import { __ } from "./translate";
 
-/** The colour of the circle with a person's initials. */
+/** The color of the circle with a person's initials. */
 export type Tone = "gray" | "blue" | "green" | "amber" | "red" | "violet";
 
 /** A person on the member's private list (Eit Friend). */

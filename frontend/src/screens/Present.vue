@@ -73,7 +73,7 @@
 				<!-- A long book has many chapters, so only the ones beside the open chapter are drawn. -->
 				<template v-if="Math.abs(index - at) <= 1">
 					<template v-if="index === 0">
-						<div v-if="!step.colour" class="mt-2 h-[min(34dvh,20rem)] shrink-0 overflow-hidden rounded-8">
+						<div v-if="!step.color" class="mt-2 h-[min(34dvh,20rem)] shrink-0 overflow-hidden rounded-8">
 							<Cover :kind="page?.cover ?? 'story'" :image="page?.image" />
 						</div>
 						<p v-if="step.heading && step.heading !== presentation.title" class="mt-6 text-lg-medium text-accent-ink">{{ presentation.title }}</p>

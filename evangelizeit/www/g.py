@@ -138,7 +138,7 @@ def get_step(step) -> frappe._dict:
 		body=render_text(step.body),
 		question=step.question,
 		link_url=step.link_url,
-		colour=step.colour,
+		color=step.color,
 	)
 
 

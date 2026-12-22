@@ -1,6 +1,6 @@
 {
-  "name": "wordless-colours",
-  "title": "The Wordless Colours",
+  "name": "wordless-colors",
+  "title": "The Wordless Colors",
   "kind": "Gospel",
   "audience": "For a friend",
   "author": "",
@@ -9,47 +9,47 @@
   "translation": "KJV",
   "variant_of": "",
   "rights": "Written for EvangelizeIT",
-  "summary": "Five colours that tell the good news, for any age",
+  "summary": "Five colors that tell the good news, for any age",
   "source_note": "Written for EvangelizeIT. No text from another presentation. Verses: King James Version (1769 text) from eBible.org, public domain outside the United Kingdom.",
   "steps": [
     {
-      "heading": "Five colours, one story",
-      "body": "Each colour tells a part of what God has done. You can tell it to a child or a grown-up, in any language."
+      "heading": "Five colors, one story",
+      "body": "Each color tells a part of what God has done. You can tell it to a child or a grown-up, in any language."
     },
     {
       "heading": "Gold is for heaven",
       "reference": "Revelation 21:4",
       "verse_text": "And God shall wipe away all tears from their eyes; and there shall be no more death, neither sorrow, nor crying, neither shall there be any more pain: for the former things are passed away.",
       "body": "God made us to be with him. In his home nothing hurts and no one cries.",
-      "colour": "#E8B923"
+      "color": "#E8B923"
     },
     {
       "heading": "Dark is for sin",
       "reference": "Isaiah 59:2",
       "verse_text": "But your iniquities have separated between you and your God, and your sins have hid his face from you, that he will not hear.",
       "body": "We have all done wrong, and that keeps us away from God. We cannot fix it ourselves.",
-      "colour": "#1F1F1F"
+      "color": "#1F1F1F"
     },
     {
       "heading": "Red is for the blood of Jesus",
       "reference": "1 Corinthians 15:3-4",
       "verse_text": "For I delivered unto you first of all that which I also received, how that Christ died for our sins according to the scriptures; And that he was buried, and that he rose again the third day according to the scriptures:",
       "body": "Jesus never did wrong. He died for our sins, and on the third day he was alive again.",
-      "colour": "#C1121F"
+      "color": "#C1121F"
     },
     {
       "heading": "White is for a clean heart",
       "reference": "Isaiah 1:18",
       "verse_text": "Come now, and let us reason together, saith the LORD: though your sins be as scarlet, they shall be as white as snow; though they be red like crimson, they shall be as wool.",
       "body": "When you trust Jesus, God forgives you and makes you clean.",
-      "colour": "#FFFFFF"
+      "color": "#FFFFFF"
     },
     {
       "heading": "Green is for growing",
       "reference": "2 Peter 3:18",
       "verse_text": "But grow in grace, and in the knowledge of our Lord and Saviour Jesus Christ. To him be glory both now and for ever. Amen.",
       "body": "Now you get to know him better: read the Bible, pray, and meet with a church.",
-      "colour": "#2E7D32"
+      "color": "#2E7D32"
     },
     {
       "heading": "What do I do now?",

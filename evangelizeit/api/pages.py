@@ -167,5 +167,5 @@ def get_step(step) -> dict:
 		"body": render_text(step.body),
 		"question": step.question or "",
 		"link_url": step.link_url or "",
-		"colour": step.colour or "",
+		"color": step.color or "",
 	}

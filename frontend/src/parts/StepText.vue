@@ -1,10 +1,10 @@
 <template>
-	<!-- One step of a page: a colour, a verse, the text and a question. -->
+	<!-- One step of a page: a color, a verse, the text and a question. -->
 	<div class="grid gap-5">
 		<div
-			v-if="step.colour"
+			v-if="step.color"
 			class="h-[min(24dvh,16rem)] rounded-8 border border-outline-gray-2"
-			:style="{ backgroundColor: step.colour }"
+			:style="{ backgroundColor: step.color }"
 			aria-hidden="true"
 		/>
 		<h2 v-if="step.heading && !hideHeading" class="text-balance text-[1.9rem] font-semibold leading-tight tracking-tight text-ink-gray-9">
