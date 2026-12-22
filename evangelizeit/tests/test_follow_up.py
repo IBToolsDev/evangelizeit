@@ -24,12 +24,12 @@ from evangelizeit.tests.users import (
 	LEADER_USER,
 	MEMBER_A,
 	MEMBER_B,
+	NORTH_LEADER,
 	SYSTEM_MANAGER_USER,
 	make_test_users,
 	make_user,
 )
 
-NORTH_LEADER = "eit-leader-north@example.com"
 DESK_USER = "eit-desk-user@example.com"
 FRIEND_WORDS = ("Maria", "maria@example.com", "Oak Street", "hope")
 
@@ -44,6 +44,7 @@ class FollowUpTestCase(IntegrationTestCase):
 		insert_starter_pages()
 
 	def setUp(self):
+		self.started_at = now_datetime()
 		frappe.db.delete("Eit Response")
 		frappe.db.set_single_value("System Settings", "disable_document_sharing", 0)
 		frappe.db.set_single_value(
@@ -59,8 +60,8 @@ class FollowUpTestCase(IntegrationTestCase):
 		self.assert_no_words(frappe.get_all("Comment", {"reference_name": name}, ["*"]))
 		self.assert_no_words(frappe.get_all("ToDo", {"reference_name": name}, ["*"]))
 		self.assert_no_words(frappe.get_all("Tag Link", {"document_name": name}, ["*"]))
-		yesterday = add_days(now_datetime(), -1)
-		self.assert_no_words(frappe.get_all("Deleted Document", {"creation": (">", yesterday)}, ["data"]))
+		deleted_now = {"creation": (">=", self.started_at)}
+		self.assert_no_words(frappe.get_all("Deleted Document", deleted_now, ["data"]))
 
 	def assert_no_words(self, rows: list) -> None:
 		text = frappe.as_json(rows)

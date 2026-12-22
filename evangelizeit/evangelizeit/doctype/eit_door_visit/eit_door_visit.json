@@ -66,15 +66,16 @@
    "options": "Eit Page"
   },
   {
-   "description": "This visit came after an active Do not visit. A leader sees it.",
+   "description": "This visit came after an active Do not visit at the door: a leader made it, or the phone could not know. A leader sees it.",
    "fieldname": "is_after_refusal",
    "fieldtype": "Check",
+   "in_standard_filter": 1,
    "label": "After a Refusal",
    "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-12-20 00:00:00.000000",
+ "modified": "2026-12-21 01:05:44.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Door Visit",

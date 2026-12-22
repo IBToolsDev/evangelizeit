@@ -1,0 +1,78 @@
+<style>
+	.eit-card {
+		font-family: Inter, sans-serif;
+		color: #171717;
+		padding: 24px;
+	}
+	.eit-card h1 {
+		font-size: 22px;
+		margin: 0 0 4px;
+	}
+	.eit-card h2 {
+		font-size: 15px;
+		margin: 14px 0 6px;
+	}
+	.eit-card .head {
+		display: table;
+		width: 100%;
+	}
+	.eit-card .head > div {
+		display: table-cell;
+		vertical-align: top;
+	}
+	.eit-card .qr {
+		width: 110px;
+		text-align: end;
+	}
+	.eit-card .qr img {
+		width: 100px;
+		height: 100px;
+	}
+	.eit-card .door {
+		display: inline-block;
+		min-width: 46px;
+		margin: 0 4px 4px 0;
+		padding: 4px 6px;
+		border: 1px solid #999;
+		border-radius: 4px;
+		text-align: center;
+		font-size: 13px;
+		break-inside: avoid;
+	}
+	.eit-card .refused {
+		text-decoration: line-through;
+		background: #eee;
+		color: #555;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+	.eit-card .note {
+		font-size: 12px;
+		color: #444;
+		margin-top: 12px;
+	}
+</style>
+
+{% set card = doc.get_card() %}
+<div class="eit-card">
+	<div class="head">
+		<div>
+			<h1>{{ doc.area_name | e }}</h1>
+			<p>{{ (doc.town or "") | e }}</p>
+			{% if doc.team %}<p>{{ _("Team: {0}").format(doc.team) | e }}</p>{% endif %}
+			<p class="note">{{ _("Printed on {0}. Scan the code to open this area in the app.").format(frappe.utils.formatdate(frappe.utils.today())) }}</p>
+		</div>
+		<div class="qr">
+			<img src="{{ card.qr_code }}" alt="{{ _('QR code of this area') }}">
+		</div>
+	</div>
+
+	{% for street in card.streets %}
+		<h2>{{ street.street | e }}</h2>
+		<div>
+			{% for door in street.doors %}<span class="door{% if door.is_refused %} refused{% endif %}">{{ door.number | e }}</span>{% endfor %}
+		</div>
+	{% endfor %}
+
+	<p class="note">{{ _("A crossed out number asked us not to visit. Please do not knock there.") }}</p>
+</div>

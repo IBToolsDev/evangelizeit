@@ -274,7 +274,7 @@ export async function addReply({ consent, wants, ...values }: PresentedReply): P
 }
 
 /** Save a reply. The form stays open when the server refuses it, so the phone keeps no second copy. */
-async function insertReply(doc: Record<string, unknown>, label: string): Promise<{ name: string; state: SaveState }> {
+export async function insertReply(doc: Record<string, unknown>, label: string): Promise<{ name: string; state: SaveState }> {
 	const id = newUuid();
 	try {
 		return await insert("Eit Response", doc, label, { id });

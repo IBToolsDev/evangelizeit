@@ -131,7 +131,7 @@ import { replies, waitingCount } from "@/data/replies";
 import { __ } from "@/data/translate";
 import { VERSES, getDayVerse, getIncreaseVerse } from "@/data/verses";
 import { stops, visitDay } from "@/data/visits";
-import { formatDate, getAnsweredLabel, getDayLabel, getDaysFromToday, getLocale } from "@/dates";
+import { formatDate, getAgoLabel, getAnsweredLabel, getDayLabel, getDaysFromToday, getLocale } from "@/dates";
 import Empty from "@/parts/Empty.vue";
 import Face from "@/parts/Face.vue";
 import Head from "@/parts/Head.vue";
@@ -225,7 +225,7 @@ function getAnswers(): NextItem[] {
 			icon: "lucide-mail",
 			title: __("Someone answered {0}", [answer.page_title]),
 			summary: STATUS[answer.status],
-			when: getAnsweredLabel(answer.creation),
+			when: getAgoLabel(answer.creation),
 			open: () => router.push("/share"),
 		}));
 }
@@ -254,8 +254,8 @@ function getVisits(): NextItem[] {
 			key: "visits",
 			icon: "lucide-map-pin",
 			title: more > 0 ? __("Visits: {0} and {1} more", [names, more]) : __("Visits: {0}", [names]),
-			summary: `${visitDay.area}. ${visitDay.note}`,
-			when: `${getDayLabel(visitDay.on)} ${formatDate(visitDay.on, "time")}`,
+			summary: [visitDay.area, visitDay.note].filter(Boolean).join(". "),
+			when: getDayLabel(visitDay.on),
 			open: () => router.push("/visits"),
 		},
 	];

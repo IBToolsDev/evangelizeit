@@ -140,6 +140,7 @@ import { phoneFriends } from "@/data/phone";
 import { waitingCount } from "@/data/replies";
 import { signOut } from "@/data/session";
 import { __ } from "@/data/translate";
+import { sendHeldTaps } from "@/data/visits";
 import ConnectionsList from "@/parts/ConnectionsList.vue";
 import FormSheet from "@/parts/FormSheet.vue";
 import { closeSheet, openSheet, sheet, showError } from "@/ui";
@@ -245,7 +246,8 @@ async function endOtherSessions(): Promise<void> {
 }
 
 /** Signing out deletes what is only on this phone, so the member confirms when something has not gone yet. */
-function confirmSignOut(): void {
+async function confirmSignOut(): Promise<void> {
+	await sendHeldTaps();
 	const count = unsentCount.value + refusedItems.value.length + phoneFriends.value.length;
 	if (!count) {
 		signOut().catch(showError);

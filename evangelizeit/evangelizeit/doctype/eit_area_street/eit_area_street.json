@@ -23,6 +23,7 @@
   },
   {
    "default": "Both sides",
+   "description": "Both sides: the odd numbers up the street, then the even numbers back.",
    "fieldname": "side",
    "fieldtype": "Select",
    "in_list_view": 1,
@@ -30,33 +31,37 @@
    "options": "Both sides\nOdd numbers\nEven numbers"
   },
   {
+   "description": "The lowest house number of the range.",
    "fieldname": "first_number",
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "First Number"
   },
   {
+   "description": "The highest house number of the range.",
    "fieldname": "last_number",
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Last Number"
   },
   {
-   "description": "Other house numbers on this street, such as 12A, 14B.",
+   "description": "Other house numbers on this street, such as 12A, 14B. Each starts with a number.",
    "fieldname": "extra_numbers",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Extra Numbers"
   },
   {
+   "description": "The place of the street in the walk. The order of the rows sets it.",
    "fieldname": "walk_order",
    "fieldtype": "Int",
-   "label": "Walk Order"
+   "label": "Walk Order",
+   "read_only": 1
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-20 00:00:00.000000",
+ "modified": "2026-12-21 01:05:44.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Area Street",

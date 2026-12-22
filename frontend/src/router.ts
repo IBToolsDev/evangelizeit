@@ -31,6 +31,9 @@ const router = createRouter({
 		{ path: "/share/:slug", component: Present, meta: { bare: true } },
 		{ path: "/visits", component: Visits, meta: { tab: "visits" } },
 		{ path: "/visits/:area", component: Street, meta: { tab: "visits" } },
+		// The area editor loads only when a leader opens it.
+		{ path: "/areas", component: () => import("./screens/Areas.vue"), meta: { tab: "visits", leader: true } },
+		{ path: "/areas/:area", component: () => import("./screens/AreaEditor.vue"), meta: { tab: "visits", leader: true } },
 		{ path: "/follow-up", component: FollowUp, meta: { tab: "follow-up", leader: true } },
 		// Numbers loads its charts only when a leader opens it.
 		{ path: "/numbers", component: () => import("./screens/Numbers.vue"), meta: { tab: "numbers", leader: true } },

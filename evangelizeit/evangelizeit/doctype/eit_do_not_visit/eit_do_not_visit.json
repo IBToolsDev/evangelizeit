@@ -9,11 +9,12 @@
   "channel",
   "column_break_status",
   "status",
-  "lift_reason"
+  "lift_reason",
+  "active_since"
  ],
  "fields": [
   {
-   "description": "The street and house number, as the area gives them.",
+   "description": "The town, street and house number in lower case, split by |, such as springfield|maple street|14. The row is named by a hash of it.",
    "fieldname": "door_key",
    "fieldtype": "Data",
    "in_list_view": 1,
@@ -23,7 +24,7 @@
   },
   {
    "default": "Door",
-   "description": "What the resident asked to stop: a knock at the door, or tracts and letters in the mail.",
+   "description": "How the resident asked: at the door, or by mail or email to the church. An Active row stops every visit to the door, whatever the channel.",
    "fieldname": "channel",
    "fieldtype": "Select",
    "label": "Channel",
@@ -44,15 +45,23 @@
   },
   {
    "depends_on": "eval:doc.status=='Lifted'",
+   "description": "Only a leader lifts a refusal, with one of these reasons.",
    "fieldname": "lift_reason",
    "fieldtype": "Select",
    "label": "Lift Reason",
    "mandatory_depends_on": "eval:doc.status=='Lifted'",
    "options": "\nResident asked\nMistake\nMoved away"
+  },
+  {
+   "description": "When the server made this refusal Active. A member's visit to the door that happened later is refused.",
+   "fieldname": "active_since",
+   "fieldtype": "Datetime",
+   "label": "Active Since",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-12-20 00:00:00.000000",
+ "modified": "2026-12-21 20:30:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Do Not Visit",
