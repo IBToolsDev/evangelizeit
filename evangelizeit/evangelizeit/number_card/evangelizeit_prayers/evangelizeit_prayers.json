@@ -1,0 +1,21 @@
+{
+ "creation": "2026-12-21 20:28:29.000000",
+ "docstatus": 0,
+ "doctype": "Number Card",
+ "document_type": "Eit Response",
+ "dynamic_filters_json": "[]",
+ "filters_json": "{\"total\": \"prayers\"}",
+ "function": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "label": "Prayers",
+ "method": "evangelizeit.api.numbers.get_desk_total",
+ "modified": "2026-12-21 20:28:29.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "EvangelizeIT Prayers",
+ "owner": "Administrator",
+ "show_percentage_stats": 0,
+ "type": "Custom"
+}

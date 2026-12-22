@@ -17,6 +17,8 @@ add_to_apps_screen = [
 		"logo": "/assets/evangelizeit/images/logo.svg",
 		"title": "EvangelizeIT",
 		"route": "/evangelize",
+		# The "Open in Desk" link under the app's icon.
+		"desk_route": "/desk/evangelizeit",
 		"has_permission": "evangelizeit.roles.has_app_permission",
 	}
 ]

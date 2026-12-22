@@ -1,0 +1,144 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"eitNumbers\", \"type\": \"paragraph\", \"data\": {\"text\": \"Totals of the last 8 full weeks. A number from 1 to 4 shows as “fewer than 5”.\", \"col\": 12}}, {\"id\": \"eitCard0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Prayers\", \"col\": 4}}, {\"id\": \"eitCard1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Conversations\", \"col\": 4}}, {\"id\": \"eitCard2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Gospel shared\", \"col\": 4}}, {\"id\": \"eitCard3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Tracts given\", \"col\": 4}}, {\"id\": \"eitCard4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Doors knocked\", \"col\": 4}}, {\"id\": \"eitCard5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Replies\", \"col\": 4}}, {\"id\": \"eitFollow\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">Follow up</span>\", \"col\": 12}}, {\"id\": \"eitReplies\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Replies\", \"col\": 3}}, {\"id\": \"eitBoard\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Reply board\", \"col\": 3}}, {\"id\": \"eitRefusals\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Do not visit\", \"col\": 3}}, {\"id\": \"eitShare\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">Share and visit</span>\", \"col\": 12}}, {\"id\": \"eitPages\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Gospel pages\", \"col\": 3}}, {\"id\": \"eitLibrary\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Library\", \"col\": 3}}, {\"id\": \"eitMap\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Map of areas\", \"col\": 3}}, {\"id\": \"eitApp\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Open the app\", \"col\": 3}}, {\"id\": \"eitSetup\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">Settings</span>\", \"col\": 12}}, {\"id\": \"eitSettings\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Settings\", \"col\": 3}}, {\"id\": \"eitConnections\", \"type\": \"card\", \"data\": {\"card_name\": \"Connections\", \"col\": 4}}]",
+ "creation": "2026-12-21 20:28:29.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "sprout",
+ "idx": 0,
+ "indicator_color": "",
+ "is_hidden": 0,
+ "label": "EvangelizeIT",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Connections",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Church websites",
+   "link_count": 0,
+   "link_to": "Eit Church Site",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Switches for other apps",
+   "link_count": 0,
+   "link_to": "Eit Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-12-21 20:28:29.000000",
+ "modified_by": "Administrator",
+ "module": "EvangelizeIT",
+ "name": "EvangelizeIT",
+ "number_cards": [
+  {
+   "label": "Prayers",
+   "number_card_name": "EvangelizeIT Prayers"
+  },
+  {
+   "label": "Conversations",
+   "number_card_name": "EvangelizeIT Conversations"
+  },
+  {
+   "label": "Gospel shared",
+   "number_card_name": "EvangelizeIT Gospel shared"
+  },
+  {
+   "label": "Tracts given",
+   "number_card_name": "EvangelizeIT Tracts given"
+  },
+  {
+   "label": "Doors knocked",
+   "number_card_name": "EvangelizeIT Doors knocked"
+  },
+  {
+   "label": "Replies",
+   "number_card_name": "EvangelizeIT Replies"
+  }
+ ],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "Evangelism Leader"
+  },
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 30.0,
+ "shortcuts": [
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "format": "{} open",
+   "label": "Replies",
+   "link_to": "Eit Response",
+   "stats_filter": "[[\"Eit Response\", \"status\", \"!=\", \"Closed\"]]",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "Kanban",
+   "kanban_board": "EvangelizeIT Replies",
+   "label": "Reply board",
+   "link_to": "Eit Response",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Do not visit",
+   "link_to": "Eit Do Not Visit",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Gospel pages",
+   "link_to": "Eit Page",
+   "stats_filter": "[[\"Eit Page\", \"kind\", \"in\", [\"Gospel\", \"Card\", \"Guide\", \"Prayer guide\", \"Invite\"]]]",
+   "type": "DocType"
+  },
+  {
+   "doc_view": "List",
+   "label": "Library",
+   "link_to": "Eit Page",
+   "stats_filter": "[[\"Eit Page\", \"kind\", \"in\", [\"Tract\", \"Book\", \"Scripture\"]]]",
+   "type": "DocType"
+  },
+  {
+   "label": "Map of areas",
+   "type": "URL",
+   "url": "/desk/eit-area/view/map"
+  },
+  {
+   "label": "Open the app",
+   "type": "URL",
+   "url": "/evangelize"
+  },
+  {
+   "label": "Settings",
+   "link_to": "Eit Settings",
+   "type": "DocType"
+  }
+ ],
+ "standard": 1,
+ "title": "EvangelizeIT",
+ "type": "Workspace"
+}
