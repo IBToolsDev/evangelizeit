@@ -29,7 +29,7 @@ CARD = "Cit Connection Card"
 PATH = "/api/method/ibt_people."
 # A documentation address (RFC 5737): never a real server.
 ADDRESS = "203.0.113.7"
-APPS = ("EvangelizeIT",)
+APPS = ("Evangelizeit",)
 MAX_BODY = 64 * 1024
 MAX_NAMES = 100
 CLOCK_WINDOW = 300
@@ -544,7 +544,7 @@ def make_contact(church: str | None = None, **values) -> dict:
 	"""A valid interface 1 contact with invented data, a new reference and is_adult True."""
 	contact = {
 		"reference": str(uuid.uuid4()),
-		"source_app": "EvangelizeIT",
+		"source_app": "Evangelizeit",
 		"first_name": "Theophilus",
 		"last_name": "Testwell",
 		"email": "theophilus.testwell@example.com",

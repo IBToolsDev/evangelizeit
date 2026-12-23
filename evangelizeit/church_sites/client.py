@@ -29,7 +29,7 @@ from evangelizeit.church_sites import web
 PATH = "/api/method/ibt_people.{0}"
 OAUTH_PATH = "/api/method/frappe.integrations.oauth2.{0}"
 # The name that churchit knows this app by.
-APP = "EvangelizeIT"
+APP = "Evangelizeit"
 TITLE_LENGTH = 80
 CONTACT_LINE_LENGTH = 140
 OLDEST_AGE = 150

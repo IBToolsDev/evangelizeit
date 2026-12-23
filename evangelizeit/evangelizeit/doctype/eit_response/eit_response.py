@@ -258,7 +258,7 @@ class EitResponse(Document):
 		source = frappe.db.get_value("Eit Page", self.page, "title") if self.page else self.source
 		return {
 			"reference": self.name,
-			"source_app": "EvangelizeIT",
+			"source_app": "Evangelizeit",
 			"first_name": self.first_name,
 			"last_name": self.last_name or None,
 			"email": self.contact if is_email else None,

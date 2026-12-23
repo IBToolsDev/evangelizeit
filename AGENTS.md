@@ -201,9 +201,6 @@ A drawing helps a screen say one thing. Keep them few: at most one on a screen, 
 
 ## Words
 
-- The app is called Evangelizeit, with a small "it", like every IBTools app. "EvangelizeIT" stays only where
-  it is an identifier: the module, the names of the workspace, sidebar and number cards, and what churchit
-  receives (`APP` in `church_sites/client.py`, and `source_app`). Churchit refuses any other spelling.
 - Every string a user sees goes through `_()` in Python and Jinja, and `__()` in the frontend.
 - Write naturally, the way you would explain it to a colleague: plain words, sentences that flow, and no
   more detail than the reader needs. Text that a user sees stays short. Use US spelling, and never an em
