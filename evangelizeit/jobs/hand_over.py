@@ -115,22 +115,26 @@ def hand_over(reply) -> None:
 		return
 
 	is_first_try = not reply.record_app
+	if is_first_try:
+		reply.find_church()
+
 	try:
 		recipient = reply.record_app or connections.get_recipient(reply.church)
 		if is_first_try and connections.is_church_site(recipient):
 			# A church website can keep the reply while its answer gets lost, so its name goes first.
-			reply.db_set("record_app", recipient, update_modified=False, commit=True)
+			sent_to = {"church": reply.church, "record_app": recipient}
+			reply.db_set(sent_to, update_modified=False, commit=True)
 			reply = frappe.get_doc(DOCTYPE, reply.name, for_update=True)
 			if reply.hand_over != QUEUED:
 				return
 
 		connections.send_contact(reply.get_contact(), recipient)
 	except connections.NotHere:
-		# No yes now, or one for another party than the one that may have the reply. Our own people follow up.
-		reply.update({"hand_over": NOT_NEEDED, "hand_over_error": None})
+		# No yes now, or one for another party than the one that may have the reply.
+		reply.keep_here()
 	except connections.NoAnswer as error:
-		app = connections.get_people_state()["title"]
-		wait(reply, _("{0} cannot answer now.").format(app), get_code(error))
+		reason = _("{0} cannot answer now.").format(get_church_name(reply) or _("The church"))
+		wait(reply, reason, get_code(error))
 	except errors.ChurchUnreachable as error:
 		wait(reply, str(error), error.code)
 	except frappe.ValidationError as error:

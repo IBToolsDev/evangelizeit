@@ -25,7 +25,7 @@ from evangelizeit.tests.users import LEADER_USER, MEMBER_A, make_test_users
 
 REASON = "The church is closed today."
 OUT_OF_TIME = "The church did not answer in time."
-NO_ANSWER = "Fake Church App cannot answer now."
+NO_ANSWER = "Test Church cannot answer now."
 SWITCHES_OFF = {"connect_people": 0, "people_app": None, "connect_church_sites": 0}
 
 
@@ -70,9 +70,9 @@ class HandOverTestCase(IntegrationTestCase):
 		self.log = self.enterContext(patch("frappe.deferred_insert.deferred_insert"))
 		frappe.cache.delete_keys("ibt_fault:")
 
-	def make_queued(self, **values):
+	def make_queued(self, closed_by=MEMBER_A, **values):
 		reply = make_reply(**{"message": "Call me", "wants": "question\nvisit", **BY_EMAIL, **values})
-		with self.set_user(MEMBER_A):
+		with self.set_user(closed_by):
 			follow_up.close(reply.name, "Reached", last_name="Lopez", to_church=True)
 		frappe.db.commit()
 		return reply.reload()
@@ -107,6 +107,30 @@ class TestSameSite(HandOverTestCase):
 			self.run_job(reply)
 			self.assertEqual((reply.status, get_status_word(reply.as_dict())), ("Closed", "With the church"))
 			self.assertEqual(len(fake_people.RECORDS), 1)
+
+	def test_a_reply_goes_to_the_church_of_the_sharer_at_that_time(self):
+		"""A church that a leader chose stays, while there is such a church."""
+		by_hand = {"from_guest_page": False, "consent_method": "Told a member", "church": "TEST-02"}
+		main_church = {"name": "TEST-01", "title": "Test Church"}
+		for reason, values, functions, church in (
+			("the sharer moved", {}, {}, "TEST-02"),
+			("nobody can say", {}, {"get_member_church": None}, "TEST-01"),
+			("a leader chose it", by_hand, {"get_member_church": lambda user: "TEST-01"}, "TEST-02"),
+			(
+				"it is gone",
+				by_hand,
+				{"get_churches": lambda: [main_church], "get_member_church": lambda user: "TEST-01"},
+				"TEST-01",
+			),
+		):
+			with self.subTest(reason), use_church_app() as app:
+				reply = self.make_queued(closed_by="Administrator", **values)
+				fake_people.MEMBER_CHURCHES[MEMBER_A] = "TEST-02"
+				for name, function in functions.items():
+					setattr(app, name, function)
+				self.run_job(reply)
+				self.assertEqual((reply.hand_over, reply.church), ("Sent", church))
+				self.assertEqual(fake_people.RECORDS[reply.name]["contact"]["church"], church)
 
 	def test_at_once_skips_the_first_contact(self):
 		frappe.db.set_single_value("Eit Settings", "hand_over_at_once", 1)
@@ -181,12 +205,15 @@ class TestSameSite(HandOverTestCase):
 			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Sent", None))
 
 	def test_nothing_goes_after_a_leader_took_the_yes_back(self):
-		"""Then our own people follow up."""
+		"""Then our own people follow up, and have 30 days for it from now."""
 		with use_church_app(receive_contact=break_down) as app:
 			reply = self.run_job(self.make_queued())
+			reply.db_set("closed_at", add_days(now_datetime(), -31))
 			app.receive_contact = fake_people.receive_contact
 			fake_people.set_switch(False)
 			self.run_job(reply)
+			blank_closed_replies()
+			reply.reload()
 			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Not needed", None))
 			self.assertEqual((reply.status, reply.message), ("Contacted", "Call me"))
 			self.assertEqual(fake_people.RECORDS, {})
@@ -451,6 +478,20 @@ class TestAnotherSite(HandOverTestCase):
 			self.assertTrue(withdraw(reply.name))
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
 			self.assertEqual(church.cards[reply.name]["status"], "gone")
+
+	def test_the_church_of_a_reply_stays_after_the_first_try(self):
+		"""The answer got lost, so the website can have the reply for the church that it was sent to."""
+		with FakeChurchSite(churches=[("CHR-01", "Grace Church"), ("CHR-02", "Hope Church")]) as church:
+			link = church.link(MEMBER_A)
+			reply = self.make_queued()
+			link.db_set("church", church.id("CHR-02"))
+			church.lose_answers = True
+			self.assertEqual(self.run_job(reply).church, church.id("CHR-02"))
+
+			link.db_set("church", church.id("CHR-01"))
+			church.lose_answers = False
+			self.run_job(reply)
+			self.assertEqual((reply.hand_over, reply.church), ("Sent", church.id("CHR-02")))
 
 	def test_a_reply_that_a_church_website_may_have_goes_to_nobody_else(self):
 		"""The yes moved to an app on this site after the first try. A withdrawal reaches the website."""

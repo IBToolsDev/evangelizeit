@@ -185,11 +185,19 @@ class EitResponse(Document):
 	def ask_church(self) -> None:
 		"""Whose reply this is, who answers it, and whether it goes to the church. A reply from a guest page
 		is saved before this (evangelizeit.api.guest)."""
-		self.church = self.church or connections.get_member_church(self.shared_by or self.owner)
+		self.find_church()
 		if self.is_for_sharer:
 			self.update({"status": "Assigned", "helper": self.shared_by})
 
 		self.start_hand_over()
+
+	def find_church(self) -> None:
+		"""Ask for the church of the member. The job asks again just before a reply goes, because the sharer
+		of a link can have moved. A church that a leader chose stays, while there is such a church. No answer
+		changes nothing."""
+		is_from_link = self.shared_by and self.consent_method == ON_THE_PAGE
+		if is_from_link or not self.church or connections.get_home_church(self.church) != self.church:
+			self.church = connections.get_member_church(self.shared_by or self.owner) or self.church
 
 	@property
 	def is_for_sharer(self) -> bool:
@@ -268,6 +276,11 @@ class EitResponse(Document):
 	def queue(self) -> None:
 		"""The next run of the job (jobs/hand_over.py) hands the reply to its church."""
 		self.update({"hand_over": QUEUED, "queued_at": now_datetime(), "hand_over_error": None})
+
+	def keep_here(self) -> None:
+		"""It does not go to the church, so our own people follow up. Their 30 days begin now, because
+		validate notes the time again."""
+		self.update({"hand_over": NOT_NEEDED, "hand_over_error": None, "closed_at": None})
 
 	def get_contact(self) -> dict:
 		"""The reply as a church takes it, with None for what is empty (evangelizeit.contact)."""
