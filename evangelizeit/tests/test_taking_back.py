@@ -109,10 +109,7 @@ KEPT_ROWS = {
 		"Integration Request.reference_docname",
 		"Notification Log.source_name",
 	},
-	"It has a reference beside this field, and goes by that.": {
-		"Automation Event Subscription.resume_queue",
-		"Communication.in_reply_to",
-	},
+	"It has a reference beside this field, and goes by that.": {"Automation Event Subscription.resume_queue"},
 	"A file that somebody attached is no folder.": {"File.folder"},
 	"A reply is blank before Frappe writes this.": {"Deleted Document.deleted_name"},
 }
@@ -260,13 +257,15 @@ class TestWholeDatabase(HandOverTestCase):
 		frappe.delete_doc("Comment", doc.add_comment("Comment", text).name, ignore_permissions=True)
 
 	def write_emails(self, name: str) -> set[str]:
-		"""An email with a file, one that is sent from the form of that email, and the answer of the friend,
-		who wants no more. And an email with a file that somebody deletes by hand."""
+		"""Two emails with a file, and one that is sent from the form of each. Somebody deletes the second of
+		the two by hand. And the answer of the friend, who wants no more."""
 		message = {"subject": NOTE, "content": NOTE, "recipients": DETAILS["contact"], "send_email": True}
 		email, deleted = (send_email(DOCTYPE, name, **message)["name"] for _number in range(2))
 		paths = {self.attach("Communication", email), self.attach("Communication", deleted)}
+		for first in (email, deleted):
+			send_email("Communication", first, in_reply_to=first, **message)
+
 		frappe.delete_doc("Communication", deleted, ignore_permissions=True)
-		send_email("Communication", email, **message)
 		# About a member, with a copy to the address by which Frappe adds an email to the form of the reply.
 		frappe.db.set_value("Email Account", {"default_outgoing": 1}, "enable_automatic_linking", 1)
 		send_email("User", MEMBER_A, cc=f"church+{quote(DOCTYPE)}={name}@example.com", **message)
@@ -386,10 +385,11 @@ class TestWholeDatabase(HandOverTestCase):
 		self.assertEqual(find(FRIEND), of_the_login)
 
 	def test_what_the_transaction_did_not_see_goes_the_next_day(self):
-		"""It reads the database as it was when it began, and others save things on the reply meanwhile."""
+		"""It reads the database as it was when it began, and others work on the reply meanwhile."""
 		reply = make_reply(**DETAILS)
 		self.work_on(reply.name)
-		get_all, unseen = frappe.get_all, {doctype for doctype, *_fields in ADDED_DOCTYPES}
+		unseen = {"Deleted Document", *(doctype for doctype, *_fields in ADDED_DOCTYPES)}
+		get_all = frappe.get_all
 
 		def get_old(doctype, *args, **kwargs):
 			return [] if doctype in unseen else get_all(doctype, *args, **kwargs)

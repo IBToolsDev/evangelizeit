@@ -95,6 +95,8 @@ ADDED_DOCTYPES = (
 	("File", "attached_to_doctype", "attached_to_name"),
 	("Communication", "reference_doctype", "reference_name"),
 	("Communication", "timeline_links.link_doctype", "timeline_links.link_name"),
+	# When somebody deletes an email, Frappe takes the reference off its answers, and leaves this field.
+	("Communication", None, "in_reply_to"),
 	("Email Queue", "reference_doctype", "reference_name"),
 	("Email Queue", None, "communication"),
 	("ToDo", "reference_type", "reference_name"),
