@@ -6,7 +6,7 @@
    "icon": "share-2",
    "idx": 1,
    "name": "eit-card_fields-1",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "card_fields",
    "parenttype": "Kanban Board"
   },
@@ -16,7 +16,7 @@
    "icon": "calendar",
    "idx": 2,
    "name": "eit-card_fields-2",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "card_fields",
    "parenttype": "Kanban Board"
   },
@@ -26,7 +26,7 @@
    "icon": "user",
    "idx": 3,
    "name": "eit-card_fields-4",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "card_fields",
    "parenttype": "Kanban Board"
   },
@@ -36,7 +36,7 @@
    "icon": "check",
    "idx": 4,
    "name": "eit-card_fields-3",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "card_fields",
    "parenttype": "Kanban Board"
   }
@@ -48,7 +48,7 @@
    "idx": 1,
    "indicator": "Orange",
    "name": "eit-columns-1",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "columns",
    "parenttype": "Kanban Board",
    "status": "Active"
@@ -59,7 +59,7 @@
    "idx": 2,
    "indicator": "Blue",
    "name": "eit-columns-2",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "columns",
    "parenttype": "Kanban Board",
    "status": "Active"
@@ -70,7 +70,7 @@
    "idx": 3,
    "indicator": "Purple",
    "name": "eit-columns-3",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "columns",
    "parenttype": "Kanban Board",
    "status": "Active"
@@ -81,7 +81,7 @@
    "idx": 4,
    "indicator": "Green",
    "name": "eit-columns-4",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "columns",
    "parenttype": "Kanban Board",
    "status": "Active"
@@ -98,18 +98,18 @@
    "fieldname": "source",
    "idx": 1,
    "name": "eit-group_by_fields-1",
-   "parent": "EvangelizeIT Replies",
+   "parent": "Evangelizeit Replies",
    "parentfield": "group_by_fields",
    "parenttype": "Kanban Board"
   }
  ],
  "idx": 0,
  "is_standard": "Yes",
- "kanban_board_name": "EvangelizeIT Replies",
- "modified": "2026-12-21 21:32:52.000000",
+ "kanban_board_name": "Evangelizeit Replies",
+ "modified": "2026-12-22 19:50:47.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
- "name": "EvangelizeIT Replies",
+ "name": "Evangelizeit Replies",
  "owner": "Administrator",
  "private": 0,
  "reference_doctype": "Eit Response",

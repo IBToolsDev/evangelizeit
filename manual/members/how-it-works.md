@@ -3,7 +3,7 @@ title: How It Works
 emoji: 🌱
 sidebar_position: 1
 ---
-EvangelizeIT is for everyone who wants to pray for friends and share the gospel with them. You need a login on your church's site, and nothing else: no role, no training, and nobody to ask first.
+Evangelizeit is for everyone who wants to pray for friends and share the gospel with them. You need a login on your church's site, and nothing else: no role, no training, and nobody to ask first.
 
 You choose a few people to pray for, and [Today](today.md) brings them back to you day by day. After you talk with one of them, [Log](log.md) keeps a short note and your next step. [Share](share.md) has gospel pages to show on your phone or to send. A friend can answer a page, and then [you make the first contact](when-a-friend-answers.md). If your church visits homes, [Visits](visits.md) shows your streets.
 

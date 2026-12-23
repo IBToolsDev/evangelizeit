@@ -12,7 +12,7 @@ A gospel page tells the good news in a few short steps. A friend reads it on the
 
 Pages are made in the desk. A System Manager can do it, and so can a leader who also has access to the desk.
 
-1. In the desk, open **EvangelizeIT**, then **Gospel pages**, and add an **Eit Page**.
+1. In the desk, open **Evangelizeit**, then **Gospel pages**, and add an **Eit Page**.
 
 2. Type its name. It becomes the end of the link, so `easter-service` gives `/g/easter-service`. Use lower-case letters, digits and hyphens. The names `withdraw` and `yes` are taken.
 

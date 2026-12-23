@@ -104,7 +104,7 @@ class IntegrationTestEitPage(IntegrationTestCase):
 
 	def test_starter_verses_name_their_public_domain_source(self):
 		for values in get_files():
-			if values["rights"] != "Written for EvangelizeIT":
+			if values["rights"] != "Written for Evangelizeit":
 				continue
 			with self.subTest(page=values["name"]):
 				self.assertIn("No text from another presentation", values["source_note"])

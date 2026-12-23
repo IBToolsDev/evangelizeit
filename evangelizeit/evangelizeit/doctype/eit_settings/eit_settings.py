@@ -16,7 +16,7 @@ CONSENT_TEXT = N_(
 
 
 class EitSettings(Document):
-	"""EvangelizeIT settings for the whole site."""
+	"""Evangelizeit settings for the whole site."""
 
 	def validate(self):
 		if self.has_value_changed("consent_text"):

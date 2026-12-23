@@ -1,4 +1,4 @@
 ---
 title: Connections
 ---
-How EvangelizeIT works together with Churchit and MissionsIT. Start with [How Connections Work](how-connections-work.md).
+How Evangelizeit works together with Churchit and Missionsit. Start with [How Connections Work](how-connections-work.md).

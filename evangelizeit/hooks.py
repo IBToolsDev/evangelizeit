@@ -2,7 +2,7 @@
 # and is licensed under MIT No Attribution (MIT-0).
 
 app_name = "evangelizeit"
-app_title = "EvangelizeIT"
+app_title = "Evangelizeit"
 app_publisher = "IBTools"
 app_description = "Personal evangelism: pray for people, share the gospel, follow up and visit."
 app_email = "church@meichthys.com"
@@ -15,7 +15,7 @@ add_to_apps_screen = [
 	{
 		"name": "evangelizeit",
 		"logo": "/assets/evangelizeit/images/logo.svg",
-		"title": "EvangelizeIT",
+		"title": "Evangelizeit",
 		"route": "/evangelize",
 		# The "Open in Desk" link under the app's icon.
 		"desk_route": "/desk/evangelizeit",
@@ -34,7 +34,7 @@ website_route_rules = [
 
 # Portal Settings removes an item whose reference_doctype is not a doctype.
 standard_portal_menu_items = [
-	{"title": "EvangelizeIT", "route": "/evangelize", "reference_doctype": "Eit Friend"},
+	{"title": "Evangelizeit", "route": "/evangelize", "reference_doctype": "Eit Friend"},
 ]
 
 # Install

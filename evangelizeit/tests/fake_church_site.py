@@ -29,7 +29,7 @@ CARD = "Cit Connection Card"
 PATH = "/api/method/ibt_people."
 # A documentation address (RFC 5737): never a real server.
 ADDRESS = "203.0.113.7"
-APPS = ("EvangelizeIT",)
+APPS = ("Evangelizeit",)
 MAX_BODY = 64 * 1024
 MAX_NAMES = 100
 CLOCK_WINDOW = 300
@@ -38,7 +38,7 @@ SIGNATURE = re.compile(r"v1=[0-9a-f]{64}")
 MEMBER_KEY = re.compile(r"[A-Za-z0-9_-]{22,64}")
 SIGNATURE_HEADERS = ("X-Ibt-Site", "X-Ibt-Time", "X-Ibt-Nonce", "X-Ibt-Signature")
 # The text of an error answer. The layer must never keep it or show it.
-CHURCH_TEXT = "Text of the church website that EvangelizeIT must not keep"
+CHURCH_TEXT = "Text of the church website that Evangelizeit must not keep"
 HTTP_STATUSES = {
 	**dict.fromkeys(
 		("ConnectedSitesOff", "NotAConnectToken", "SiteWaiting", "SiteStopped", "SiteRefused", "NotInChurch"),
@@ -544,7 +544,7 @@ def make_contact(church: str | None = None, **values) -> dict:
 	"""A valid interface 1 contact with invented data, a new reference and is_adult True."""
 	contact = {
 		"reference": str(uuid.uuid4()),
-		"source_app": "EvangelizeIT",
+		"source_app": "Evangelizeit",
 		"first_name": "Theophilus",
 		"last_name": "Testwell",
 		"email": "theophilus.testwell@example.com",
@@ -552,7 +552,7 @@ def make_contact(church: str | None = None, **values) -> dict:
 		"address": None,
 		"message": "Please pray for my family.",
 		"wants": ["pray", "visit"],
-		"how_heard": "EvangelizeIT: The Romans Road",
+		"how_heard": "Evangelizeit: The Romans Road",
 		"church": church,
 		"language": "en",
 		"church_news": False,

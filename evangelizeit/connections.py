@@ -1,12 +1,12 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Other IBTools apps, and the one way from EvangelizeIT to a church (AGENTS.md, "Connections").
+"""Other IBTools apps, and the one way from Evangelizeit to a church (AGENTS.md, "Connections").
 
 An app on the same site is found only through its ibt_* hook. A church website on another site is an
 Eit Church Site, and only evangelizeit.church_sites calls it. Other modules call only this module.
 
-EvangelizeIT works with no other app. Data moves to a church only while a leader has a switch on in Eit
+Evangelizeit works with no other app. Data moves to a church only while a leader has a switch on in Eit
 Settings. A lookup that only protects or decorates (the age, the church of a member, the palette)
 answers whenever its source exists, connected or not.
 
@@ -58,7 +58,7 @@ CONSENT_METHODS = (None, "", "On the page", "Told a member")
 
 
 class ChurchError(frappe.ValidationError):
-	"""A church could not take a call. The message is EvangelizeIT's own translated text and holds no friend data.
+	"""A church could not take a call. The message is Evangelizeit's own translated text and holds no friend data.
 
 	skip_error_log: in developer mode Frappe would else keep the locals of the call, with the contact or
 	the token of a sign-in, in an Error Log.
@@ -83,7 +83,7 @@ class ChurchRefused(ChurchError):
 BUSY_CODES = ("DailyCapReached", "TooManyWaiting", "RateLimitExceededError")
 UNREACHABLE_CODES = ("unreachable", *BUSY_CODES)
 NOT_AN_ANSWER = N_("{0} does not answer as a Churchit site that can connect.")
-CANNOT_CONNECT = N_("This website cannot connect to EvangelizeIT.")
+CANNOT_CONNECT = N_("This website cannot connect to Evangelizeit.")
 # {0} is a church website, a church or a field of a reply: never a value that a friend gave.
 ERROR_TEXTS = {
 	"unreachable": N_("We cannot reach {0} now. The app tries again."),
@@ -114,7 +114,7 @@ ERROR_TEXTS = {
 
 
 def get_error(code: str, name: str) -> ChurchError:
-	"""The error of a code with EvangelizeIT's own text. name is a church website, a church or a field."""
+	"""The error of a code with Evangelizeit's own text. name is a church website, a church or a field."""
 	error_class = ChurchUnreachable if code in UNREACHABLE_CODES else ChurchRefused
 	return error_class(_(ERROR_TEXTS[code]).format(name), code)
 
@@ -129,10 +129,10 @@ class Connection(NamedTuple):
 CONNECTIONS = {
 	"people": Connection("connect_people", "ibt_people_provider", "Churchit", "https://churchit.app"),
 	"outreach": Connection(
-		"connect_outreach", "ibt_outreach_page", "MissionsIT", "https://github.com/IBToolsDev/missionsit"
+		"connect_outreach", "ibt_outreach_page", "Missionsit", "https://github.com/IBToolsDev/missionsit"
 	),
 	"church_finder": Connection(
-		"connect_church_finder", "ibt_church_finder", "MissionsIT", "https://github.com/IBToolsDev/missionsit"
+		"connect_church_finder", "ibt_church_finder", "Missionsit", "https://github.com/IBToolsDev/missionsit"
 	),
 }
 

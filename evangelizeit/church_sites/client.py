@@ -7,7 +7,7 @@ Frappe has no server credential with a narrow power: an API key or a token acts 
 each call carries an HMAC-SHA256 of the site key over the time, a nonce, the method, the path, the query
 and the hash of the body, and the church website takes each nonce once.
 
-An answer gives its message, or a ChurchError with EvangelizeIT's own text. No text of the church website
+An answer gives its message, or a ChurchError with Evangelizeit's own text. No text of the church website
 goes into an error, so no friend data and no markup can come back through one.
 """
 
@@ -29,7 +29,7 @@ from evangelizeit.church_sites import web
 PATH = "/api/method/ibt_people.{0}"
 OAUTH_PATH = "/api/method/frappe.integrations.oauth2.{0}"
 # The name that churchit knows this app by.
-APP = "EvangelizeIT"
+APP = "Evangelizeit"
 TITLE_LENGTH = 80
 CONTACT_LINE_LENGTH = 140
 OLDEST_AGE = 150

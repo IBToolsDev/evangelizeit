@@ -38,7 +38,7 @@ function showStartError(): void {
 	box.className = "flex h-full flex-col items-center justify-center gap-4 px-8 text-center";
 	const message = document.createElement("p");
 	message.className = "max-w-[24rem] text-p-xl text-ink-gray-7";
-	message.textContent = __("EvangelizeIT could not open. Check your signal, then try again.");
+	message.textContent = __("Evangelizeit could not open. Check your signal, then try again.");
 	const button = document.createElement("button");
 	button.className = "min-h-12 rounded-6 bg-surface-gray-2 px-6 text-lg-medium text-ink-gray-9";
 	button.textContent = __("Try again");

@@ -3,7 +3,7 @@ title: The App at a Glance
 emoji: 🧭
 sidebar_position: 1
 ---
-EvangelizeIT helps you pray for the people near you, share the gospel with them, and stay in touch with those who want to know more. All you need is a login on your church's site. Open `/evangelize` there, such as `church.example.org/evangelize`, on a phone or a computer, and sign in.
+Evangelizeit helps you pray for the people near you, share the gospel with them, and stay in touch with those who want to know more. All you need is a login on your church's site. Open `/evangelize` there, such as `church.example.org/evangelize`, on a phone or a computer, and sign in.
 
 The app has five parts:
 

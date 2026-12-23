@@ -5,7 +5,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["playwright==1.63.0", "pillow"]
 # ///
-"""Take the pictures of the manual.
+"""Take the pictures of the manual and of ibtools.org.
 
 Each ManualShot is one picture in manual/, cropped to the part of the screen that the text talks about.
 Every picture is taken in both themes, and the reader sees the one that matches theirs. Run it on a site
@@ -19,18 +19,26 @@ that holds only the sample data, after you give the three users in USERS one pas
     uv run docs/screenshots.py members --url ... --password ...         # the pictures of one folder
     uv run docs/screenshots.py members/today --url ... --password ...   # one picture
 
+    uv run docs/screenshots.py website --url ... --password ...         # the pictures of ibtools.org
+
 The pictures go to evangelizeit/public/manual/<folder>/<page>-<light|dark>.webp. A picture keeps its file
 name when it is taken again: the wiki notices that its content changed.
+
+Each WebsiteShot is a whole screen, on a computer and on a phone, for the page about the app on ibtools.org.
+They go to docs/assets/screenshots/<name>-<desktop|mobile>-<light|dark>.webp. The website loads them from
+that folder on develop, so keep the names.
 """
 
 import argparse
 import io
+import itertools
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
 
 APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PICTURES = os.path.join(APP_ROOT, "evangelizeit", "public", "manual")
+WEBSITE_PICTURES = os.path.join(APP_ROOT, "docs", "assets", "screenshots")
 
 LEADER = "eit-sample-lydia@example.com"
 MEMBER = "eit-sample-andrew@example.com"
@@ -41,6 +49,11 @@ USERS = (LEADER, MEMBER, EDITOR)
 THEMES = ("light", "dark")
 WIDTH = 1280
 PHONE_WIDTH = 390
+# The screens of the website's pictures.
+DEVICES = {
+	"desktop": {"viewport": {"width": WIDTH, "height": 800}},
+	"mobile": {"viewport": {"width": PHONE_WIDTH, "height": 844}, "is_mobile": True, "has_touch": True},
+}
 # Page around the parts of a picture, in CSS pixels.
 PADDING = 12
 
@@ -73,6 +86,18 @@ class ManualShot:
 
 	def get_image_path(self, theme: str) -> str:
 		return os.path.join(PICTURES, f"{self.name}-{theme}.webp")
+
+
+@dataclass
+class WebsiteShot:
+	"""A whole screen for ibtools.org."""
+
+	name: str
+	path: str
+	user: str = MEMBER
+
+	def get_image_path(self, device: str, theme: str) -> str:
+		return os.path.join(WEBSITE_PICTURES, f"{self.name}-{device}-{theme}.webp")
 
 
 def add_first_names(page):
@@ -193,7 +218,16 @@ MANUAL_SHOTS = [
 ]
 
 
-def capture(base_url: str, password: str, shots: list[ManualShot]) -> None:
+WEBSITE_SHOTS = [
+	WebsiteShot("today", "/evangelize"),
+	WebsiteShot("people", "/evangelize/people"),
+	WebsiteShot("share", "/evangelize/share"),
+	WebsiteShot("follow-up", "/evangelize/follow-up", LEADER),
+	WebsiteShot("numbers", "/evangelize/numbers", LEADER),
+]
+
+
+def capture(base_url: str, password: str, shots: list[ManualShot], website_shots: list[WebsiteShot]) -> None:
 	from playwright.sync_api import sync_playwright
 
 	with sync_playwright() as playwright:
@@ -203,6 +237,8 @@ def capture(base_url: str, password: str, shots: list[ManualShot]) -> None:
 				own_shots = [shot for shot in shots if shot.user == user]
 				if own_shots:
 					take(browser, base_url, password, user, theme, own_shots)
+			for shot, device in itertools.product(website_shots, DEVICES):
+				take_screen(browser, base_url, password, shot, device, theme)
 		browser.close()
 
 
@@ -217,6 +253,20 @@ def take(browser, base_url: str, password: str, user: str, theme: str, shots: li
 		png = page.screenshot(clip=get_clip(page, shot), animations="disabled", caret="hide")
 		save(png, shot.get_image_path(theme))
 		page.close()
+	context.close()
+
+
+def take_screen(browser, base_url: str, password: str, shot: WebsiteShot, device: str, theme: str) -> None:
+	context = browser.new_context(
+		base_url=base_url, color_scheme=theme, device_scale_factor=2, **DEVICES[device]
+	)
+	log_in(context, shot.user, password)
+	page = context.new_page()
+	page.goto(shot.path)
+	page.wait_for_load_state("networkidle")
+	page.evaluate("document.fonts.ready")
+	page.wait_for_timeout(600)
+	save(page.screenshot(animations="disabled", caret="hide"), shot.get_image_path(device, theme))
 	context.close()
 
 
@@ -279,18 +329,18 @@ def save(png: bytes, path: str) -> None:
 
 def main() -> None:
 	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-	parser.add_argument("names", nargs="*", help="folders or pictures to take (default: all)")
+	parser.add_argument("names", nargs="*", help="folders or pictures to take, or website (default: all)")
 	parser.add_argument("--url", required=True, help="the site with the sample data")
 	parser.add_argument("--password", required=True, help="the password of the users in USERS")
 	args = parser.parse_args()
 
 	names = set(args.names)
 	known = {shot.name for shot in MANUAL_SHOTS} | {shot.name.split("/")[0] for shot in MANUAL_SHOTS}
-	if unknown := names - known:
+	if unknown := names - known - {"website"}:
 		parser.error(f"unknown pictures: {', '.join(sorted(unknown))}")
 
 	shots = [shot for shot in MANUAL_SHOTS if not names or {shot.name, shot.name.split("/")[0]} & names]
-	capture(args.url, args.password, shots)
+	capture(args.url, args.password, shots, WEBSITE_SHOTS if not names or "website" in names else [])
 
 
 if __name__ == "__main__":

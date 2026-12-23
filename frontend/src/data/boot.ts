@@ -3,7 +3,7 @@ import { reactive } from "vue";
 import { ApiError, call } from "./api";
 import { setTranslations } from "./translate";
 
-/** The other IBTools apps that EvangelizeIT can connect to (connections.py on the server). */
+/** The other IBTools apps that Evangelizeit can connect to (connections.py on the server). */
 export type ConnectionName = "people" | "outreach" | "church_finder";
 
 /** Another IBTools app on the site, found through its ibt_* hook. */
