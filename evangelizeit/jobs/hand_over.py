@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The hand-over of replies to their church, and what comes after it: the check and the withdrawal.
+"""The hand-over of replies to their church, and what comes after it: the check, the withdrawal, and the end
+when an app is uninstalled.
 
 The job runs as Administrator with no arguments. It works on one reply at a time under the lock of its row,
 and commits after each one, so a run that stops halfway loses nothing. Only evangelizeit.connections knows
@@ -261,6 +262,56 @@ def send_withdrawal(reply) -> None:
 		frappe.db.set_value("ToDo", get_todo_filters(reply) | {"status": "Open"}, "status", "Closed")
 
 	reply.save(ignore_permissions=True)
+
+
+def send_withdrawals(app_name: str) -> None:
+	"""before_app_uninstall: the last chance for the withdrawals that wait, while both apps are here. A dry
+	run calls this too, and then they only go a little earlier than with the job."""
+	if not frappe.db.table_exists(DOCTYPE, cached=False):
+		return  # An uninstall of this app that broke off runs again, and the table is gone already.
+
+	is_this_app = app_name == connections.APP
+	theirs = {} if is_this_app else {"record_app": app_name}
+	for name in frappe.get_all(DOCTYPE, {**theirs, "hand_over": WITHDRAWING}, pluck="name"):
+		reply = frappe.get_doc(DOCTYPE, name, for_update=True)
+		send_withdrawal(reply)
+		if not is_this_app or reply.hand_over == WITHDRAWN:
+			continue
+
+		# A leader who told the church by hand closed the ToDo (api/follow_up.finish_withdrawal).
+		if not frappe.db.exists("ToDo", get_todo_filters(reply) | {"status": "Closed"}):
+			message = _(
+				"A friend withdrew a reply, and the church does not know it yet. After the uninstall, nothing could tell them. Please try again later. When the church has not answered for a week, Follow-up in the app shows what to tell them. Then tell them, tap {0}, and uninstall again."
+			)
+			frappe.throw(message.format(_("I told them")))
+
+
+def close_connection(app_name: str) -> None:
+	"""after_app_uninstall: what the church had not processed comes back to our own people."""
+	if app_name in frappe.get_installed_apps():
+		return  # A dry run calls this too.
+
+	for name in frappe.get_all(DOCTYPE, {"record_app": app_name}, pluck="name"):
+		work_on(name, take_over)
+
+	if app_name == frappe.db.get_single_value(connections.SETTINGS, "people_app"):
+		frappe.db.set_single_value(connections.SETTINGS, {"connect_people": 0, "people_app": None})
+
+	frappe.db.commit()  # The uninstall made its own commit before this.
+
+
+def take_over(reply) -> None:
+	"""Nobody can ask that app any more. Only a withdrawal still waits for it, because it can come back with
+	its records."""
+	if reply.hand_over == WITHDRAWING:
+		return
+
+	is_processed = reply.hand_over == SENT and reply.status == CLOSED
+	if reply.hand_over in (QUEUED, SENT, FAILED) and not is_processed:
+		reply.keep_here()
+		reply.save(ignore_permissions=True)
+
+	reply.db_set("record_app", None, update_modified=False)
 
 
 def tell_leaders(reply) -> None:

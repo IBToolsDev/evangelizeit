@@ -53,6 +53,10 @@ after_migrate = [
 
 after_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
 
+# When the church app that took replies leaves the site. The first one also when this app leaves.
+before_app_uninstall = "evangelizeit.jobs.hand_over.send_withdrawals"
+after_app_uninstall = "evangelizeit.jobs.hand_over.close_connection"
+
 # Permissions
 # -----------
 # Private records (Eit Friend, Eit Log): the owner only. The others: stubs of the phase that owns them.
