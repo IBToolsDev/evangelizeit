@@ -4,9 +4,9 @@
 """The rules that a reply passes before it goes to a church, on this site or on a church website."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from frappe.utils import validate_email_address, validate_phone_number
+from frappe.utils import now_datetime, validate_email_address, validate_phone_number
 
 from evangelizeit.church_sites.errors import get_error
 
@@ -14,8 +14,10 @@ DATA_LENGTH = 140
 # The name of an Eit Response: a UUID in its usual form, as the church website checks it.
 REFERENCE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 WANTS = ("pray", "question", "trusted", "visit")
-# A date outside these years breaks when its time zone is taken off.
-FIRST_YEAR, LAST_YEAR = 1900, 9999
+# An older date breaks when its time zone is taken off.
+FIRST_YEAR = 1900
+# Two clocks differ, so a church allows this much.
+CLOCK_DIFFERENCE = timedelta(minutes=5)
 # consent_method
 ON_THE_PAGE = "On the page"
 TOLD_A_MEMBER = "Told a member"
@@ -79,13 +81,17 @@ def is_phone(value) -> bool:
 
 
 def is_datetime(value) -> bool:
-	"""An ISO date and time in a year that a church can store. get_datetime alone reads "monday" too."""
+	"""An ISO date and time that is not in the future. get_datetime alone reads "monday" too."""
 	try:
 		moment = datetime.fromisoformat(value) if isinstance(value, str) else None
 	except ValueError:
 		return False
 
-	return moment is not None and FIRST_YEAR <= moment.year < LAST_YEAR
+	if not moment or moment.year < FIRST_YEAR:
+		return False
+
+	now = datetime.now(moment.tzinfo) if moment.tzinfo else now_datetime()
+	return moment <= now + CLOCK_DIFFERENCE
 
 
 CONTACT_RULES = {

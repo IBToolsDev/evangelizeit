@@ -6,10 +6,12 @@
 import json
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import now_datetime
 from frappe.utils.password import set_encrypted_password
 
 from evangelizeit import connections
@@ -534,8 +536,16 @@ class TestContactCheck(ChurchSiteTestCase):
 				if isinstance(value, str) and value:
 					self.assertNotIn(value, str(context.exception))
 
-	def test_the_time_of_the_consent_is_an_iso_date_and_time(self):
-		for value in ("2026-12-20 10:00:00", "2026-12-20T10:00:00.123456", "2026-12-20T10:00:00+02:00"):
+	def test_the_time_of_the_consent_is_an_iso_date_and_time_that_is_past(self):
+		"""Two clocks differ, so 5 minutes are allowed. The zone counts."""
+		here, there = now_datetime(), datetime.now(timezone(timedelta(hours=14)))
+		for value in (
+			"2026-12-20 10:00:00",
+			"2026-12-20T10:00:00.123456",
+			"2026-12-20T10:00:00+02:00",
+			(here + timedelta(minutes=4)).isoformat(),
+			(there + timedelta(minutes=4)).isoformat(),
+		):
 			with self.subTest(value=value):
 				check_contact(make_contact(consented_at=value))
 
@@ -546,6 +556,9 @@ class TestContactCheck(ChurchSiteTestCase):
 			"20-12-2026",
 			"2026-12-20T10:00:00+25:00",
 			"0001-01-01T00:00:00+14:00",
+			"9999-12-31T23:59:59-14:00",
+			(here + timedelta(minutes=6)).isoformat(),
+			(there + timedelta(minutes=6)).isoformat(),
 			5,
 		):
 			with self.subTest(value=value), self.assertRaises(errors.ChurchRefused):
