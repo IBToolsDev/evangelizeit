@@ -11,6 +11,7 @@ from frappe.utils import (
 	add_to_date,
 	get_datetime,
 	now_datetime,
+	sanitize_html,
 	validate_email_address,
 	validate_phone_number,
 )
@@ -102,6 +103,8 @@ class EitResponse(Document):
 
 		if not self.flags.ignore_permissions:
 			self.refuse_app_fields()
+			if self.has_value_changed("first_name"):
+				self.check_first_name()
 
 		if self.status in OPEN_STATUSES:
 			self.closed_at = None
@@ -134,10 +137,13 @@ class EitResponse(Document):
 		else:
 			self.church = self.church or connections.get_member_church(self.shared_by or frappe.session.user)
 
-	def check_wants(self) -> None:
-		if not (self.first_name or "").strip():
+	def check_first_name(self) -> None:
+		"""Without one, a reply counts as blanked. Frappe empties a name such as <Lydia> after this check."""
+		if not (sanitize_html(self.first_name) or "").strip():
 			frappe.throw(_("Please give a first name."))
 
+	def check_wants(self) -> None:
+		self.check_first_name()
 		self.wants = "\n".join(want for want in (self.wants or "").split() if want in WANTS)
 		self.contact = (self.contact or "").strip()
 		if self.contact and not is_contact(self.contact):

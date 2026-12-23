@@ -146,6 +146,25 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 					self.assertRaises(frappe.ValidationError, make_reply, wants=want, is_adult=is_adult)
 					self.assertEqual(make_reply(wants=want, is_adult=is_adult, **BY_EMAIL).wants, want)
 
+	def test_a_reply_has_a_first_name(self):
+		"""Without one it counts as blanked, so nobody would see it. Of <Lydia> Frappe leaves nothing."""
+		reply = make_reply()
+		for name in (None, " ", "<Lydia>"):
+			with self.subTest(name=name), self.set_user(LEADER_USER):
+				with self.assertRaisesRegex(frappe.ValidationError, "Please give a first name."):
+					make_reply(from_guest_page=False, first_name=name)
+
+				doc = frappe.get_doc("Eit Response", reply.name)
+				doc.first_name = name
+				with self.assertRaisesRegex(frappe.ValidationError, "Please give a first name."):
+					doc.save()
+
+	def test_a_leader_can_still_save_a_blanked_reply(self):
+		reply = make_reply()
+		withdraw(reply.name)
+		with self.set_user(LEADER_USER):
+			frappe.get_doc("Eit Response", reply.name).save()
+
 	def test_the_contact_is_an_email_address_or_a_phone_number(self):
 		for contact, email in (
 			("maria@example.com", "maria@example.com"),
