@@ -51,7 +51,7 @@ after_migrate = [
 	"evangelizeit.evangelizeit.doctype.eit_settings.eit_settings.save_defaults",
 ]
 
-before_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
+after_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
 
 # Permissions
 # -----------
