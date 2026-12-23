@@ -81,7 +81,7 @@
 				icon="lucide-id-card"
 				:disabled="isSafeMode"
 				:label="__('Show my first name on my links')"
-				:description="__('“Shared by {0}” under a page you send', [boot.user.first_name])"
+				:description="boot.user.first_name ? __('“Shared by {0}” under a page you send', [boot.user.first_name]) : __('Your account has no first name yet')"
 				@update:model-value="(value: boolean) => save({ name_on_links: value })"
 			/>
 		</div>

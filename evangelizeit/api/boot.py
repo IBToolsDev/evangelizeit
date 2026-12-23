@@ -50,13 +50,12 @@ def get_boot() -> dict:
 
 
 def get_user(user: str) -> dict:
-	values = frappe.get_cached_value("User", user, ("first_name", "user_image"), as_dict=True)
 	return {
 		"name": user,
 		"key": member.get_person_key(user),
-		"first_name": values.first_name,
+		"first_name": member.get_first_name(user),
 		"full_name": get_fullname(user),
-		"image": values.user_image,
+		"image": frappe.get_cached_value("User", user, "user_image"),
 	}
 
 

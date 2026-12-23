@@ -16,6 +16,7 @@ from evangelizeit.tests.users import (
 	MEMBER_A,
 	SYSTEM_MANAGER_USER,
 	make_test_users,
+	make_user,
 )
 
 BOOT_KEYS = {
@@ -104,6 +105,11 @@ class TestBoot(IntegrationTestCase):
 		)
 		self.assertTrue(boot["csrf_token"])
 		self.assertEqual(frappe.parse_json(frappe.as_json(boot)), boot, "plain JSON")
+
+	def test_an_address_is_no_first_name(self):
+		"""Some sign-in services give it as the name. The You sheet shows the name that a friend reads."""
+		with self.set_user(make_user("eit-address@example.com", "eit-address@example.com")):
+			self.assertEqual(get_boot()["user"]["first_name"], "")
 
 	def test_the_roles_say_who_leads_and_who_edits_pages(self):
 		for user, expected in (

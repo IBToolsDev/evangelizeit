@@ -136,6 +136,12 @@ def get_users_by_key(users: Iterable[str]) -> dict[str, str]:
 	return {get_person_key(user): user for user in users}
 
 
+def get_first_name(user: str) -> str:
+	"""The first name as a friend reads it, or "". Some sign-in services give the address as the name."""
+	name = frappe.db.get_value("User", user, "first_name") or ""
+	return "" if "@" in name else name
+
+
 def get_names(users: Iterable[str | None]) -> dict[str, str]:
 	"""How other people read the name of each of these users. Somebody can have none, or be gone, and some
 	sign-in services give the address as the name."""

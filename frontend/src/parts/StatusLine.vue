@@ -23,7 +23,7 @@ const line = computed(() => {
 			theme: "amber" as const,
 			icon: "lucide-log-in",
 			title: count === 1 ? __("Sign in to send 1 saved item") : __("Sign in to send {0} saved items", [count]),
-			description: __("Your sign-in ended. Nothing is lost: the items wait on this phone until {0} signs in again.", [boot.user.first_name]),
+			description: __("Your sign-in ended. Nothing is lost: the items wait on this phone until {0} signs in again.", [boot.user.full_name]),
 			primaryAction: { label: __("Sign in"), onClick: () => openSheet("signin") },
 		};
 	}
