@@ -253,7 +253,9 @@ def get_people_state() -> dict | None:
 		return None
 
 	title = (frappe.get_hooks("app_title", app_name=app) or [app])[0] if path else app.title()
-	problem = _("{0} cannot answer now. Update it, or look in the Error Log. Nothing is lost.").format(title)
+	problem = _(
+		"{0} cannot answer now. Nothing is lost. An administrator can install its newest version, or look in the Error Log."
+	).format(title)
 	return {"app": app, "title": title, "problem": "" if is_working() else problem}
 
 

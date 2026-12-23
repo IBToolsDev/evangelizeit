@@ -591,7 +591,7 @@ class TestSwitches(ConnectionsTestCase):
 		with use_people(connect=False, withdraw_contact=None):
 			people, switches = get_onload()
 			self.assertEqual((people["app"], people["title"]), (APP, fake_people.TITLE))
-			self.assertIn("Update it", people["problem"])
+			self.assertIn("An administrator can install its newest version", people["problem"])
 			self.assertEqual(switches, ["connect_people", "connect_outreach", "connect_church_finder"])
 
 		frappe.db.set_single_value(
