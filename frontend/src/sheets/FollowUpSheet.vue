@@ -19,7 +19,7 @@
 				v-if="reply.hand_over === 'Failed' && boot.is_leader"
 				class="mt-4"
 				theme="red"
-				:title="__('Something went wrong on the way to the church')"
+				:title="__('Not in the church\'s records yet')"
 				:description="reply.hand_over_error"
 			/>
 			<dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-lg">

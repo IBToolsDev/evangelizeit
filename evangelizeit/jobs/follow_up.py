@@ -47,7 +47,10 @@ LINES = {
 		N_("{0} friends have waited over a day for someone to contact them."),
 	),
 	ASSIGNED: (N_("1 friend waits for your first contact."), N_("{0} friends wait for your first contact.")),
-	NOT_SENT: (N_("1 reply did not go to the church."), N_("{0} replies did not go to the church.")),
+	NOT_SENT: (
+		N_("1 reply is not in the church's records yet."),
+		N_("{0} replies are not in the church's records yet."),
+	),
 }
 
 

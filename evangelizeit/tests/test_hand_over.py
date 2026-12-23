@@ -222,7 +222,7 @@ class TestSameSite(HandOverTestCase):
 					send_follow_up_reminders()
 
 				notices = {call.args[0].email: call.args[2] for call in send_notice.call_args_list}
-				self.assertEqual(notices[LEADER_USER], ["1 reply did not go to the church."])
+				self.assertEqual(notices[LEADER_USER], ["1 reply is not in the church's records yet."])
 				self.assertNotIn(MEMBER_A, notices)
 				self.assertEqual(send_notice.call_count, len(notices))
 				send_notice.reset_mock()
@@ -246,7 +246,7 @@ class TestSameSite(HandOverTestCase):
 				send_follow_up_reminders()
 
 		notices = {call.args[0].email: call.args[2] for call in send_notice.call_args_list}
-		self.assertEqual(notices[LEADER_USER], ["1 reply did not go to the church."])
+		self.assertEqual(notices[LEADER_USER], ["1 reply is not in the church's records yet."])
 		self.assertEqual(send_notice.call_count, len(notices))
 
 	def test_a_church_app_that_breaks_is_tried_for_a_day(self):
