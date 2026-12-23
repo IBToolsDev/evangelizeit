@@ -78,6 +78,7 @@ def get_withdrawals() -> list:
 def work_on(name: str, step: Callable) -> None:
 	"""Run one step on a reply, with its row locked until the commit. A fault of one reply stops no other."""
 	try:
+		frappe.db.commit()  # The transaction of the list goes on showing other tables as they were then.
 		frappe.db.set_execution_timeout(QUERY_SECONDS)  # The time limit of a job cannot end a query.
 		step(frappe.get_doc(DOCTYPE, name, for_update=True))
 		frappe.db.commit()  # In the try, because what the church app left for the commit can fail too.

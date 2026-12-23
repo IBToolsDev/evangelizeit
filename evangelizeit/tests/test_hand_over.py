@@ -492,6 +492,40 @@ class TestRun(HandOverTestCase):
 			self.assertEqual((reply.outcome, reply.hand_over), ("Withdrawn", "Not needed"))
 			self.assertFalse(reply.hand_over_error)
 
+	def test_two_runs_with_the_same_list_do_nothing_twice(self):
+		"""Another run can have finished with a reply since this one made its list."""
+		get_rows = hand_over.get_rows
+		lists = {}
+
+		def get_first_list(filters, or_filters=None):
+			return lists.setdefault(str(filters), get_rows(filters, or_filters))
+
+		with use_church_app() as app, patch.object(hand_over, "get_rows", get_first_list):
+			withdrawn = self.make_queued()
+			hand_over.hand_over(withdrawn)
+			withdraw(withdrawn.name)
+			queued = self.make_queued()
+			self.run_job(queued)
+			withdrawn.db_set("withdraw_asked_at", add_days(now_datetime(), -8))
+			with (
+				patch.object(app, "receive_contact") as send_again,
+				patch.object(app, "withdraw_contact") as withdraw_again,
+			):
+				self.run_job(queued)
+			send_again.assert_not_called()
+			withdraw_again.assert_not_called()
+			self.assertEqual((queued.hand_over, withdrawn.reload().hand_over), ("Sent", "Withdrawn"))
+			self.assertEqual(get_todos(withdrawn), [])
+
+	def test_each_step_has_a_transaction_of_its_own(self):
+		"""The one of the list goes on showing other tables as they were before it waited for the lock."""
+		with use_church_app():
+			reply = self.make_queued()
+			order = Mock()
+			with patch.object(frappe.db, "commit", order.commit):
+				hand_over.work_on(reply.name, order.step)
+			self.assertEqual([call[0] for call in order.mock_calls], ["commit", "step", "commit"])
+
 	def test_a_query_that_hangs_is_no_answer(self):
 		self.addCleanup(frappe.db.set_execution_timeout, 0)
 		with (
