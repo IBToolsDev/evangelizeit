@@ -368,8 +368,9 @@ def take_over(reply) -> None:
 
 def tell_leaders(reply) -> None:
 	"""A ToDo and an email for the leaders of the church, once: they tell the church by hand."""
+	is_told = bool(reply.reminded_at)
 	reply.reminded_at = now_datetime()
-	if frappe.db.exists("ToDo", get_todo_filters(reply)):
+	if is_told:
 		return
 
 	lines = get_withdrawal_lines(reply)

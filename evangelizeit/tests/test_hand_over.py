@@ -824,14 +824,17 @@ class TestAnotherSite(HandOverTestCase):
 			self.assertIn("Contact: Grace Church, 555 0100", todo)
 
 	def test_a_refused_withdrawal_goes_to_the_leaders_at_once(self):
+		"""Also when somebody assigned the reply in the desk in the moment when its friend withdrew it."""
+		todo = {"doctype": "ToDo", "reference_type": "Eit Response", "description": "Call Maria"}
 		with FakeChurchSite() as church:
 			church.link(MEMBER_A)
 			reply = self.run_job(self.make_queued())
 			withdraw(reply.name)
+			frappe.get_doc({**todo, "reference_name": reply.name}).insert()
 			church.refuse = "SignatureRefused"
 			self.run_job(reply)
 			self.assertEqual(reply.hand_over, "Withdrawing")
-			self.assertTrue(get_todos(reply))
+			self.assertIn("A friend withdrew a reply", str(get_todos(reply)))
 
 
 class TestDailyRun(HandOverTestCase):
