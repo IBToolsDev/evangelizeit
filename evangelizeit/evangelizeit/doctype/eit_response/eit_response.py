@@ -1,6 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
+from zoneinfo import ZoneInfo
+
 import frappe
 from frappe import _
 from frappe.desk.form.assign_to import close_all_assignments
@@ -10,6 +12,7 @@ from frappe.utils import (
 	add_days,
 	add_to_date,
 	get_datetime,
+	get_system_timezone,
 	now_datetime,
 	sanitize_html,
 	validate_email_address,
@@ -264,6 +267,9 @@ class EitResponse(Document):
 		"""The reply as a church takes it, with None for what is empty (evangelizeit.contact)."""
 		is_email = "@" in (self.contact or "")
 		source = frappe.db.get_value("Eit Page", self.page, "title") if self.page else self.source
+		# With the zone of this site, because a church website can be in another one.
+		zone = ZoneInfo(get_system_timezone())
+		consented_at = self.consented_at and get_datetime(self.consented_at).replace(tzinfo=zone).isoformat()
 		return {
 			"reference": self.name,
 			"source_app": "EvangelizeIT",
@@ -280,7 +286,7 @@ class EitResponse(Document):
 			"church_news": bool(self.church_news),
 			"consent_method": self.consent_method or None,
 			"consent_wording": self.consent_wording or None,
-			"consented_at": get_datetime(self.consented_at).isoformat() if self.consented_at else None,
+			"consented_at": consented_at,
 			"is_adult": bool(self.is_adult),
 		}
 

@@ -1,6 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
+from unittest.mock import patch
 from uuid import uuid4
 
 import frappe
@@ -8,6 +9,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
+from evangelizeit.evangelizeit.doctype.eit_response import eit_response
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import get_status_word, withdraw
 from evangelizeit.private import PrivateRecordError
 from evangelizeit.tests.fake_people import use_fake_people
@@ -164,6 +166,16 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 		withdraw(reply.name)
 		with self.set_user(LEADER_USER):
 			frappe.get_doc("Eit Response", reply.name).save()
+
+	def test_the_church_hears_the_time_of_the_consent_in_the_zone_of_the_site(self):
+		reply = make_reply()
+		reply.consented_at = "2026-07-01 09:30:00"
+		for zone, time in (("Asia/Kolkata", "09:30:00+05:30"), ("America/Chicago", "09:30:00-05:00")):
+			with (
+				self.subTest(zone),
+				patch.object(eit_response, "get_system_timezone", return_value=zone),
+			):
+				self.assertEqual(reply.get_contact()["consented_at"], f"2026-07-01T{time}")
 
 	def test_the_contact_is_an_email_address_or_a_phone_number(self):
 		for contact, email in (
