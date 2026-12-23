@@ -113,6 +113,7 @@ doc_events = {
 	"Personal Data Deletion Request": {
 		"on_change": [
 			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.withdraw_own",
+			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.forget_sharer",
 			"evangelizeit.member.forget_member",
 			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
 			"evangelizeit.connections.forget_login",

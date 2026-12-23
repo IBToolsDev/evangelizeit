@@ -506,7 +506,8 @@ def get_status_word(reply: dict) -> str:
 
 
 def forget_sharer(user, method=None) -> None:
-	"""User on_trash: no reply keeps a link to a deleted member, so the link does not stop the delete.
+	"""User on_trash, and the end of a data deletion request, which only renames the login and turns it off:
+	no reply keeps a link to the member, so nothing stops the delete.
 
 	What that member had to answer waits for the team again.
 	"""
@@ -516,7 +517,9 @@ def forget_sharer(user, method=None) -> None:
 	frappe.qb.update(response).set(response.status, "Waiting").set(response.reminded_at, None).where(
 		assigned & (response.status == "Assigned")
 	).run()
-	frappe.qb.update(response).set(response.helper, None).where(assigned).run()
+	# Frappe leaves the old address in _assign, and the ToDo open.
+	frappe.qb.update(response).set(response.helper, None).set(response._assign, None).where(assigned).run()
+	frappe.db.delete("ToDo", {"reference_type": "Eit Response", "allocated_to": user.name, "status": "Open"})
 
 
 def can_lead(user: str, church: str | None) -> bool:

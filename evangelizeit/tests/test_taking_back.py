@@ -34,7 +34,11 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 from evangelizeit import member
 from evangelizeit.api import follow_up, guest
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import ADDED_DOCTYPES, withdraw
-from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import BY_EMAIL, make_reply
+from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
+	BY_EMAIL,
+	get_open_todos,
+	make_reply,
+)
 from evangelizeit.jobs.hand_over import run_daily
 from evangelizeit.tests import fake_people
 from evangelizeit.tests.fake_church_site import FakeChurchSite
@@ -473,6 +477,19 @@ class TestMyData(HandOverTestCase):
 			self.assertEqual(bool(frappe.db.exists("File", file.name)), is_there)
 			self.assertEqual(os.path.exists(file.get_full_path()), is_there)
 
+	def delete_my_data(self) -> str:
+		"""What Frappe does after a System Manager approved it. The answer is the new name of the login."""
+		request = frappe.get_doc({"doctype": "Personal Data Deletion Request", "email": FRIEND})
+		with patch("frappe.sendmail"):
+			request.insert(ignore_permissions=True)
+			request.db_set("status", "Pending Approval")
+			self.assertEqual(self.own.reload().first_name, "Maria", "Nobody has approved it yet.")
+
+			request.trigger_data_deletion()
+
+		self.assertEqual(request.reload().status, "Deleted")
+		return request.name
+
 	def test_delete_my_data_takes_back_only_what_they_sent_for_themselves(self):
 		with FakeChurchSite() as church:
 			link = church.link(FRIEND, age="minor")
@@ -480,15 +497,8 @@ class TestMyData(HandOverTestCase):
 			self.own.db_set({"hand_over": "Queued", "church": church.id("CHR-01")})
 			self.assertEqual(self.run_job(self.own).hand_over, "Sent")
 
-			request = frappe.get_doc({"doctype": "Personal Data Deletion Request", "email": FRIEND})
-			with patch("frappe.sendmail"):
-				request.insert(ignore_permissions=True)
-				request.db_set("status", "Pending Approval")
-				self.assertEqual(self.own.reload().first_name, "Maria", "Nobody has approved it yet.")
+			login = self.delete_my_data()
 
-				request.trigger_data_deletion()
-
-			self.assertEqual(request.reload().status, "Deleted")
 			self.assertEqual(self.run_job(self.own).hand_over, "Withdrawn")
 			self.assertEqual(church.cards[self.own.name]["status"], "gone")
 			self.assertFalse(self.own.first_name)
@@ -499,6 +509,17 @@ class TestMyData(HandOverTestCase):
 		self.assertEqual((self.of_a_friend.first_name, self.of_a_friend.outcome), ("Maria", None))
 		self.assertFalse(frappe.db.exists("DefaultValue", {"defvalue": "minor"}))
 		# Frappe gives the login the name of the request, and the settings move with it.
-		kept = {"parent": ("in", (FRIEND, request.name)), "defkey": member.SAFE_MODE}
+		kept = {"parent": ("in", (FRIEND, login)), "defkey": member.SAFE_MODE}
 		self.assertFalse(frappe.db.exists("DefaultValue", kept))
+		self.assertEqual([table for table in find(FRIEND) if table.startswith("Eit ")], [])
+
+	def test_delete_my_data_leaves_their_first_contacts_to_the_team(self):
+		reply = make_reply(shared_by=FRIEND)
+		self.assertEqual(get_open_todos(reply), [FRIEND])
+
+		self.delete_my_data()
+
+		reply.reload()
+		self.assertEqual((reply.status, reply.helper, reply.shared_by), ("Waiting", None, None))
+		self.assertEqual(get_open_todos(reply), [])
 		self.assertEqual([table for table in find(FRIEND) if table.startswith("Eit ")], [])
