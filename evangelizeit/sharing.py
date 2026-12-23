@@ -43,11 +43,13 @@ def has_name_on_links(user: str) -> bool:
 
 
 def get_sharer_name(user: str | None) -> str:
-	"""The member's first name, or "" when the member keeps it off links or uses safe mode."""
+	"""The member's first name, or "" when the member keeps it off links or uses safe mode. Some sign-in
+	services give the address as the name, and a friend never reads that."""
 	if not user or is_safe_mode(user) or not has_name_on_links(user):
 		return ""
 
-	return frappe.db.get_value("User", user, "first_name") or ""
+	name = frappe.db.get_value("User", user, "first_name") or ""
+	return "" if "@" in name else name
 
 
 def get_consent(language: str) -> str:

@@ -144,6 +144,17 @@ class TestGuestPage(ShareTestCase):
 		frappe.db.set_single_value("Eit Settings", "safe_mode_for_everyone", 1)
 		self.assertNotIn("Shared by", self.open("/g/romans-road", k=KEY))
 
+	def test_an_address_is_no_name_of_the_sharer(self):
+		"""Some sign-in services give the address as the first name."""
+		frappe.db.set_value("User", MEMBER_A, "first_name", MEMBER_A)
+		self.addCleanup(frappe.db.set_value, "User", MEMBER_A, "first_name", "Anna")
+		for path in ("/g/romans-road", "/g/yes"):
+			with self.subTest(path):
+				html = self.open(path, k=KEY)
+				self.assertNotIn(MEMBER_A, html)
+				self.assertNotIn("Shared by", html)
+				self.assertNotIn("Your friend", html)
+
 	def test_until_a_member_chooses_the_name_shows_unless_they_are_under_the_adult_age(self):
 		member.set_value(MEMBER_A, member.NAME_ON_LINKS, None)
 		for age, is_shown in (("adult", True), ("minor", False), (None, True)):
@@ -210,12 +221,15 @@ class TestGuestPage(ShareTestCase):
 		self.assertIn("This page is no longer shared", self.open("/g/romans-road"))
 
 	def test_a_page_names_no_church_that_is_not_public(self):
+		"""Not above the page, beside the consent text, after the answer, or at the end."""
+		paths = ("/g/romans-road", "/g/reality", "/g/all-of-grace", "/g/all-of-grace/1", "/g/yes")
 		for church, name in (("TEST-01", "Test Church"), ("TEST-02", "Test Ministry")):
 			with self.subTest(church=church), use_fake_people(member_churches={MEMBER_A: church}):
-				for path in ("/g/romans-road", "/g/yes"):
+				for path in paths:
 					html = self.open(path, k=KEY)
 					self.assertIn(name, html)
 					self.assertNotIn("Test North", html)
+				self.assertNotIn("Test North", self.open("/g/no-such-page", k=KEY))
 
 				with self.set_user(MEMBER_A):
 					self.assertEqual(pages.get_share_tab()["church"]["name"], name)
