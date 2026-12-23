@@ -3,6 +3,7 @@
 
 """The guest page, the reply form, the withdraw page and the Share tab."""
 
+import json
 import re
 import time
 from unittest.mock import Mock, patch
@@ -19,6 +20,7 @@ from evangelizeit import connections, member, sharing
 from evangelizeit.api import guest, pages
 from evangelizeit.api.boot import get_member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
+from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import CONSENT_TEXT
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
 from evangelizeit.tests.transactions import use_savepoints
@@ -38,6 +40,7 @@ def make_form(**values) -> dict:
 		"opened": get_mark(),
 		"first_name": "Maria",
 		"wants": ["pray"],
+		"consent": sharing.get_consent(values.get("language", "en")),
 		"page": "romans-road",
 		"key": KEY,
 		**values,
@@ -46,6 +49,11 @@ def make_form(**values) -> dict:
 
 def send(**values) -> dict:
 	return guest.send_reply(**make_form(**values))
+
+
+def get_page_settings(html: str) -> dict:
+	"""What the script of a guest page works with."""
+	return json.loads(re.search(r'id="page">(.*?)</script>', html)[1])
 
 
 class ShareTestCase(IntegrationTestCase):
@@ -64,7 +72,12 @@ class ShareTestCase(IntegrationTestCase):
 		)
 		frappe.db.set_single_value(
 			"Eit Settings",
-			{"safe_mode_for_everyone": 0, "ministry_name": "Test Ministry", "contact_line": "Call 555-0100"},
+			{
+				"safe_mode_for_everyone": 0,
+				"ministry_name": "Test Ministry",
+				"contact_line": "Call 555-0100",
+				"consent_text": CONSENT_TEXT,
+			},
 		)
 		member.set_value(MEMBER_A, member.SHARE_KEY, KEY)
 		member.set_settings(MEMBER_A, safe_mode=False, name_on_links=True)
@@ -295,11 +308,42 @@ class TestReplyForm(ShareTestCase):
 			("opened", "Please try again later."),
 			("first_name", "Please give a first name."),
 			("wants", "Please give a phone number"),
+			("consent", "Please load it again"),
 		):
 			form = make_form()
 			del form[name]
 			with self.subTest(name), self.assertRaisesRegex(frappe.ValidationError, refusal):
 				guest.send_reply(**form)
+
+	def test_a_friend_agrees_to_the_text_that_the_site_has_now(self):
+		"""It can change while the page is open. Nothing is kept until the friend sends the new one."""
+		new = "Only Test Ministry reads your answer."
+		page = get_page_settings(self.open("/g/romans-road", _lang="es"))
+		self.assertIn("La iglesia", page["consent"])
+		frappe.db.set_single_value("Eit Settings", "consent_text", new)
+		with self.set_user("Guest"):
+			answer = send(language="es", consent=page["consent"])
+			self.assertEqual(answer, {"consent": new})
+			self.assertEqual(frappe.db.count("Eit Response"), 0)
+			send(language="es", consent=new)
+
+		self.assertTrue(frappe.get_last_doc("Eit Response").consent_wording.startswith(f"{new} [es, "))
+
+	def test_the_text_is_the_one_in_the_language_of_the_page(self):
+		english, spanish = sharing.get_consent("en"), sharing.get_consent("es")
+		self.assertNotEqual(english, spanish)
+		self.assertEqual(send(language="es", consent=english), {"consent": spanish})
+		self.assertIn("withdraw_link", send(language="es", consent=spanish))
+
+	def test_a_reply_that_waited_on_a_phone_keeps_the_text_that_the_friend_saw(self):
+		"""The friend is gone when the phone has a signal again."""
+		with self.set_user(MEMBER_A):
+			wording = pages.get_page("romans-road")["languages"][0]["words"]["consent_wording"]
+			frappe.db.set_single_value("Eit Settings", "consent_text", "Another text.")
+			reply = {"first_name": "Ivy", "wants": "pray", "consent_method": "On the page"}
+			frappe.get_doc(doctype="Eit Response", consent_wording=wording, **reply).insert()
+
+		self.assertEqual(frappe.get_last_doc("Eit Response").consent_wording, wording)
 
 	def test_a_fault_leaves_no_form_in_the_error_log(self):
 		"""Frappe writes the form of the request there."""

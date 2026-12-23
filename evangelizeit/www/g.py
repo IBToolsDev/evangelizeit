@@ -185,6 +185,8 @@ def get_settings(context, name: str, key: str) -> dict:
 		"language": context.language,
 		"opened": get_opened_mark(),
 		"csrf_token": frappe.session.data.csrf_token or "",
+		"consent": context.words["consent"],
+		"new_consent": _("The text above has changed. Please read it, then send your answer again."),
 		"thanks_to": context.words["thanks_to"],
 		"later": f"{later} {context.contact_line}" if context.contact_line else later,
 		"no_signal": _("No signal. Please try again when you have a signal."),

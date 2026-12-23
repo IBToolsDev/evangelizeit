@@ -55,6 +55,7 @@ def send_reply(
 	opened: str = "",
 	first_name: str = "",
 	wants: list[str] | None = None,
+	consent: str = "",
 	page: str = "",
 	key: str = "",
 	language: str = "en",
@@ -69,6 +70,9 @@ def send_reply(
 
 	`homepage` is a honeypot: no person sees the field. A reply with no page comes from /g/yes.
 
+	`consent` is the consent text that the friend saw. A leader can change it while the page is open. Then
+	nothing is kept, and {"consent"} is the new text, which the page shows before the friend sends again.
+
 	When a request fails, Frappe writes its form into the Error Log, so this forgets the form first. Each
 	argument has a default, because a call that lacks one, as from an older page, would fail before that.
 	"""
@@ -82,6 +86,13 @@ def send_reply(
 	check_reference(reference)
 	if not frappe.db.exists("Language", language):
 		language = ""
+
+	consent_text = sharing.get_consent(language or "en")
+	if consent != consent_text:
+		if not consent:
+			frappe.throw(_("This page has changed. Please load it again, then send your answer."))
+
+		return {"consent": consent_text}
 
 	family = get_family(page) if page else []
 	if page and not family:

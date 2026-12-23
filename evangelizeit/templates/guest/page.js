@@ -142,6 +142,7 @@
 			page: page.name,
 			key: page.key,
 			language: page.language,
+			consent: page.consent,
 			wants,
 			first_name: field("first_name").value.trim(),
 			contact: field("contact").value.trim(),
@@ -159,12 +160,20 @@
 		button.disabled = true;
 		try {
 			const answer = await call("send_reply", values);
-			showThanks(values, new URL(answer.withdraw_link, location.origin).href);
+			if ("consent" in answer) showNewConsent(answer.consent);
+			else showThanks(values, new URL(answer.withdraw_link, location.origin).href);
 		} catch (error) {
 			showError(error instanceof TypeError ? page.no_signal : error.message);
 		} finally {
 			button.disabled = false;
 		}
+	}
+
+	// Nothing was kept, because the church changed this text while the page was open.
+	function showNewConsent(text) {
+		page.consent = text;
+		get("consent").textContent = text;
+		showError(page.new_consent);
 	}
 
 	function showThanks(values, link) {

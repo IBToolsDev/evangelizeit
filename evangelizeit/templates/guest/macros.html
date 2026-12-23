@@ -47,7 +47,7 @@
 		<div class="field"><label for="message">{{ words.message | e }}</label><textarea id="message" name="message" rows="3" maxlength="1000"></textarea></div>
 		<div class="away" aria-hidden="true"><label for="homepage">Homepage</label><input id="homepage" name="homepage" tabindex="-1" autocomplete="off"></div>
 		<label class="tick" id="news" hidden><input type="checkbox" name="church_news"><span>{{ words.news | e }}</span></label>
-		<p class="quiet">{{ words.consent | e }} <span id="will-contact" hidden>{{ words.will_contact | e }}</span></p>
+		<p class="quiet"><span id="consent">{{ words.consent | e }}</span> <span id="will-contact" hidden>{{ words.will_contact | e }}</span></p>
 		<p class="error" id="error" role="alert" hidden></p>
 		<button class="button wide" type="submit">{{ (_("Yes, contact me") if is_yes else words.send) | e }}</button>
 	</div>
