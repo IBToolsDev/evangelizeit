@@ -1,6 +1,6 @@
 import { call } from "./api";
 
-/** The leader's areas and teams (api/visits.py). Every call needs a signal. */
+/** The leader's areas and teams (api/visits.py). Every call needs a signal. A person stands here by their key. */
 
 export interface AreaRow {
 	name: string;
@@ -37,6 +37,7 @@ export interface AreaForm {
 	/** A leader of some churches cannot leave the church empty. */
 	needs_church: boolean;
 	teams: { name: string; members: string[] }[];
+	/** Everyone who can be chosen, and everyone in these teams. */
 	people: { user: string; full_name: string }[];
 }
 

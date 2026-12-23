@@ -54,8 +54,9 @@ export interface Reply {
 	source_label: string;
 	creation: string;
 	status: ReplyStatus;
-	/** The user who makes the first contact, or who made it. */
+	/** The key of the person who makes the first contact, or who made it. */
 	assigned_to: string | null;
+	/** Their full name, or words for a person without one. */
 	assigned_name: string;
 	/** A phone number or an email address. */
 	contact: string;
@@ -80,7 +81,7 @@ export interface Withdrawal {
 	text: string;
 }
 
-/** A person who can make a first contact. */
+/** A person who can make a first contact: their key and their name. */
 export interface TeamMember {
 	value: string;
 	label: string;
@@ -100,8 +101,8 @@ const helpers = shallowRef<TeamMember[]>([]);
 
 /** The people who can take a reply, the signed-in member first as "Me". */
 export const team = computed<TeamMember[]>(() => [
-	{ value: boot.user.name, label: __("Me") },
-	...helpers.value.filter((member) => member.value !== boot.user.name),
+	{ value: boot.user.key, label: __("Me") },
+	...helpers.value.filter((member) => member.value !== boot.user.key),
 ]);
 
 /** Answers that leaders and the assignee see, newest first. They stay in memory: this phone keeps no friend's contact. */
@@ -154,14 +155,7 @@ export function getReplies(status: ReplyStatus): Reply[] {
 	return replies.filter((reply) => reply.status === status);
 }
 
-/** The full name of a user who can take a reply. */
-export function getFullName(user: string): string {
-	if (user === boot.user.name) return boot.user.full_name;
-	const helper = helpers.value.find((member) => member.value === user)?.label;
-	return helper ?? (replies.find((reply) => reply.assigned_to === user)?.assigned_name || user);
-}
-
-/** Give an answer to a person for the first contact. */
+/** Give an answer to a person, by their key, for the first contact. */
 export function assignReply(reply: Reply, user: string): Promise<SaveState> {
 	return change("assign", { name: reply.name, user });
 }

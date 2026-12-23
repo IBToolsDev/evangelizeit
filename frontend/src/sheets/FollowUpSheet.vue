@@ -39,7 +39,7 @@
 				</template>
 				<template v-if="reply.assigned_to">
 					<dt class="text-ink-gray-6">{{ reply.status === "Contacted" ? __("Contacted by") : __("Assigned to") }}</dt>
-					<dd class="text-ink-gray-8">{{ isMine ? __("You") : getFullName(reply.assigned_to) }}</dd>
+					<dd class="text-ink-gray-8">{{ isMine ? __("You") : reply.assigned_name }}</dd>
 				</template>
 				<template v-if="result">
 					<dt class="text-ink-gray-6">{{ __("Result") }}</dt>
@@ -141,7 +141,6 @@ import {
 	OUTCOMES,
 	WANTS,
 	assignReply,
-	getFullName,
 	getReply,
 	getWithdrawLink,
 	keepHere,
@@ -163,7 +162,7 @@ const isReassigning = ref(false);
 const isLinkShown = ref(false);
 const isSaving = ref(false);
 
-const isMine = computed(() => reply.value?.assigned_to === boot.user.name);
+const isMine = computed(() => reply.value?.assigned_to === boot.user.key);
 const isChoosing = computed(() => reply.value?.status === "Waiting" || isReassigning.value);
 /** The hand-over failed after the first contact, so it waits until a leader sends it again or keeps it here. */
 const isStuck = computed(() => boot.is_leader && reply.value?.status === "Contacted" && reply.value.hand_over === "Failed");
@@ -211,7 +210,8 @@ async function save(task: () => Promise<SaveState>, message: string, undo?: () =
 function assign(): Promise<void> {
 	const item = reply.value!;
 	const user = helper.value;
-	const message = user === boot.user.name ? __("It is yours. It shows under Next.") : __("{0} gets an email about it within the hour", [getFullName(user)]);
+	const name = team.value.find((member) => member.value === user)!.label;
+	const message = user === boot.user.key ? __("It is yours. It shows under Next.") : __("{0} gets an email about it within the hour", [name]);
 	const before = item.assigned_to;
 	const undo = () => (before ? assignReply(item, before) : unassignReply(item));
 	return save(() => assignReply(item, user), message, undo);

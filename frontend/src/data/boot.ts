@@ -81,7 +81,8 @@ export interface MemberSettings {
 
 /** What evangelizeit.api.boot.get_boot answers. It holds no private data, so the phone keeps a copy. */
 export interface Boot {
-	user: { name: string; first_name: string; full_name: string; image: string | null };
+	/** name is the member's own login. An answer that names people holds a key for each, and key is the member's own. */
+	user: { name: string; key: string; first_name: string; full_name: string; image: string | null };
 	csrf_token: string;
 	is_leader: boolean;
 	is_page_editor: boolean;
