@@ -25,6 +25,7 @@ CHURCHES: list[dict] = [dict(church) for church in DEFAULT_CHURCHES]
 CONTACT_LINES: dict[str, str] = {}
 CARDS: dict[str, dict] = {}
 PUSHES: list[tuple[str, str, str, str]] = []
+ADULT_AGE = 18
 REFUSE: str | None = None
 
 
@@ -32,11 +33,6 @@ def receive_contact(contact: dict) -> dict:
 	"""A Test Card for the contact, TC-0001 upward. The same reference gives the same card."""
 	if REFUSE:
 		raise frappe.ValidationError(REFUSE)
-
-	if not contact.get("is_adult"):
-		raise frappe.ValidationError(
-			"The test people app takes a contact only from someone who is 18 or older."
-		)
 
 	reference = contact.get("reference")
 	name = next((name for name, card in CARDS.items() if card["contact"].get("reference") == reference), None)
@@ -64,6 +60,10 @@ def withdraw_contact(doctype: str, name: str) -> None:
 def send_push(user: str, title: str, body: str, url: str) -> bool:
 	PUSHES.append((user, title, body, url))
 	return True
+
+
+def get_adult_age() -> int:
+	return ADULT_AGE
 
 
 def get_age_status(user: str) -> str | None:
@@ -108,10 +108,11 @@ def reset(
 	leader_churches: dict | None = None,
 	churches: list[dict] | None = None,
 	contact_lines: dict | None = None,
+	adult_age: int = 18,
 	refuse: str | None = None,
 ) -> None:
 	"""Clear all state, then set the given keys."""
-	global REFUSE
+	global ADULT_AGE, REFUSE
 	for state in (AGES, MEMBER_CHURCHES, LEADER_CHURCHES, CONTACT_LINES, CARDS):
 		state.clear()
 
@@ -121,6 +122,7 @@ def reset(
 	LEADER_CHURCHES.update(leader_churches or {})
 	CHURCHES[:] = [dict(church) for church in (DEFAULT_CHURCHES if churches is None else churches)]
 	CONTACT_LINES.update(contact_lines or {})
+	ADULT_AGE = adult_age
 	REFUSE = refuse
 
 

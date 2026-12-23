@@ -48,6 +48,8 @@ export interface Reply {
 	wants: Want[];
 	message: string;
 	is_adult: boolean;
+	/** The age from which the church of the reply counts someone as an adult. */
+	adult_age: number;
 	/** Where the answer came from, such as "Your link, The Romans Road". */
 	source_label: string;
 	creation: string;
@@ -213,15 +215,15 @@ export interface PaperCard {
 	contact: string;
 	wants: Want[];
 	message: string;
-	is_adult: boolean;
+	is_minor: boolean;
 }
 
 /** A paper card that a friend filled in. It waits for the team like every other answer. */
-export async function addPaperCard({ wants, is_adult, ...values }: PaperCard): Promise<SaveState> {
+export async function addPaperCard({ wants, is_minor, ...values }: PaperCard): Promise<SaveState> {
 	const doc = {
 		...values,
 		wants: wants.join("\n"),
-		is_adult: Number(is_adult),
+		is_adult: Number(!is_minor),
 		consent_method: "Told a member",
 		consent_wording: "The friend filled in a paper card and agreed that the church may contact them.",
 		source: "Paper card",
@@ -293,7 +295,6 @@ export async function askChurchToHelp(friend: Friend, contact: string, note: str
 		first_name: friend.first_name,
 		contact,
 		message: note,
-		is_adult: 1,
 		consent_method: "Told a member",
 		consent_wording: "The friend agreed in person that the church may contact them.",
 		source: "Told a member",

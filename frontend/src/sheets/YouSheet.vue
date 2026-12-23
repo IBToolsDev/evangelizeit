@@ -156,7 +156,7 @@ const SCHEMES = [
 const reminderTime = computed(() => `${String(boot.member.reminder_hour).padStart(2, "0")}:00`);
 const safeModeText = computed(() => {
 	if (boot.settings.safe_mode_for_everyone) return __("Your church turned this on for everyone.");
-	if (isMinorMember.value && !isSafeMode.value) return __("Under 18, your list is only on this phone, so this stays off.");
+	if (isMinorMember.value && !isSafeMode.value) return __("Under {0}, your list is only on this phone, so this stays off.", [boot.member.adult_age]);
 	return __("Lists load and save only with a signal. Links do not show your name.");
 });
 

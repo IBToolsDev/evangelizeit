@@ -2,6 +2,7 @@
 	<FrappeUIProvider>
 		<RouterView v-if="route.meta.bare" />
 		<MobileShell v-else-if="isMobile" @vue:mounted="letKeysScroll">
+			<PullToRefresh />
 			<RouterView />
 			<template #nav>
 				<MobileNav>
@@ -96,6 +97,7 @@ import { sessionExpired } from "@/data/session";
 import { __ } from "@/data/translate";
 import Face from "@/parts/Face.vue";
 import Mark from "@/parts/Mark.vue";
+import PullToRefresh from "@/parts/PullToRefresh.vue";
 import Sheets from "@/sheets/Sheets.vue";
 import { isMobile, openSheet } from "@/ui";
 

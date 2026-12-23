@@ -14,7 +14,13 @@ from frappe.utils import get_fullname, get_system_timezone
 from frappe.utils.jinja_globals import is_rtl
 
 from evangelizeit import member, sharing
-from evangelizeit.connections import get_age_status, get_connection_states, get_palette_style
+from evangelizeit.connections import (
+	get_adult_age,
+	get_age_status,
+	get_connection_states,
+	get_member_church,
+	get_palette_style,
+)
 from evangelizeit.roles import SYSTEM_MANAGER, is_leader, is_page_editor
 
 
@@ -77,6 +83,7 @@ def get_member(user: str) -> dict:
 		"name_on_links": sharing.has_name_on_links(user),
 		"share_key": member.ensure_share_key(user),
 		"age": get_age_status(user),
+		"adult_age": get_adult_age(get_member_church(user)),
 	}
 
 

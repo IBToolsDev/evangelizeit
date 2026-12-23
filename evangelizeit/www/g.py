@@ -42,6 +42,7 @@ def get_context(context):
 			"sharer_name": sharing.get_sharer_name(sharer),
 			"church_title": get_church_title(church),
 			"contact_line": connections.get_contact_line(church),
+			"adult_age": connections.get_adult_age(church),
 			"has_finder": connections.is_connected("church_finder"),
 			"palette_style": connections.get_palette_style(),
 			"icons": sharing.WANT_ICONS,
@@ -63,7 +64,7 @@ def set_language(context, language: str) -> None:
 	frappe.local.lang = language
 	context.language = language
 	context.is_rtl_page = is_rtl()
-	context.words = sharing.get_words(language, context.sharer_name, context.church_title)
+	context.words = sharing.get_words(language, context.adult_age, context.sharer_name, context.church_title)
 
 
 def show_missing(context) -> None:
@@ -189,9 +190,6 @@ def get_settings(context, name: str, key: str) -> dict:
 		"no_signal": _("No signal. Please try again when you have a signal."),
 		"need_name": _("Please give a first name."),
 		"need_contact": _("Please give a phone number or an email address, so that we can answer."),
-		"need_adult": _(
-			"Please tick that you are 18 or older. If you are younger, choose only prayer and leave the other fields empty."
-		),
 		"copied": _("Copied"),
 		"looking": _("Looking for churches near you"),
 		"no_place": _("Your phone did not give a place, so we cannot look for churches near you."),

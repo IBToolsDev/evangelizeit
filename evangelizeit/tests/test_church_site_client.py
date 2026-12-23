@@ -149,17 +149,19 @@ class TestAnswerCheck(IntegrationTestCase):
 
 
 class TestCallsThroughTheFake(IntegrationTestCase):
-	def test_markup_or_long_text_in_an_answer_is_refused(self):
+	def test_an_answer_that_cannot_be_stored_is_refused(self):
 		cases = [
 			{"title": "<b>Grace Church</b>"},
 			{"title": "G" * 81},
 			{"contact_lines": {"CHR-01": "Call us > now"}},
 			{"contact_lines": {"CHR-01": "5" * 141}},
+			*({"adult_age": age} for age in (None, "18", True, 18.5, -1, 151)),
 		]
 		for case in cases:
 			with self.subTest(case=case), FakeChurchSite() as church:
 				church.title = case.get("title", church.title)
 				church.contact_lines = case.get("contact_lines", {})
+				church.adult_age = case.get("adult_age", church.adult_age)
 				with self.assertRaises(connections.ChurchRefused) as context:
 					client.get_connection(frappe.get_doc(connections.SITE, church.host))
 
@@ -175,6 +177,7 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 				"status": "Approved",
 				"accepts": True,
 				"title": "Grace Church",
+				"adult_age": 18,
 				"churches": [
 					{"church": "CHR-01", "title": "Grace Church", "contact_line": "Grace Church · 555 0100"}
 				],

@@ -1,7 +1,7 @@
 <template>
 	<!-- The member hands the phone to a friend: one thought on each card, then a reply. -->
 	<div v-if="!presentation" class="fixed inset-0 flex flex-col items-center justify-center bg-surface-base px-8 text-center">
-		<Mark class="size-12" />
+		<Mark class="size-12" :class="{ breathing: isLoading }" />
 		<p v-if="isLoading" class="mt-6 text-p-xl text-ink-gray-6" role="status">{{ __("Loading") }}</p>
 		<template v-else>
 			<h1 class="mt-6 text-balance text-[1.7rem] font-semibold leading-tight tracking-tight text-ink-gray-9">{{ __("This page is not here") }}</h1>
@@ -155,7 +155,7 @@ const isChurchOpen = ref(false);
 
 const presentation = computed(() => presented.value?.languages.find((item) => item.language === language.value));
 const languages = computed(() => (presented.value?.languages ?? []).map((item) => ({ label: item.label, value: item.language })));
-/** A member under 18 sends no friend's details, so that friend answers on their own phone through the link. */
+/** A member under the adult age sends no friend's details, so that friend answers on their own phone through the link. */
 const asksForReply = computed(() => Boolean(presentation.value?.asks_for_reply) && !isMinorMember.value);
 const total = computed(() => (presentation.value ? presentation.value.steps.length + Number(asksForReply.value) : 0));
 const hasChapters = computed(() => total.value > MOST_MARKS);

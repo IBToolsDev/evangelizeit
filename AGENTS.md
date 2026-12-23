@@ -25,6 +25,8 @@ a field, a hook, an endpoint, a job or a guest page.
 | `frontend/src/data/phone.ts`, `outbox.ts` | What a member's phone keeps, and what waits there to be sent. |
 | `docs/screenshots.py` | Takes the screenshots that ibtools.org loads from `docs/assets/screenshots/` on develop. Keep their names. |
 | `evangelizeit/tests/` | Tests that cover more than one doctype. `test_privacy.py` checks the rules below. |
+| `manual/` | The user manual, in the format that Frappe Wiki syncs from a repository. |
+| `docs/screenshots.py` | Takes the pictures of the manual into `evangelizeit/public/manual/`. |
 
 ## Private records
 
@@ -82,8 +84,8 @@ with desk access.
 ## Connections to other IBTools apps
 
 EvangelizeIT is complete on a site with only Frappe and EvangelizeIT. Every feature works without another
-app: replies stay in EvangelizeIT, the age comes from the Start question, reminders go out by email, and
-the site counts as one church.
+app: replies stay in EvangelizeIT, every member counts as an adult, reminders go out by email, and the site
+counts as one church.
 
 - `connections.py` is the only way to a church. It answers the same whether churchit is on this site or
   on another website, so no other file asks which one it is. On this site it finds the app through an
@@ -92,14 +94,17 @@ the site counts as one church.
 - Each connection has a switch in Eit Settings, off by default. While it is off, send nothing new to that
   app. `connect_people` covers churchit on this site and church websites. A withdrawal always goes out,
   even with the switch off, because the friend asked for it.
-- Two things don't wait for the switch: a member's age, which is a safety rule, and the church's colors.
+- Two things don't wait for the switch: a member's age and the adult age, which are safety rules, and
+  the church's colors.
+- The adult age comes only from `connections.get_adult_age(church)`: the Adult Age in the People Settings
+  of that church, or 18. Never write 18 into a rule or a text.
 - A new connection needs an entry in `CONNECTIONS` and a Check field in Eit Settings. Give the field a
   `depends_on` that reads `frappe.boot.evangelizeit_connections`, so the desk shows it only when the
   other app is on the site.
 
 | Hook | Declared by | Use |
 | --- | --- | --- |
-| `ibt_people_provider` | churchit | Takes over replies, and knows a member's age and church, phone notifications and the contact line |
+| `ibt_people_provider` | churchit | Takes over replies, and knows the adult age, a member's age and church, phone notifications and the contact line |
 | `ibt_palette_style` | churchit | The colors of the church's website |
 | `ibt_church_finder` | missionsit | Churches near the friend, on the guest page |
 | `ibt_outreach_page` | missionsit | Tells EvangelizeIT that there is an Outreach page to connect to |
@@ -132,6 +137,11 @@ there is an Eit Church Link. A church on another website is written as `host/id`
   `assigned_to`, because Frappe's own assignment fills a field of that name without a check.
 - Change a reply only through `api/follow_up.py` or `jobs/hand_over.py`, which lock its row.
   `refuse_app_fields` refuses a change to the fields that the app sets, from the desk or over REST.
+- The app never asks a member about age. A member counts as an adult unless churchit says otherwise. Only a
+  card has the gray "Under 18?": the reply form of a page (`parts/ReplyForm.vue`, and `is_minor` on the
+  guest page) and a paper card. Keep it that quiet, and never make it a question that somebody has to answer.
+- Someone under the adult age can answer like anyone else. `EitResponse.is_for_sharer` makes the reply
+  wait for the leaders, they see a notice, and the church gets it with `is_adult` false.
 - Sent and Contacted means that the church has the record. Sent and Closed means that the church has also
   processed it.
 - `EitResponse.blank` deletes the comments, files, emails and ToDos of a reply for good. When you add a
@@ -150,9 +160,9 @@ there is an Eit Church Link. A church on another website is written as `host/id`
 
 ## A member's settings
 
-A member's settings (people a day, reminder hour, safe mode, share key, the 18 or older answer and the
-rest) are user defaults. Read and write them only through `evangelizeit/member.py`, which holds every key
-name. Don't use User Settings: Frappe keeps those in Redis, and a cache clear loses them.
+A member's settings (people a day, reminder hour, safe mode, share key and the rest) are user defaults. Read
+and write them only through `evangelizeit/member.py`, which holds every key name. Don't use User Settings:
+Frappe keeps those in Redis, and a cache clear loses them.
 
 ## Endpoints and the boot
 
@@ -175,6 +185,20 @@ name. Don't use User Settings: Frappe keeps those in Redis, and a cache clear lo
 - `insert_starter_pages` runs on install and never changes a page that exists, so a church's edits are
   safe. A page you add later reaches existing sites only through a patch.
 
+## Drawings and motion
+
+A drawing helps a screen say one thing. Keep them few: at most one on a screen, gray lines with one part in
+`var(--accent)`, and hidden from screen readers.
+
+- `parts/Empty.vue` shows one from `parts/Art.vue` where a screen has nothing to show yet.
+- `parts/Sprout.vue` stands for what God makes grow: after the prayers of the day, in Numbers and in the
+  pull to refresh. `parts/DoneCheck.vue` says that something worked.
+- A motion plays once and is over in about a second. Only while something loads may one repeat. For a
+  member who asks for less motion, `style.css` turns them off.
+- A pull at the top of a phone screen loads the lists again. A screen that loads data of its own hands its
+  load to `onRefresh()` in `data/refresh.ts`.
+- `frontend/index.html` holds the opening screen. Its mark is the drawing of `parts/Mark.vue`.
+
 ## Words
 
 - Every string a user sees goes through `_()` in Python and Jinja, and `__()` in the frontend.
@@ -187,6 +211,28 @@ name. Don't use User Settings: Frappe keeps those in Redis, and a cache clear lo
   `bench update-po-files --app evangelizeit`, then write the Spanish in `evangelizeit/locale/es.po`. In the
   frontend, don't put a template string inside another one: Frappe then misses every later string in that
   file, and it stays English.
+
+## The manual
+
+Change the manual together with whatever a user sees. It has the format of churchit's manual, so that Frappe
+Wiki's GitHub Sync can show both (its Docs folder is `manual`). `tests/test_manual.py` checks the format.
+
+- Each folder is one part, and each file in it is a page with `title`, `emoji` and `sidebar_position` in its
+  front matter. The file name becomes the address, so keep it. `manual/.wiki.json` is the sidebar.
+- The wiki never shows the `README.md` of a folder: the address of the folder opens its first page. So keep
+  that file to a line or two, put every fact on a page, and link to the page.
+- Write for a church member or a leader, not for a developer. Say what to tap and what happens, with the
+  words on the screen in bold. Leave out class names, hooks and file paths.
+- Start a page with what the thing is and why someone uses it, then a picture, then a `##` heading for each
+  task. Number the steps. Put rules that fit nowhere else under **Good to know**.
+- Keep a paragraph on one line, and under about 80 words. The wiki makes a line break of every line end.
+- Link the first mention of another feature with a relative path, such as `[Log](log.md)`. The wiki is a
+  site of its own, so an address of the app, such as `/evangelize`, goes in backticks.
+- Use few callouts, each with a title: `:::note[Example]`, `:::tip`, `:::caution` and, for what is lost for
+  good, `:::danger`.
+- A picture shows only the part of the screen that the text is about, in a light and a dark version. Add a
+  `ManualShot` to `docs/screenshots.py`, run it on a site with only the sample data, and copy the `<picture>`
+  of another page. Take the picture again when its screen changes.
 
 ## Doctype JSON
 

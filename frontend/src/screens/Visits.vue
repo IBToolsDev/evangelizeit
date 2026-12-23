@@ -19,7 +19,7 @@
 					<Skeleton class="h-32 rounded-8" />
 					<Skeleton class="h-16 rounded-6" />
 				</div>
-				<Empty v-else-if="visitsError && !stops.length" icon="lucide-cloud-off" :title="__('Your visits did not load')" :text="visitsError">
+				<Empty v-else-if="visitsError && !stops.length" art="cloud" :title="__('Your visits did not load')" :text="visitsError">
 					<Button size="lg" class="mt-4 min-h-11" :label="__('Try again')" @click="loadVisits()" />
 				</Empty>
 				<template v-else-if="stops.length">
@@ -42,14 +42,16 @@
 									:aria-pressed="stop.is_done"
 									@click="setStopDone(stop, !stop.is_done)"
 								>
-									<span v-if="stop.is_done" class="flex size-8 items-center justify-center rounded-full bg-accent text-white">
-										<span class="lucide-check size-4" aria-hidden="true" />
-									</span>
-									<span
-										v-else
-										class="flex size-8 items-center justify-center rounded-full border-2 border-outline-gray-3 text-lg-semibold tabular-nums text-ink-gray-8"
-										>{{ index + 1 }}</span
-									>
+									<Transition name="pop" mode="out-in">
+										<span v-if="stop.is_done" class="flex size-8 items-center justify-center rounded-full bg-accent text-white">
+											<span class="lucide-check size-4" aria-hidden="true" />
+										</span>
+										<span
+											v-else
+											class="flex size-8 items-center justify-center rounded-full border-2 border-outline-gray-3 text-lg-semibold tabular-nums text-ink-gray-8"
+											>{{ index + 1 }}</span
+										>
+									</Transition>
 								</button>
 								<component
 									:is="stop.kind === 'street' ? RouterLink : 'button'"
@@ -86,7 +88,7 @@
 				</template>
 				<Empty
 					v-else
-					icon="lucide-map-pin"
+					art="street"
 					:title="__('No visits planned')"
 					:text="__('Your church plans visit areas. When a leader gives you one, or someone asks you for a visit, it shows here.')"
 				/>

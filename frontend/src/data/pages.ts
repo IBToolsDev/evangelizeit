@@ -68,8 +68,9 @@ export interface PresentWords {
 	address: string;
 	address_hint: string;
 	message: string;
-	adult: string;
+	/** The quiet option of the form: "Under 18?". */
 	minor: string;
+	minor_hint: string;
 	news: string;
 	consent: string;
 	/** What the reply keeps of the consent: its text, language and version. */

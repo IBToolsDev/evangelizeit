@@ -14,26 +14,26 @@
 			<p v-if="hint" class="mt-2 text-p-base text-ink-red-7" role="alert">{{ hint }}</p>
 			<ul class="mt-5 space-y-1">
 				<li v-for="(firstName, index) in names" :key="firstName" class="flex min-h-14 items-center gap-3.5">
-					<Face :name="firstName" :tone="TONES[index % TONES.length]" :size="42" />
+					<Face :name="firstName" :tone="TONES[index % TONES.length]" :size="42" class="pop" />
 					<span class="min-w-0 flex-1 truncate text-xl-medium text-ink-gray-9">{{ firstName }}</span>
 					<button class="flex size-11 items-center justify-center text-ink-gray-6" :aria-label="__('Remove {0}', [firstName])" @click="names.splice(index, 1)">
 						<span class="lucide-x size-5" aria-hidden="true" />
 					</button>
 				</li>
+				<!-- Room for the next names. -->
+				<li v-for="index in Math.max(0, 3 - names.length)" :key="index" class="flex min-h-14 items-center gap-3.5" :class="FADES[names.length + index - 1]" aria-hidden="true">
+					<span class="size-[42px] shrink-0 rounded-full border-2 border-dashed border-outline-gray-3" />
+					<span class="h-2.5 w-24 rounded-full bg-surface-gray-3" />
+				</li>
 			</ul>
 			<div class="mt-auto pt-8">
-				<fieldset v-if="askAge">
-					<legend class="text-lg-medium text-ink-gray-8">{{ __("Are you 18 or older?") }}</legend>
-					<div class="mt-2 flex flex-wrap gap-2">
-						<Chip :pressed="isAdult === true" @click="isAdult = true">{{ __("Yes, I am") }}</Chip>
-						<Chip :pressed="isAdult === false" @click="isAdult = false">{{ __("No, I am under 18") }}</Chip>
-					</div>
-					<p v-if="isAdult !== null" class="mt-3 flex items-start gap-2.5 text-p-lg text-ink-gray-6">
-						<span :class="isAdult ? 'lucide-lock' : 'lucide-smartphone'" class="mt-1 size-4 shrink-0" aria-hidden="true" />{{
-							isAdult ? __("Private to you. Church leaders cannot open it in the app.") : __("Under 18, your list stays on this phone only.")
-						}}
-					</p>
-				</fieldset>
+				<p class="flex items-start gap-2.5 text-p-lg text-ink-gray-6">
+					<span :class="isMinorMember ? 'lucide-smartphone' : 'lucide-lock'" class="mt-1 size-4 shrink-0" aria-hidden="true" />{{
+						isMinorMember
+							? __("Under {0}, your list stays on this phone only.", [boot.member.adult_age])
+							: __("Private to you. Church leaders cannot open it in the app.")
+					}}
+				</p>
 				<p v-if="isIphone" class="mt-4 flex items-start gap-2.5 text-p-base text-ink-gray-6">
 					<span class="lucide-share mt-0.5 size-4 shrink-0" aria-hidden="true" />{{
 						__("On an iPhone, tap Share, then Add to Home Screen. The app then opens like any other and keeps working with no signal.")
@@ -59,29 +59,26 @@ import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import { boot } from "@/data/boot";
-import { NOT_A_FIRST_NAME, type Tone, addFriend, friends } from "@/data/friends";
-import { setAge } from "@/data/member";
+import { NOT_A_FIRST_NAME, type Tone, addFriend, friends, isMinorMember } from "@/data/friends";
+import { setSettings } from "@/data/member";
 import { __ } from "@/data/translate";
-import Chip from "@/parts/Chip.vue";
 import Face from "@/parts/Face.vue";
 import Mark from "@/parts/Mark.vue";
 import { showError } from "@/ui";
 
 const TONES: Tone[] = ["amber", "green", "blue", "violet", "red"];
+const FADES = ["", "opacity-60", "opacity-30"];
 const router = useRouter();
 const name = ref("");
 const hint = ref("");
-const isAdult = ref<boolean | null>(null);
 const isSaving = ref(false);
 const names = reactive<string[]>([]);
-/** The people provider may know the member's age already. */
-const askAge = boot.member.age === null;
 /** An iPhone keeps the app's saved items and works offline only from the Home Screen. */
 const isIphone =
 	(/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) &&
 	!window.matchMedia("(display-mode: standalone)").matches;
 
-const canStart = computed(() => (names.length > 0 || friends.length > 0) && (!askAge || isAdult.value !== null));
+const canStart = computed(() => names.length > 0 || friends.length > 0);
 const startLabel = computed(() => {
 	if (!names.length) return __("Start");
 	return names.length === 1 ? __("Pray for {0} now", [names[0]]) : __("Pray for them now");
@@ -98,10 +95,10 @@ function add(): void {
 async function start(): Promise<void> {
 	isSaving.value = true;
 	try {
-		if (askAge) await setAge(isAdult.value!);
+		await setSettings({ has_started: true });
 		// Each saved name leaves the list, so a second try after an error adds no one twice.
 		while (names.length) {
-			await addFriend(names[0], "", false);
+			await addFriend(names[0], "");
 			names.shift();
 		}
 		await router.push("/");

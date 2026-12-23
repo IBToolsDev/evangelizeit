@@ -80,7 +80,7 @@
 			<Skeleton class="h-16 rounded-6" />
 			<Skeleton class="h-16 rounded-6" />
 		</div>
-		<Empty v-else icon="lucide-map-pin" :title="__('This street is not in your visits')" :text="error || __('Your visit leader plans the streets for each visit date.')" />
+		<Empty v-else art="street" :title="__('This street is not in your visits')" :text="error || __('Your visit leader plans the streets for each visit date.')" />
 	</div>
 </template>
 

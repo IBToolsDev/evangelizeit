@@ -101,13 +101,15 @@ After you install it:
    first contact, and the consent text for the reply form.
 3. Ask your members to open `/evangelize` on their phones.
 
-## Manuals
+## Manual
 
-- [For members](docs/members.md)
-- [For leaders](docs/leaders.md)
-- [For page editors](docs/page-editors.md)
-- [Connections to Churchit and MissionsIT](docs/connections.md)
-- [The library](docs/library.md)
+The [manual](manual/README.md) has a part for everyone who uses the app:
+
+- [Getting Started](manual/getting-started/): the first steps, and how to set up your church
+- [For Members](manual/members/)
+- [For Leaders](manual/leaders/)
+- [For Page Editors](manual/page-editors/)
+- [Connections](manual/connections/) to Churchit and MissionsIT
 
 ## Screenshots
 

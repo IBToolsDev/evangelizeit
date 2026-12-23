@@ -84,6 +84,13 @@ class TestSites(ChurchSiteTestCase):
 			self.assertEqual(connections.get_church_title(church.id("CHR-02")), "Grace North")
 			self.assertFalse(connections.can_hand_over(church.id("CHR-02")))
 
+	def test_the_adult_age_follows_the_people_settings_of_the_church(self):
+		with FakeChurchSite() as church:
+			self.assertEqual(connections.get_adult_age(church.id("CHR-01")), 18)
+			church.adult_age = 21
+			refresh()
+			self.assertEqual(connections.get_adult_age(church.id("CHR-01")), 21)
+
 	def test_it_never_sets_the_site_church(self):
 		with FakeChurchSite():
 			refresh()
@@ -308,4 +315,4 @@ class TestAlone(ChurchSiteTestCase):
 			refresh()
 
 		send.assert_not_called()
-		self.assertIsNone(member.get_age_answer(MEMBER_A))
+		self.assertIsNone(member.get_value(MEMBER_A, member.AGE))

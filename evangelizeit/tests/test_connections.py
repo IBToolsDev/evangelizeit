@@ -83,8 +83,8 @@ class TestConnections(IntegrationTestCase):
 			self.assertIsNone(connections.get_people_provider())
 			self.assertFalse(connections.is_available("people"))
 
-	def test_the_provider_gives_the_age_connected_or_not_else_the_members_answer(self):
-		member.set_age_answer(MEMBER_A, True)
+	def test_the_provider_gives_the_age_connected_or_not_else_what_a_church_website_said_last(self):
+		member.set_value(MEMBER_A, member.AGE, member.ADULT)
 		with self.patch_hooks(NO_APPS):
 			self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
 
@@ -94,6 +94,15 @@ class TestConnections(IntegrationTestCase):
 
 			fake_people_provider.AGES[MEMBER_A] = None
 			self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
+
+	def test_the_adult_age_comes_from_the_provider_else_it_is_18(self):
+		with self.patch_hooks(NO_APPS):
+			self.assertEqual(connections.get_adult_age(None), 18)
+
+		for adult_age, expected in ((21, 21), (0, 18)):
+			with fake_people_provider.use_fake_provider(adult_age=adult_age):
+				self.assertEqual(connections.get_adult_age("TEST-01"), expected)
+				self.assertEqual(connections.get_adult_age(None), expected)
 
 	def test_the_palette_applies_whenever_its_hook_exists(self):
 		with self.patch_hooks(ALL_APPS):

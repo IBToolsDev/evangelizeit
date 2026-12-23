@@ -34,12 +34,12 @@ def get_sharer(key: str | None) -> str | None:
 
 
 def has_name_on_links(user: str) -> bool:
-	"""The member's own choice. Until they choose, only the name of a member of 18 or older shows."""
+	"""The member's own choice. Until they choose, the name shows unless they are under the adult age."""
 	choice = member.get_value(user, member.NAME_ON_LINKS)
 	if choice:
 		return choice == "1"
 
-	return connections.get_age_status(user) == member.ADULT
+	return connections.get_age_status(user) != member.MINOR
 
 
 def get_sharer_name(user: str | None) -> str:
@@ -61,7 +61,7 @@ def get_consent_wording(language: str) -> str:
 	return f"{get_consent(language)} [{language}, {version}]"
 
 
-def get_words(language: str, sharer_name: str = "", church_title: str = "") -> dict:
+def get_words(language: str, adult_age: int, sharer_name: str = "", church_title: str = "") -> dict:
 	"""The words around a page and in its reply form."""
 	return {
 		"ask": _("Would you like to tell us?", lang=language),
@@ -79,11 +79,11 @@ def get_words(language: str, sharer_name: str = "", church_title: str = "") -> d
 		"address": _("Where can we visit you?", lang=language),
 		"address_hint": _("Your address, or a place to meet", lang=language),
 		"message": _("Anything you want to say (optional)", lang=language),
-		"adult": _("I am 18 or older", lang=language),
-		"minor": _(
-			"If you are under 18, we keep only your first name, and we pray for you. Please talk to a parent about your questions.",
+		"minor": _("Under {0}?", lang=language).format(adult_age),
+		"minor_hint": _(
+			"Please ask a parent or guardian before you send this. You can give their phone number instead of yours. The church will see that you are under {0}.",
 			lang=language,
-		),
+		).format(adult_age),
 		"news": _("Also send me news from {0}", lang=language).format(church_title)
 		if church_title
 		else _("Also send me news from the church", lang=language),

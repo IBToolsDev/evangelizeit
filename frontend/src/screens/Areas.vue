@@ -14,10 +14,10 @@
 			<Skeleton class="h-16 rounded-6" />
 			<Skeleton class="h-16 rounded-6" />
 		</div>
-		<Empty v-else-if="error" class="mt-5" icon="lucide-cloud-off" :title="__('The areas did not load')" :text="error">
+		<Empty v-else-if="error" class="mt-5" art="cloud" :title="__('The areas did not load')" :text="error">
 			<Button size="lg" class="mt-4 min-h-11" :label="__('Try again')" @click="load()" />
 		</Empty>
-		<Empty v-else-if="!areas.length" class="mt-5" icon="lucide-map" :title="__('No areas yet')" :text="__('Add the streets of a neighborhood and give them to a team.')" />
+		<Empty v-else-if="!areas.length" class="mt-5" art="map" :title="__('No areas yet')" :text="__('Add the streets of a neighborhood and give them to a team.')" />
 		<ul v-else class="mt-5 divide-y divide-outline-gray-1">
 			<li v-for="area in areas" :key="area.name">
 				<RouterLink :to="`/areas/${area.name}`" class="flex min-h-[72px] items-center gap-3 py-2.5">
@@ -39,6 +39,7 @@ import { RouterLink, useRouter } from "vue-router";
 
 import { ApiError } from "@/data/api";
 import { type AreaRow, getAreas } from "@/data/areas";
+import { onRefresh } from "@/data/refresh";
 import { __ } from "@/data/translate";
 import { formatDate } from "@/dates";
 import Empty from "@/parts/Empty.vue";
@@ -51,10 +52,11 @@ const isLoading = ref(true);
 const error = ref("");
 
 onMounted(load);
+onRefresh(load);
 
 async function load(): Promise<void> {
 	error.value = "";
-	isLoading.value = true;
+	isLoading.value = !areas.value.length;
 	try {
 		areas.value = await getAreas();
 	} catch (failure) {

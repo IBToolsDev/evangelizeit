@@ -81,7 +81,7 @@ class TestEitResponse(IntegrationTestCase):
 	def test_deleting_a_member_who_shared_a_link_keeps_the_reply(self):
 		sharer = make_user("eit-sharer@example.com", "Silas")
 		reply = frappe.get_doc(
-			{"doctype": "Eit Response", "first_name": "Test", "shared_by": sharer}
+			{"doctype": "Eit Response", "first_name": "Test", "wants": "pray", "shared_by": sharer}
 		).insert()
 
 		with patch.object(frappe.local, "login_manager", None, create=True):
@@ -93,8 +93,8 @@ class TestEitResponse(IntegrationTestCase):
 
 class TestRetention(IntegrationTestCase):
 	def test_old_replies_go_with_no_copy_and_new_ones_stay(self):
-		old = make_old("Eit Response", {"first_name": "Test Old"}, 800)
-		new = make_old("Eit Response", {"first_name": "Test New"}, 10)
+		old = make_old("Eit Response", {"first_name": "Test Old", "wants": "pray"}, 800)
+		new = make_old("Eit Response", {"first_name": "Test New", "wants": "pray"}, 10)
 
 		EitResponse.clear_old_logs(730)
 

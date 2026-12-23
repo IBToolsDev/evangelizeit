@@ -122,10 +122,11 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "The friend is 18 or older. A reply of someone under 18 holds no contact and is never handed over.",
+   "default": "1",
+   "description": "Clear this for someone under the adult age. The leaders and the church office then see a notice.",
    "fieldname": "is_adult",
    "fieldtype": "Check",
-   "label": "18 or Older"
+   "label": "Adult"
   },
   {
    "description": "The friend also asked for church news. This is a separate tick.",
@@ -310,7 +311,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-21 21:00:34.837081",
+ "modified": "2026-12-22 13:20:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Response",

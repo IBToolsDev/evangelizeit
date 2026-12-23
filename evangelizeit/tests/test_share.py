@@ -125,10 +125,10 @@ class TestGuestPage(ShareTestCase):
 		frappe.db.set_single_value("Eit Settings", "safe_mode_for_everyone", 1)
 		self.assertNotIn("Shared by", self.open("/g/romans-road", k=KEY))
 
-	def test_until_a_member_chooses_only_the_name_of_an_adult_shows(self):
+	def test_until_a_member_chooses_the_name_shows_unless_they_are_under_the_adult_age(self):
 		member.set_value(MEMBER_A, member.NAME_ON_LINKS, None)
 		member.set_value(MEMBER_A, member.AGE, None)
-		for age, is_shown in (("adult", True), ("minor", False), (None, False)):
+		for age, is_shown in (("adult", True), ("minor", False), (None, True)):
 			with self.subTest(age=age), use_fake_provider(ages={MEMBER_A: age}):
 				self.assertEqual(get_member(MEMBER_A)["name_on_links"], is_shown)
 				self.assertEqual("Shared by Anna" in self.open("/g/romans-road", k=KEY), is_shown)
@@ -233,14 +233,24 @@ class TestReplyForm(ShareTestCase):
 	def test_a_message_with_a_web_address_is_refused(self):
 		for message in ("See https://example.com", "www.example.com", "example.com/offer"):
 			with self.subTest(message=message), self.assertRaises(frappe.ValidationError):
-				send(message=message, is_adult=True)
-		send(message="Home after 6.30. Call and/or write.", is_adult=True)
+				send(message=message)
+		send(message="Home after 6.30. Call and/or write.")
 		self.assertEqual(frappe.db.count("Eit Response"), 1)
+
+	def test_a_friend_counts_as_an_adult_until_they_say_they_are_younger(self):
+		with use_fake_provider(adult_age=21):
+			html = self.open("/g/romans-road", k=KEY)
+		self.assertIn("Under 21?", html)
+		self.assertNotIn("Under 18", html)
+
+		send()
+		send(is_adult=False)
+		self.assertEqual(sorted(frappe.get_all("Eit Response", pluck="is_adult")), [0, 1])
 
 	def test_a_reply_keeps_only_what_the_form_can_send(self):
 		link = "https://example.com/offer"
-		self.assertRaises(frappe.ValidationError, send, address=link, contact="555-0100", is_adult=True)
-		send(message="a" * 5000, address="b" * 5000, language="no-such-language", is_adult=True)
+		self.assertRaises(frappe.ValidationError, send, address=link, contact="555-0100")
+		send(message="a" * 5000, address="b" * 5000, language="no-such-language")
 		reply = frappe.get_last_doc("Eit Response")
 		self.assertEqual((len(reply.message), len(reply.address)), (1000, 300))
 		self.assertFalse(reply.language)
@@ -267,7 +277,7 @@ class TestReplyForm(ShareTestCase):
 
 	def test_the_link_deletes_the_reply_at_once(self):
 		with self.set_user("Guest"):
-			link = send(wants=["question"], contact="maria@example.com", is_adult=True)["withdraw_link"]
+			link = send(wants=["question"], contact="maria@example.com")["withdraw_link"]
 		self.assertIn("Delete your answer?", self.open(link, token=link.split("/")[-1]))
 		self.assertEqual(frappe.get_last_doc("Eit Response").first_name, "Maria")
 
@@ -282,7 +292,7 @@ class TestReplyForm(ShareTestCase):
 		with use_fake_provider(
 			member_churches={MEMBER_A: "TEST-01"}, contact_lines={"TEST-01": "church@example.com"}
 		):
-			link = send(contact="maria@example.com", is_adult=True)["withdraw_link"]
+			link = send(contact="maria@example.com")["withdraw_link"]
 			frappe.get_last_doc("Eit Response").db_set("hand_over", "Sent")
 			guest.withdraw_reply(link.split("/")[-1])
 			html = self.open(link)
@@ -330,8 +340,8 @@ class TestShareTab(ShareTestCase):
 			self.assertRaises(frappe.DoesNotExistError, pages.get_page, "test-no-such-page")
 
 	def test_the_sharer_gets_a_word_and_never_the_friend(self):
-		send(wants=["question"], contact="maria@example.com", message="Can we talk?", is_adult=True)
-		send(page="", contact="tom@example.com", first_name="Tom", is_adult=True)
+		send(wants=["question"], contact="maria@example.com", message="Can we talk?")
+		send(page="", contact="tom@example.com", first_name="Tom")
 		with self.set_user(MEMBER_A):
 			# The member wrote this one, so it is no answer to a link.
 			frappe.get_doc(

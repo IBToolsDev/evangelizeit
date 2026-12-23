@@ -5,7 +5,7 @@
 			<Skeleton class="h-16 rounded-6" />
 			<Skeleton class="h-40 rounded-6" />
 		</div>
-		<Empty v-else-if="error" icon="lucide-cloud-off" :title="__('The area did not load')" :text="error">
+		<Empty v-else-if="error" art="cloud" :title="__('The area did not load')" :text="error">
 			<Button size="lg" class="mt-4 min-h-11" :label="__('Try again')" @click="load()" />
 		</Empty>
 		<form v-else class="grid gap-8" @submit.prevent="save()">

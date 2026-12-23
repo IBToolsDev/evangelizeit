@@ -350,14 +350,13 @@ export async function liftRefusal(door: Door, reason: string): Promise<void> {
 /** The friend's answer at a door, given to the member in person (an Eit Response for the follow-up team). */
 export async function askForDoorHelp(
 	door: Door,
-	answer: { first_name: string; wants: string[]; contact: string; is_adult: boolean },
+	answer: { first_name: string; wants: string[]; contact: string },
 ): Promise<SaveState> {
 	const doc = {
 		first_name: answer.first_name,
 		wants: answer.wants.join("\n"),
-		contact: answer.is_adult ? answer.contact : "",
-		address: answer.is_adult ? getDoorAddress(door) : "",
-		is_adult: Number(answer.is_adult),
+		contact: answer.contact,
+		address: getDoorAddress(door),
 		consent_method: "Told a member",
 		consent_wording: "They agreed at the door that the church may contact them.",
 		source: "Door",

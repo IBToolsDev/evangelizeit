@@ -15,7 +15,7 @@
 				<div class="min-w-0 flex-1">
 					<h1 class="truncate text-4xl-semibold tracking-tight text-ink-gray-9">{{ friend.first_name }}</h1>
 					<p class="mt-1 text-lg text-ink-gray-6">
-						{{ friend.is_minor ? __("{0} · on this phone only", [friend.how_known]) : friend.how_known }}
+						{{ friend.is_phone_only ? __("{0} · on this phone only", [friend.how_known]) : friend.how_known }}
 					</p>
 				</div>
 				<Dropdown v-if="!isMobile" :options="menu" align="end">
@@ -82,11 +82,16 @@
 
 			<section class="mt-9 border-t border-outline-gray-2 pt-6" :aria-label="__('Ask the church to help')">
 				<Alert
-					v-if="friend.is_minor"
+					v-if="isMinorMember"
 					theme="gray"
 					icon="lucide-smartphone"
 					:title="__('Kept on this phone only')"
-					:description="__('For anyone under 18, share links and church help are off. Invite them to church with a parent.')"
+					:description="
+						__('You are under {0}, so share links and church help are off. Bring {1} along with a parent, or tell a leader.', [
+							boot.member.adult_age,
+							friend.first_name,
+						])
+					"
 				/>
 				<template v-else-if="friend.is_with_team">
 					<h2 class="text-xl-semibold text-ink-gray-9">{{ __("With the follow-up team") }}</h2>
@@ -114,11 +119,7 @@
 		<Skeleton class="h-24 w-full rounded-6" />
 	</div>
 	<div v-else class="mx-auto max-w-[32rem] px-5 py-16">
-		<Empty
-			icon="lucide-users-round"
-			:title="name ? __('This person is not on your list') : __('No one here yet')"
-			:text="__('Add the people God has put near you. A first name is enough.')"
-		/>
+		<Empty art="people" :title="__('This person is not on your list')" :text="__('Add the people God has put near you. A first name is enough.')" />
 	</div>
 </template>
 
@@ -128,8 +129,10 @@ import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import { isOffline } from "@/data/api";
-import { getFriend, hasPrayedToday, isLoading, prayFor, removeFriend, setNextStep } from "@/data/friends";
+import { boot } from "@/data/boot";
+import { getFriend, hasPrayedToday, isLoading, isMinorMember, prayFor, removeFriend, setNextStep } from "@/data/friends";
 import { LOG_KINDS, addLog, getLogs, loadLogs } from "@/data/logs";
+import { onRefresh } from "@/data/refresh";
 import { __ } from "@/data/translate";
 import { formatDate, getDayLabel, getRemindLabel } from "@/dates";
 import Chip from "@/parts/Chip.vue";
@@ -153,14 +156,8 @@ const NEXT_STEPS = [
 	{ key: "share", label: __("Share"), days: 7, text: (name: string) => __("Share the gospel with {0}", [name]) },
 ];
 
-watch(
-	[() => friend.value?.name, isOffline],
-	async ([name]) => {
-		isAway.value = false;
-		if (name) isAway.value = !(await loadLogs(name));
-	},
-	{ immediate: true },
-);
+watch([() => friend.value?.name, isOffline], loadTimeline, { immediate: true });
+onRefresh(loadTimeline);
 
 const actions = computed(() => [
 	{
@@ -170,13 +167,19 @@ const actions = computed(() => [
 		run: () => !hasPrayed.value && run(prayFor(friend.value!)),
 	},
 	{ label: __("Add note"), icon: "lucide-pencil", run: () => openSheet("log", { friend: friend.value }) },
-	{ label: __("Share"), icon: "lucide-send", off: friend.value?.is_minor, run: () => openSheet("share", { friend: friend.value }) },
+	{ label: __("Share"), icon: "lucide-send", off: isMinorMember.value, run: () => openSheet("share", { friend: friend.value }) },
 ]);
 
 const menu = computed(() => [
 	{ label: __("Change details"), icon: "lucide-pencil", onClick: () => openSheet("edit", { friend: friend.value }) },
 	{ label: __("Remove from my list"), icon: "lucide-trash-2", theme: "red" as const, onClick: () => confirmRemove() },
 ]);
+
+async function loadTimeline(): Promise<void> {
+	const name = friend.value?.name;
+	isAway.value = false;
+	if (name) isAway.value = !(await loadLogs(name));
+}
 
 function confirmRemove(): void {
 	const gone = friend.value!;

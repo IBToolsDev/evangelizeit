@@ -131,7 +131,8 @@ def get_page(name: str) -> dict:
 
 	user = frappe.session.user
 	sharer_name = sharing.get_sharer_name(user)
-	church_title = get_church_title(connections.get_member_church(user))
+	church = connections.get_member_church(user)
+	church_title, adult_age = get_church_title(church), connections.get_adult_age(church)
 	by_language = {}
 	for row in rows:
 		by_language.setdefault(row.language or "en", []).append(row)
@@ -146,7 +147,7 @@ def get_page(name: str) -> dict:
 				"title": doc.title,
 				"asks_for_reply": bool(doc.asks_for_reply),
 				"steps": [get_step(step) for step in doc.steps],
-				"words": sharing.get_words(language, sharer_name, church_title),
+				"words": sharing.get_words(language, adult_age, sharer_name, church_title),
 			}
 		)
 

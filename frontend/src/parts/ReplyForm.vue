@@ -24,6 +24,10 @@
 		</ul>
 		<div v-if="picked.length" class="mt-6 grid gap-3">
 			<TextInput v-model="firstName" size="lg" :label="words.name" :maxlength="40" required />
+			<UnderAge v-model="isMinor" :label="words.minor" class="-my-2" />
+			<p v-if="isMinor" class="flex items-start gap-2 rounded-6 bg-surface-gray-2 px-3.5 py-2.5 text-p-base text-ink-gray-7" role="alert">
+				<span class="lucide-triangle-alert mt-0.5 size-4 shrink-0 text-ink-amber-5" aria-hidden="true" />{{ words.minor_hint }}
+			</p>
 			<TextInput
 				v-model="contact"
 				size="lg"
@@ -41,9 +45,7 @@
 				:maxlength="300"
 			/>
 			<Textarea v-model="message" size="lg" :rows="2" :maxlength="1000" :label="words.message" />
-			<Checkbox v-model="isAdult" size="md" :label="words.adult" />
-			<Checkbox v-if="contact.trim() && isAdult" v-model="churchNews" size="md" :label="words.news" />
-			<p v-if="!isAdult" class="text-p-base text-ink-gray-6">{{ words.minor }}</p>
+			<Checkbox v-if="contact.trim() && !isMinor" v-model="churchNews" size="md" :label="words.news" />
 			<p class="text-p-base text-ink-gray-6">{{ words.consent }} {{ contact.trim() ? words.will_contact : "" }}</p>
 			<p v-if="problem" class="text-p-base text-ink-red-7" role="alert">{{ problem }}</p>
 			<Button
@@ -58,7 +60,7 @@
 		</div>
 	</form>
 	<div v-else class="my-auto py-4" role="status">
-		<span class="flex size-14 items-center justify-center rounded-full bg-accent text-white"><span class="lucide-check size-7" aria-hidden="true" /></span>
+		<DoneCheck />
 		<h2 class="mt-5 text-[1.9rem] font-semibold leading-tight tracking-tight text-ink-gray-9">{{ words.thanks_to.replace("{0}", sentTo) }}</h2>
 		<p class="mt-3 text-p-2xl text-ink-gray-6">{{ words.after }}</p>
 		<template v-if="hasReading">
@@ -87,6 +89,8 @@ import { ApiError } from "@/data/api";
 import { FIRST_READING, type PresentWords, getPage } from "@/data/pages";
 import { type Want, addReply } from "@/data/replies";
 import { __ } from "@/data/translate";
+import DoneCheck from "@/parts/DoneCheck.vue";
+import UnderAge from "@/parts/UnderAge.vue";
 import { isContact } from "@/share";
 
 type Answer = Exclude<Want, "contact">;
@@ -106,7 +110,7 @@ const firstName = ref("");
 const contact = ref("");
 const address = ref("");
 const message = ref("");
-const isAdult = ref(false);
+const isMinor = ref(false);
 const churchNews = ref(false);
 const isSending = ref(false);
 /** Why the answer was not sent. It shows in the form, because a toast would cover Send. */
@@ -117,10 +121,7 @@ const sentTo = ref("");
 const hasReading = computed(() => props.page !== FIRST_READING && Boolean(getPage(FIRST_READING)));
 const wantsVisit = computed(() => picked.value.includes("visit"));
 const needsContact = computed(() => picked.value.includes("question") || wantsVisit.value);
-const hasReach = computed(() => Boolean(contact.value.trim() || (wantsVisit.value && address.value.trim())));
-const canSend = computed(
-	() => Boolean(firstName.value.trim()) && (!needsContact.value || Boolean(contact.value.trim())) && (!hasReach.value || isAdult.value),
-);
+const canSend = computed(() => Boolean(firstName.value.trim()) && (!needsContact.value || Boolean(contact.value.trim())));
 
 watch(contact, () => (problem.value = ""));
 
@@ -144,8 +145,8 @@ async function send(): Promise<void> {
 			contact: reach,
 			address: wantsVisit.value ? address.value.trim() : "",
 			message: message.value.trim(),
-			is_adult: isAdult.value,
-			church_news: Boolean(reach) && isAdult.value && churchNews.value,
+			is_adult: !isMinor.value,
+			church_news: Boolean(reach) && !isMinor.value && churchNews.value,
 			consent_wording: props.words.consent_wording,
 		});
 		sentTo.value = name;

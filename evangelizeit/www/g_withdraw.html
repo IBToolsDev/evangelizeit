@@ -8,6 +8,7 @@
 	<p class="error" id="error" role="alert" hidden>{{ _("Please try again later.") }} {{ (contact_line or "") | e }}</p>
 	<div class="row"><button class="button" type="button" id="withdraw">{{ _("Delete my answer") }}</button></div>
 	{% else %}
+	<span class="done"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
 	<h1>{{ _("Your answer is deleted") }}</h1>
 	{% if tells_church %}
 	<p class="lead">{% if church_title %}{{ _("We will tell {0}.").format(church_title) | e }}{% else %}{{ _("We will tell the church.") }}{% endif %}

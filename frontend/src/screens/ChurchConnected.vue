@@ -4,7 +4,8 @@
 		<main
 			class="mx-auto flex w-full max-w-[30rem] flex-1 flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]"
 		>
-			<Mark class="size-14" />
+			<DoneCheck v-if="step === 'done'" />
+			<Mark v-else class="size-14" :class="{ breathing: step === 'working' }" />
 			<div class="mt-7" role="status">
 				<h1 class="text-balance break-words text-[2.1rem] font-semibold leading-[1.1] tracking-tight text-ink-gray-9">{{ view.title }}</h1>
 				<p v-if="view.text" class="mt-3 text-p-xl text-ink-gray-6">{{ view.text }}</p>
@@ -33,6 +34,7 @@ import { ApiError } from "@/data/api";
 import { boot } from "@/data/boot";
 import { finishConnect } from "@/data/churchSites";
 import { __ } from "@/data/translate";
+import DoneCheck from "@/parts/DoneCheck.vue";
 import Mark from "@/parts/Mark.vue";
 
 type Step = "working" | "done" | "denied" | "failed" | "offline";

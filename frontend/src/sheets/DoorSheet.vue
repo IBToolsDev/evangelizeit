@@ -114,7 +114,7 @@ const nextVisit = computed(() => {
 const after = computed(() => [
 	{ key: "page", label: __("Show a page"), summary: __("They answer on their own phone. It goes to Follow-up."), icon: "lucide-qr-code" },
 	{ key: "list", label: __("Add to my list"), summary: __("First name only, private to you"), icon: "lucide-user-round-plus" },
-	// A member under 18 shares nothing with the church from this app.
+	// A member under the adult age gives the church no details of a friend.
 	...(isMinorMember.value ? [] : [{ key: "help", label: __("Ask the church to help"), summary: __("With their yes, someone follows up"), icon: "lucide-hand-heart" }]),
 	{ key: "done", label: __("Done"), summary: "", icon: "lucide-check" },
 ]);

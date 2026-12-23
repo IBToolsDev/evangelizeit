@@ -32,6 +32,7 @@ OAUTH_PATH = "/api/method/frappe.integrations.oauth2.{0}"
 APP = "EvangelizeIT"
 TITLE_LENGTH = 80
 CONTACT_LINE_LENGTH = 140
+OLDEST_AGE = 150
 # A remote id fits a Data field with its host (100 characters) and "/".
 ID_LENGTH = 39
 # The statuses of a registration on the church website.
@@ -372,7 +373,8 @@ def disconnect(site) -> str:
 
 
 def get_connection(site) -> dict:
-	"""The registration on the church website: {"status", "accepts", "title", "churches"}, each text checked.
+	"""The registration on the church website: {"status", "accepts", "title", "adult_age", "churches"}, each
+	value checked.
 
 	Each church is {"church", "title", "contact_line"}, with the church website's own id.
 	"""
@@ -384,6 +386,7 @@ def get_connection_values(answer: dict) -> dict:
 		"status": answer["status"],
 		"accepts": answer["accepts"],
 		"title": answer["title"],
+		"adult_age": answer["adult_age"],
 		"churches": [
 			{"church": row["church"], "title": row["title"], "contact_line": row.get("contact_line") or None}
 			for row in answer["churches"]
@@ -397,6 +400,8 @@ def is_connection(answer) -> bool:
 		and answer.get("status") in REGISTRATION_STATUSES
 		and isinstance(answer.get("accepts"), bool)
 		and is_plain_text(answer.get("title"), TITLE_LENGTH)
+		and type(answer.get("adult_age")) is int
+		and 0 <= answer["adult_age"] <= OLDEST_AGE
 		and isinstance(answer.get("churches"), list)
 		and all(is_church(row) for row in answer["churches"])
 	)

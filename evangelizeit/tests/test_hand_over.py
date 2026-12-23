@@ -85,10 +85,20 @@ class TestSameSite(HandOverTestCase):
 			self.assertEqual((reply.status, reply.helper), ("Closed", None))
 			self.assertFalse(reply.contacted_at)
 
+	def test_the_church_hears_that_a_friend_is_under_the_adult_age(self):
+		with use_fake_provider() as app:
+			reply = make_reply(is_adult=0, wants="question", **BY_EMAIL)
+			with self.set_user(LEADER_USER):
+				follow_up.close(reply.name, "Reached", last_name="Lopez", to_church=True)
+			self.assertEqual(self.run_job(reply).hand_over, "Sent")
+			contact = app.CARDS["TC-0001"]["contact"]
+			self.assertEqual(
+				(contact["is_adult"], contact["last_name"], contact["email"]),
+				(False, "Lopez", "maria@example.com"),
+			)
+
 	def test_what_never_goes_to_a_church(self):
 		with use_fake_provider() as app:
-			minor = make_reply()
-			self.assertEqual(minor.hand_over, "Not needed")
 			for outcome, to_church in (("Reached", False), ("Not interested", True), ("Wrong contact", True)):
 				with self.subTest(outcome):
 					reply = make_reply(**BY_EMAIL)
@@ -96,9 +106,6 @@ class TestSameSite(HandOverTestCase):
 						follow_up.close(reply.name, outcome, to_church=to_church)
 					self.assertEqual(self.run_job(reply).hand_over, "Not needed")
 
-			with self.set_user(MEMBER_A):
-				follow_up.close(minor.name, "Reached", to_church=True)
-			self.assertEqual(self.run_job(minor).hand_over, "Not needed")
 			self.assertEqual(app.CARDS, {})
 
 			frappe.db.set_single_value("Eit Settings", "connect_people", 0)

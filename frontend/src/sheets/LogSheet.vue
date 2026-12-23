@@ -89,7 +89,6 @@
 import { Button, Combobox, DatePicker, TextInput, Textarea, dayjs } from "frappe-ui";
 import { computed, nextTick, ref, watch } from "vue";
 
-import { boot } from "@/data/boot";
 import { NOT_A_FIRST_NAME, addFriend, friends, getFriend, setNextStep, today } from "@/data/friends";
 import { LOG_KINDS, type LogKind, addLog, lastTract, setLastTract } from "@/data/logs";
 import type { SaveState } from "@/data/outbox";
@@ -127,9 +126,7 @@ const recent = computed(() => [...friends].sort((a, b) => dayjs(b.last_touched_o
 const options = computed(() => {
 	const list = friends.map((friend) => ({ label: friend.first_name, value: friend.name }));
 	const typed = query.value.trim();
-	// A new name waits for the age answer on the Start screen, which decides where the list is kept.
-	const isNew =
-		typed && boot.member.age !== null && !NOT_A_FIRST_NAME.test(typed) && !friends.some((friend) => friend.first_name.toLowerCase() === typed.toLowerCase());
+	const isNew = typed && !NOT_A_FIRST_NAME.test(typed) && !friends.some((friend) => friend.first_name.toLowerCase() === typed.toLowerCase());
 	return isNew ? [...list, { label: __("Add “{0}” to my list", [typed]), value: ADD }] : list;
 });
 
@@ -161,7 +158,7 @@ async function pickOther(value: string): Promise<void> {
 	if (value !== ADD) return;
 	who.value = "";
 	try {
-		const { name } = await addFriend(query.value.trim(), "", false);
+		const { name } = await addFriend(query.value.trim(), "");
 		who.value = name;
 		isSearching.value = false;
 	} catch (error) {

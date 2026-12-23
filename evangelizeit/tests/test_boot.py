@@ -50,9 +50,11 @@ MEMBER_KEYS = {
 	"reminder_hour",
 	"reminders_on",
 	"safe_mode",
+	"has_started",
 	"name_on_links",
 	"share_key",
 	"age",
+	"adult_age",
 	"connect_hidden_until",
 }
 

@@ -56,7 +56,7 @@ class ChurchSiteTestCase(IntegrationTestCase):
 
 class TestAlone(ChurchSiteTestCase):
 	def test_every_lookup_answers_for_one_site_with_no_church(self):
-		member.set_age_answer(MEMBER_A, True)
+		member.set_value(MEMBER_A, member.AGE, member.ADULT)
 		frappe.db.set_single_value("Eit Settings", "contact_line", "Call 555 0100")
 
 		self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
@@ -621,6 +621,8 @@ class TestContactCheck(ChurchSiteTestCase):
 				is_adult=1,
 			)
 		)
+		for is_adult in (False, 0):
+			connections.check_contact(make_contact(is_adult=is_adult))
 
 	def test_each_refusal_names_the_field_and_never_the_value(self):
 		cases = {
@@ -634,7 +636,7 @@ class TestContactCheck(ChurchSiteTestCase):
 			"church_news": {"church_news": 1},
 			"consent_method": {"consent_method": "By letter"},
 			"consented_at": {"consented_at": "monday"},
-			"is_adult": {"is_adult": False},
+			"is_adult": {"is_adult": "yes"},
 			"nickname": {"nickname": "Theo"},
 		}
 		for field, values in cases.items():
@@ -677,7 +679,7 @@ class TestContactCheck(ChurchSiteTestCase):
 		self.assertEqual(provider.CARDS, {})
 		with FakeChurchSite() as church:
 			with self.assertRaises(connections.ChurchRefused):
-				connections.receive_contact(make_contact(church.id("CHR-01"), is_adult=False))
+				connections.receive_contact(make_contact(church.id("CHR-01"), is_adult=None))
 
 			self.assertEqual(church.calls, [])
 
@@ -703,10 +705,10 @@ class TestContactCheck(ChurchSiteTestCase):
 
 
 class TestAge(ChurchSiteTestCase):
-	"""The age is a safety rule: the provider, else the Linked church website, then the Start answer."""
+	"""The age is a safety rule: the provider, else the Linked church website, else what one said last."""
 
 	def test_the_order_of_the_answers(self):
-		member.set_age_answer(MEMBER_A, False)
+		member.set_value(MEMBER_A, member.AGE, member.MINOR)
 		with FakeChurchSite() as church:
 			link = church.link(MEMBER_A, age="adult")
 			self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
@@ -723,26 +725,17 @@ class TestAge(ChurchSiteTestCase):
 		member.set_value(MEMBER_A, member.AGE, None)
 		self.assertIsNone(connections.get_age_status(MEMBER_A))
 
-	def test_minor_stays_after_the_link_ends(self):
-		member.set_age_answer(MEMBER_A, True)
+	def test_what_the_church_website_said_last_counts_after_the_link_ends(self):
 		with FakeChurchSite() as church:
-			link = church.link(MEMBER_A, age="minor")
-			self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
-			link.unlink()
+			for said, counts in (("minor", "minor"), (None, "minor"), ("adult", "adult")):
+				with self.subTest(said=said):
+					link = church.link(MEMBER_A, age=said)
+					link.unlink()
 
-			self.assertEqual(frappe.db.get_value(connections.LINK, link.name, "status"), "Unlinking")
-			self.assertEqual(member.get_age_answer(MEMBER_A), "minor")
-			self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
-
-	def test_an_adult_link_that_ends_leaves_the_start_answer(self):
-		with FakeChurchSite() as church:
-			church.link(MEMBER_A, age="adult").unlink()
-			self.assertIsNone(member.get_age_answer(MEMBER_A))
-			self.assertIsNone(connections.get_age_status(MEMBER_A))
+					self.assertEqual(frappe.db.get_value(connections.LINK, link.name, "status"), "Unlinking")
+					self.assertEqual(connections.get_age_status(MEMBER_A), counts)
 
 	def test_minor_stays_when_the_church_website_or_the_link_is_deleted(self):
-		member.set_age_answer(MEMBER_A, True)
-		member.set_age_answer(MEMBER_B, True)
 		with FakeChurchSite() as church:
 			church.link(MEMBER_A, age="minor")
 			frappe.delete_doc(connections.SITE, church.host)
@@ -753,7 +746,7 @@ class TestAge(ChurchSiteTestCase):
 			frappe.delete_doc(connections.LINK, link.name)
 			self.assertEqual(connections.get_age_status(MEMBER_B), "minor")
 
-	def test_a_deleted_user_gets_no_new_age_answer(self):
+	def test_the_app_keeps_no_age_of_a_deleted_user(self):
 		user = make_user(DELETED_MEMBER, "Dorothea")
 		with FakeChurchSite() as removed, FakeChurchSite("hope.example.org") as hope:
 			removed.link(user, age="minor").unlink()
@@ -764,7 +757,7 @@ class TestAge(ChurchSiteTestCase):
 			forget_user(frappe.get_doc("User", user))
 
 			self.assertFalse(frappe.db.exists(connections.LINK, {"site": ("in", (removed.host, hope.host))}))
-			self.assertIsNone(member.get_age_answer(user))
+			self.assertIsNone(member.get_value(user, member.AGE))
 
 
 class TestLeaderChurches(ChurchSiteTestCase):

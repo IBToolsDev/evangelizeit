@@ -66,8 +66,12 @@ export interface MemberSettings {
 	safe_mode: boolean;
 	name_on_links: boolean;
 	share_key: string;
-	/** From the people provider, else the Start question; null until known. */
+	/** The member has been on the Start screen. */
+	has_started: boolean;
+	/** What the member's church knows. The app never asks: null counts as an adult. */
 	age: "adult" | "minor" | null;
+	/** The age from which the member's church counts someone as an adult: 18, or what its People Settings say. */
+	adult_age: number;
 	/** The connect card on Follow-up stays hidden until this date (YYYY-MM-DD). */
 	connect_hidden_until: string | null;
 }
