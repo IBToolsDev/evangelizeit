@@ -116,6 +116,22 @@ const CHECKED: ChurchSiteStatus[] = ["Waiting", "Connected", "Stopped by the chu
 const STOPPABLE: ChurchSiteStatus[] = ["Waiting", "Connected"];
 const AGAIN: ChurchSiteStatus[] = ["Registered", "Stopped here", "Removed by the church"];
 
+const NOT_CHURCHIT = __("the website does not answer as a Churchit site now.");
+const BUSY = __("the website was busy.");
+/** The last problem of a church website, by its code (church_sites/errors.py). Every other code is a refusal. */
+const PROBLEMS: Record<string, string> = {
+	unreachable: __("the website did not answer."),
+	interface: NOT_CHURCHIT,
+	redirect: NOT_CHURCHIT,
+	answer: NOT_CHURCHIT,
+	DailyCapReached: BUSY,
+	TooManyWaiting: BUSY,
+	RateLimitExceededError: BUSY,
+	WrongClock: __("the clocks of the website and of this site are more than 5 minutes apart."),
+	SignatureRefused: __("the website did not accept the key of this site."),
+	UnknownSite: __("the website does not know this site."),
+};
+
 const people = computed(() => boot.connections.people);
 const link = computed(() => people.value.church_link);
 /** There is something to turn off or to stop, also while an app on this site is connected. */
@@ -159,10 +175,7 @@ function canConnectAgain(site: ChurchSite): boolean {
 
 /** The code of the last problem in plain words. */
 function getProblem(code: string): string {
-	if (code === "unreachable") return __("the website did not answer.");
-	if (code === "SignatureRefused") return __("the website did not accept the key of this site.");
-	if (code === "UnknownSite") return __("the website does not know this site.");
-	return __("the website refused the last request ({0}).", [code]);
+	return PROBLEMS[code] ?? __("the website refused the last request ({0}).", [code]);
 }
 
 async function run(name: string, action: () => Promise<void>): Promise<void> {
