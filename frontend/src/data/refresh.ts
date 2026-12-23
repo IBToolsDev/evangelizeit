@@ -1,5 +1,6 @@
 import { onUnmounted } from "vue";
 
+import { failedReads } from "./api";
 import { refreshFriends } from "./friends";
 import { replay } from "./outbox";
 import { loadPages } from "./pages";
@@ -16,8 +17,13 @@ export function onRefresh(load: Load): void {
 	onUnmounted(() => screenLoads.delete(load));
 }
 
-/** Send what waits on this phone, then ask the server again for everything that the screens show. */
-export async function refresh(): Promise<void> {
+/**
+ * Send what waits on this phone, then ask the server again for everything that the screens show. False when
+ * something did not load: the screens then keep what they show.
+ */
+export async function refresh(): Promise<boolean> {
+	const failedBefore = failedReads;
 	await replay();
 	await Promise.all([refreshFriends(), loadReplies(), loadVisits(), loadPages(), ...[...screenLoads].map((load) => load())]);
+	return failedReads === failedBefore;
 }
