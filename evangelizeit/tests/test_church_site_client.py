@@ -49,7 +49,7 @@ REFUSED = (
 )
 NO_ANSWER = ("WrongClock", "TooManyWaiting", "DailyCapReached", "RateLimitExceededError")
 
-CHURCH = {"church": "CHR-01", "title": "Grace Church", "contact_line": "555 0100"}
+CHURCH = {"church": "CHR-01", "title": "Grace Church", "contact_line": "555 0100", "is_public": True}
 CONNECTION = {
 	"status": "Approved",
 	"accepts": True,
@@ -180,10 +180,12 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 				self.assertEqual(context.exception.code, "answer")
 
 	def test_a_church_that_nobody_can_read_is_left_out(self):
+		"""It needs an id and a title. Without is_public it is not public."""
 		cases = (
 			("church", ("CHR/01", "", "C" * 40, "<b>", 1, None), None),
 			("title", ("<b>Grace Church</b>", "G" * 81, 1, None), None),
 			("contact_line", ("Call us > now", "5" * 141, 1, None), {"contact_line": None}),
+			("is_public", (1, "yes", None), {"is_public": False}),
 		)
 		other = {**CHURCH, "church": "CHR-02"}
 		with FakeChurchSite() as church:
@@ -231,7 +233,9 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 				client.get_site_info(church.host)
 
 	def test_a_good_answer_gives_the_registration(self):
-		with FakeChurchSite(contact_lines={"CHR-01": "Grace Church · 555 0100"}) as church:
+		lines = {"CHR-01": "Grace Church · 555 0100", "CHR-02": "Grace North · 555 0102"}
+		churches = [("CHR-01", "Grace Church"), ("CHR-02", "Grace North")]
+		with FakeChurchSite(churches=churches, contact_lines=lines, not_public=["CHR-02"]) as church:
 			connection = client.get_connection(frappe.get_doc(connections.SITE, church.host))
 
 		self.assertEqual(
@@ -242,7 +246,13 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 				"title": "Grace Church",
 				"adult_age": 18,
 				"churches": [
-					{"church": "CHR-01", "title": "Grace Church", "contact_line": "Grace Church · 555 0100"}
+					{
+						"church": "CHR-01",
+						"title": "Grace Church",
+						"contact_line": "Grace Church · 555 0100",
+						"is_public": True,
+					},
+					{"church": "CHR-02", "title": "Grace North", "contact_line": None, "is_public": False},
 				],
 			},
 		)

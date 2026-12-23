@@ -45,8 +45,8 @@ SWITCHES_OFF = {**dict.fromkeys(connections.SWITCHES.values(), 0), "people_app":
 REFERENCE = "0b9f7a52-3f7e-4c1e-9d55-7d7f1f9b0c11"
 REFUSAL = "We take no replies this week."
 CHURCHES = [
-	{"church": "TEST-01", "title": "Test Church", "site": None},
-	{"church": "TEST-02", "title": "Test North", "site": None},
+	{"church": "TEST-01", "title": "Test Church", "site": None, "is_public": True},
+	{"church": "TEST-02", "title": "Test North", "site": None, "is_public": False},
 ]
 PUSH = (MEMBER_A, "2 replies", "Open the app", "/evangelize")
 
@@ -58,6 +58,7 @@ SHOWN = {
 	"church of a member": (lambda: connections.get_member_church(MEMBER_A), "TEST-02", None),
 	"church of a reply": (lambda: connections.get_home_church("TEST-09"), "TEST-01", "TEST-09"),
 	"title of a church": (lambda: connections.get_church_title("TEST-02"), "Test North", None),
+	"title for a guest": (lambda: connections.get_public_church_title("TEST-01"), "Test Church", None),
 	"contact line": (lambda: connections.get_contact_line(None), "Test Church, 555 0100", None),
 	"adult age": (lambda: connections.get_adult_age(None), 21, 18),
 	"age of a member": (lambda: connections.get_age_status(MEMBER_A), "minor", None),
@@ -280,6 +281,14 @@ class TestEveryQuestion(ConnectionsTestCase):
 			with self.subTest(word=word), use_people(**answers):
 				self.assertIsNone(connections.get_age_status(MEMBER_A))
 				self.assertIsNone(connections.get_contact_status(APP, REFERENCE))
+
+	def test_a_guest_reads_only_the_name_of_a_public_church(self):
+		"""Without is_public a church is not public."""
+		for is_public in (False, None, 1, "yes"):
+			church = {"name": "TEST-01", "title": "Test Church", "is_public": is_public}
+			with self.subTest(is_public=is_public), use_people(get_churches=lambda church=church: [church]):
+				self.assertIsNone(connections.get_public_church_title("TEST-01"))
+				self.assertEqual(connections.get_church_title("TEST-01"), "Test Church")
 
 
 class TestCall(ConnectionsTestCase):

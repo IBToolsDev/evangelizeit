@@ -89,6 +89,13 @@ class TestSites(ChurchSiteTestCase):
 			self.assertEqual(connections.get_church_title(church.id("CHR-02")), "Grace North")
 			self.assertFalse(connections.can_hand_over(church.id("CHR-02")))
 
+	def test_a_church_that_is_not_public_any_more(self):
+		with FakeChurchSite() as church:
+			self.assertEqual(connections.get_public_church_title(church.id("CHR-01")), "Grace Church")
+			church.not_public = {"CHR-01"}
+			refresh()
+			self.assertIsNone(connections.get_public_church_title(church.id("CHR-01")))
+
 	def test_the_adult_age_follows_the_people_settings_of_the_church(self):
 		with FakeChurchSite() as church:
 			self.assertEqual(connections.get_adult_age(church.id("CHR-01")), 18)

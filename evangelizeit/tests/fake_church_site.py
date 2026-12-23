@@ -96,12 +96,14 @@ class FakeChurchSite:
 		host: str = "church.example.org",
 		churches: Iterable[tuple[str, str]] = (("CHR-01", "Grace Church"),),
 		contact_lines: dict[str, str] | None = None,
+		not_public: Iterable[str] = (),
 		switch_on: bool = True,
 		cards_per_day: int = 100,
 	):
 		self.host = host
 		self.churches = list(churches)
 		self.contact_lines = contact_lines or {}
+		self.not_public = set(not_public)
 		self.switch_on = switch_on
 		self.cards_per_day = cards_per_day
 		self.title = self.churches[0][1] if self.churches else "Test Church Website"
@@ -147,8 +149,13 @@ class FakeChurchSite:
 				"site_key": self.key,
 				"checked_at": now_datetime(),
 				"churches": [
-					{"church_id": church, "title": title, "contact_line": self.contact_lines.get(church)}
-					for church, title in self.churches
+					{
+						"church_id": row["church"],
+						"title": row["title"],
+						"contact_line": row["contact_line"],
+						"is_public": row["is_public"],
+					}
+					for row in self.get_churches()
 				],
 			}
 		).insert(ignore_permissions=True)
@@ -354,7 +361,12 @@ class FakeChurchSite:
 
 	def get_churches(self) -> list[dict]:
 		return [
-			{"church": church, "title": title, "contact_line": self.contact_lines.get(church)}
+			{
+				"church": church,
+				"title": title,
+				"contact_line": None if church in self.not_public else self.contact_lines.get(church),
+				"is_public": church not in self.not_public,
+			}
 			for church, title in self.churches
 		]
 

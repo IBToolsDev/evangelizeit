@@ -116,9 +116,11 @@ def render_text(text: str | None) -> str:
 
 
 def get_church_title(church: str | None) -> str:
-	"""The name that a friend reads for the church: its own title, else the ministry name of the site."""
+	"""The name that a friend reads for the church: its own title when it is public, else the ministry name of
+	the site.
+	"""
 	return (
-		connections.get_church_title(church)
+		connections.get_public_church_title(church)
 		or frappe.db.get_single_value("Eit Settings", "ministry_name")
 		or ""
 	)

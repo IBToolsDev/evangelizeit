@@ -181,6 +181,17 @@ class TestGuestPage(ShareTestCase):
 		frappe.db.set_value("Eit Page", {"name": ("like", "romans-road%")}, "is_published", 0)
 		self.assertIn("This page is no longer shared", self.open("/g/romans-road"))
 
+	def test_a_page_names_no_church_that_is_not_public(self):
+		for church, name in (("TEST-01", "Test Church"), ("TEST-02", "Test Ministry")):
+			with self.subTest(church=church), use_fake_people(member_churches={MEMBER_A: church}):
+				for path in ("/g/romans-road", "/g/yes"):
+					html = self.open(path, k=KEY)
+					self.assertIn(name, html)
+					self.assertNotIn("Test North", html)
+
+				with self.set_user(MEMBER_A):
+					self.assertEqual(pages.get_share_tab()["church"]["name"], name)
+
 	def test_text_from_a_church_on_another_site_is_escaped(self):
 		self.enterContext(self.patch_hooks({"ibt_people_provider": []}))
 

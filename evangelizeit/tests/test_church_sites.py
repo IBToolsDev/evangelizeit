@@ -142,13 +142,13 @@ class TestAnotherSite(ChurchSiteTestCase):
 	def test_the_lookups_read_this_sites_copy_and_call_nothing(self):
 		frappe.db.set_single_value("Eit Settings", "contact_line", "Call 555 0100")
 		lines = {"CHR-02": "Grace North · 555 0102"}
-		with FakeChurchSite(churches=TWO_CHURCHES, contact_lines=lines) as church:
+		with FakeChurchSite(churches=TWO_CHURCHES, contact_lines=lines, not_public=["CHR-01"]) as church:
 			grace, north, site = church.id("CHR-01"), church.id("CHR-02"), church.host
 			self.assertEqual(
 				connections.get_churches(),
 				[
-					{"church": grace, "title": "Grace Church", "site": site},
-					{"church": north, "title": "Grace North", "site": site},
+					{"church": grace, "title": "Grace Church", "site": site, "is_public": False},
+					{"church": north, "title": "Grace North", "site": site, "is_public": True},
 				],
 			)
 			self.assertEqual(connections.get_church_title(north), "Grace North")
@@ -158,6 +158,20 @@ class TestAnotherSite(ChurchSiteTestCase):
 			self.assertIsNone(connections.get_member_church(MEMBER_A))
 			self.assertIsNone(connections.get_age_status(MEMBER_A))
 			self.assertEqual(church.calls, [])
+
+	def test_a_guest_reads_nothing_of_a_church_that_is_not_public(self):
+		lines = {"CHR-01": "Grace Church · 555 0100", "CHR-02": "Grace North · 555 0102"}
+		with FakeChurchSite(churches=TWO_CHURCHES, contact_lines=lines) as church:
+			grace, north = church.id("CHR-01"), church.id("CHR-02")
+			self.assertEqual(connections.get_public_church_title(north), "Grace North")
+			# The copy of its line is still here.
+			row = {"parent": church.host, "church_id": "CHR-02"}
+			frappe.db.set_value(connections.SITE_CHURCH, row, "is_public", 0)
+			self.assertEqual(connections.get_church_title(north), "Grace North")
+			self.assertIsNone(connections.get_public_church_title(north))
+			self.assertIsNone(connections.get_contact_line(north))
+			self.assertEqual(connections.get_public_church_title(grace), "Grace Church")
+			self.assertEqual(connections.get_contact_line(grace), lines["CHR-01"])
 
 	def test_can_hand_over_needs_the_switch_a_connected_site_and_a_listed_church(self):
 		with FakeChurchSite(churches=TWO_CHURCHES, switch_on=False) as church:

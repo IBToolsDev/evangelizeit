@@ -69,7 +69,10 @@ class EitChurchSite(Document):
 
 	def get_connection(self) -> tuple:
 		"""The values that an answer of the church website can change."""
-		churches = [(row.church_id, row.title, row.contact_line, row.is_listed) for row in self.churches]
+		churches = [
+			(row.church_id, row.title, row.contact_line, row.is_public, row.is_listed)
+			for row in self.churches
+		]
 		return self.status, self.title, self.adult_age, churches
 
 	def set_churches(self, churches: list[dict]) -> None:
@@ -82,6 +85,7 @@ class EitChurchSite(Document):
 			row = rows.get(church["church"]) or self.append("churches", {"church_id": church["church"]})
 			row.title = church["title"] or church["church"]
 			row.contact_line = church["contact_line"]
+			row.is_public = int(church["is_public"])
 			row.is_listed = 1
 
 	def note_error(self, code: str) -> None:

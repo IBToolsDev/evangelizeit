@@ -364,7 +364,7 @@ def get_connection(site) -> dict:
 	"""The registration on the church website: {"status", "accepts", "title", "adult_age", "churches"}.
 
 	A value that is missing or cannot be right is None, and accepts is then True. Each church is {"church",
-	"title", "contact_line"}, with the church website's own id. A row without a usable id and
+	"title", "contact_line", "is_public"}, with the church website's own id. A row without a usable id and
 	title is left out.
 	"""
 	return get_connection_values(call(site, "get_connection", method="GET", is_valid=is_connection))
@@ -399,4 +399,5 @@ def get_church(row: dict) -> dict:
 		"church": row["church"],
 		"title": row["title"],
 		"contact_line": get_plain_text(row.get("contact_line"), CONTACT_LINE_LENGTH) or None,
+		"is_public": row.get("is_public") is True,
 	}

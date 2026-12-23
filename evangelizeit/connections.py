@@ -379,14 +379,19 @@ def get_site_church() -> str | None:
 
 
 def get_churches(user: str | None = None) -> list[dict]:
-	"""[{"church", "title", "site"}]: the churches of the app on this site (site None), its main church first,
-	or the ones that the Connected church websites list (site is the host). With a user, only the churches of
-	get_leader_churches(user).
+	"""[{"church", "title", "site", "is_public"}]: the churches of the app on this site (site None), its main
+	church first, or the ones that the Connected church websites list (site is the host). With a user, only
+	the churches of get_leader_churches(user).
 	"""
 	if uses_church_sites():
 		connected = set(frappe.get_all(SITE, filters={"status": CONNECTED}, pluck="name"))
 		churches = [
-			{"church": f"{row.parent}/{row.church_id}", "title": row.title, "site": row.parent}
+			{
+				"church": f"{row.parent}/{row.church_id}",
+				"title": row.title,
+				"site": row.parent,
+				"is_public": bool(row.is_public),
+			}
 			for row in get_listed_rows()
 			if row.parent in connected
 		]
@@ -408,7 +413,12 @@ def get_app_churches() -> list[dict] | None:
 		return None
 
 	return [
-		{"church": church["name"], "title": church["title"], "site": None}
+		{
+			"church": church["name"],
+			"title": church["title"],
+			"site": None,
+			"is_public": church.get("is_public") is True,
+		}
 		for church in churches
 		if isinstance(church, dict)
 		and all(church.get(key) and isinstance(church[key], str) for key in ("name", "title"))
@@ -420,7 +430,7 @@ def get_listed_rows() -> list:
 	return frappe.get_all(
 		SITE_CHURCH,
 		filters={"parenttype": SITE, "is_listed": 1},
-		fields=["parent", "church_id", "title"],
+		fields=["parent", "church_id", "title", "is_public"],
 		order_by="parent asc, idx asc",
 	)
 
@@ -439,16 +449,14 @@ def get_home_church(church: str | None) -> str | None:
 
 
 def get_church_title(church: str | None) -> str | None:
-	"""The title of a church id: this site's copy for a church website (in any status, listed or not), else
-	what the app on this site says. None for no church, an unknown id and while the app cannot say.
-	"""
-	if split_id(church):
-		return get_church_copy(church, "title")
+	"""The title of a church id. None for no church, an unknown id, and while the app here cannot say."""
+	return get_church(church).get("title")
 
-	if not church:
-		return None
 
-	return next((row["title"] for row in get_app_churches() or [] if row["church"] == church), None)
+def get_public_church_title(church: str | None) -> str | None:
+	"""The same for a guest, who reads only the name of a church that is public."""
+	values = get_church(church)
+	return values["title"] if values.get("is_public") else None
 
 
 def get_contact_line(church: str | None) -> str | None:
@@ -457,18 +465,25 @@ def get_contact_line(church: str | None) -> str | None:
 	It never calls another site, so a guest page can call it. Escape the value in a template.
 	"""
 	if split_id(church):
-		line = get_church_copy(church, "contact_line")
+		values = get_church(church)
+		line = values["contact_line"] if values.get("is_public") else None
 	else:
 		line = ask(f"{PEOPLE}.get_contact_line", church or None, default="")
 
 	return line or frappe.db.get_single_value(SETTINGS, "contact_line") or None
 
 
-def get_church_copy(church: str, fieldname: str) -> str | None:
-	"""A field of this site's copy of a church of a church website."""
-	host, church_id = split_id(church)
-	filters = {"parenttype": SITE, "parent": host, "church_id": church_id}
-	return frappe.db.get_value(SITE_CHURCH, filters, fieldname) or None
+def get_church(church: str | None) -> dict:
+	"""{"title", "is_public"} of a church id: what the app on this site says, or this site's copy of a church
+	of a church website, in any status, listed or not, with its "contact_line" too. {} for an unknown one.
+	"""
+	if parts := split_id(church):
+		filters = {"parenttype": SITE, "parent": parts[0], "church_id": parts[1]}
+		fields = ["title", "contact_line", "is_public"]
+		return frappe.db.get_value(SITE_CHURCH, filters, fields, as_dict=True) or {}
+
+	churches = get_app_churches() if church else None
+	return next((row for row in churches or [] if row["church"] == church), {})
 
 
 def split_id(value: str | None) -> tuple[str, str] | None:
