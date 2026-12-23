@@ -60,7 +60,8 @@ def run() -> None:
 
 
 def run_daily() -> None:
-	"""On the long queue, because a call to a church website can take 20 seconds."""
+	"""On the long queue, because a call to a church website can take 20 seconds. So these calls come last."""
+	delete_late_additions()
 	check_withdrawn()
 
 
@@ -242,6 +243,18 @@ def apply_status(reply, status: str | None) -> bool:
 		return False
 
 	return True
+
+
+def delete_late_additions() -> None:
+	"""Somebody can have the form of a reply open while its text goes, and add a comment or an email to it a
+	moment later. The ToDos of a withdrawal that waits are such rows too, and they stay."""
+	just_blanked = {
+		"first_name": ("is", "not set"),
+		"hand_over": ("!=", WITHDRAWING),
+		"modified": (">", now_datetime() - timedelta(days=2)),
+	}
+	for name in frappe.get_all(DOCTYPE, just_blanked, pluck="name"):
+		work_on(name, lambda reply: reply.blank(keep_wants=True))
 
 
 def check_withdrawn() -> None:
