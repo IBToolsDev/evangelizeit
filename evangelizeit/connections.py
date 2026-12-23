@@ -293,6 +293,12 @@ def get_adult_age(church: str | None) -> int:
 	return cint(keep_last("adult_age", str(age) if type(age) is int and age > 0 else None)) or ADULT_AGE
 
 
+def get_adult_ages(churches: Iterable[str | None]) -> dict[str | None, int]:
+	"""The same for many churches. It asks the app once."""
+	here = get_adult_age(None)
+	return {church: get_adult_age(church) if split_id(church) else here for church in churches}
+
+
 def keep_last(key: str, answer: str | None) -> str | None:
 	"""What a church says now, else what it said last."""
 	kept = {"parent": CHURCH_AGES, "defkey": key}
@@ -458,6 +464,12 @@ def get_home_churches(churches: Iterable[str | None]) -> dict[str | None, str | 
 def get_church_title(church: str | None) -> str | None:
 	"""The title of a church id. None for no church, an unknown id, and while the app here cannot say."""
 	return get_church(church).get("title")
+
+
+def get_church_titles(churches: Iterable[str | None]) -> dict[str | None, str | None]:
+	"""The same for many churches. It asks the app once."""
+	here = {row["church"]: row["title"] for row in get_app_churches() or []}
+	return {church: get_church_title(church) if split_id(church) else here.get(church) for church in churches}
 
 
 def get_public_church_title(church: str | None) -> str | None:

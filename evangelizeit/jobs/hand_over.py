@@ -249,7 +249,7 @@ def tell_leaders(reply, code: str) -> None:
 		return
 
 	lines = get_withdrawal_lines(reply)
-	for user in get_leaders(reply.church) or ["Administrator"]:
+	for user in get_leaders({reply.church})[reply.church] or ["Administrator"]:
 		frappe.get_doc(
 			{
 				"doctype": "ToDo",

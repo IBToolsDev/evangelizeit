@@ -22,7 +22,6 @@ from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	QUEUED,
 	SENT,
 	WITHDRAWING,
-	can_lead,
 )
 from evangelizeit.roles import LEADER, SYSTEM_MANAGER
 
@@ -52,12 +51,13 @@ def send_follow_up_reminders() -> None:
 	counts = defaultdict(lambda: defaultdict(int))
 	reminded = []
 	assignees = set()
-	leaders = {}
-	for reply in frappe.get_all(
+	replies = frappe.get_all(
 		DOCTYPE,
 		filters={"status": ("in", OPEN_STATUSES)},
 		fields=["name", "church", "helper", "creation", "due_at", "reminded_at"],
-	):
+	)
+	leaders = get_leaders({reply.church for reply in replies})
+	for reply in replies:
 		kind = get_due_reminder(reply, now)
 		if not kind:
 			continue
@@ -66,8 +66,6 @@ def send_follow_up_reminders() -> None:
 		users = {reply.helper} if reply.helper else set()
 		assignees |= users
 		if kind != ASSIGNED:
-			if reply.church not in leaders:
-				leaders[reply.church] = get_leaders(reply.church)
 			users = users.union(leaders[reply.church])
 
 		for user in users:
@@ -102,10 +100,14 @@ def get_due_reminder(reply, now: datetime) -> str | None:
 	return None
 
 
-def get_leaders(church: str | None) -> list[str]:
-	"""The leaders of a church who can sign in. The System Managers when it has none."""
-	leaders = [user for user in get_users_with_role(LEADER) if can_lead(user, church)]
-	return leaders or get_users_with_role(SYSTEM_MANAGER)
+def get_leaders(churches: set[str | None]) -> dict[str | None, list[str]]:
+	"""The leaders of each church who can sign in. The System Managers for one that has none."""
+	leads = {user: connections.get_leader_churches(user) for user in get_users_with_role(LEADER)}
+	managers = get_users_with_role(SYSTEM_MANAGER)
+	return {
+		church: [user for user, own in leads.items() if own is None or home in own] or managers
+		for church, home in connections.get_home_churches(churches).items()
+	}
 
 
 def send_reminder(user: str, counts: dict[str, int], is_assignee: bool) -> None:

@@ -76,13 +76,16 @@ def get_replies(rows: list) -> list[dict]:
 	helpers = get_helpers([row.name for row in rows if row.status not in OPEN_STATUSES])
 	people = {row.shared_by for row in rows} | {row.helper for row in rows} | set(helpers.values())
 	names = get_titles("User", "full_name", people)
+	homes = connections.get_home_churches({row.church for row in rows})
+	titles = connections.get_church_titles(homes.values())
+	adult_ages = connections.get_adult_ages(homes.values())
 	churches = {
 		church: {
-			"church_title": connections.get_church_title(connections.get_home_church(church)) or "",
-			"can_hand_over": connections.can_hand_over(church),
-			"adult_age": connections.get_adult_age(church),
+			"church_title": titles[home] or "",
+			"can_hand_over": connections.can_hand_over(home),
+			"adult_age": adult_ages[home],
 		}
-		for church in {row.church for row in rows}
+		for church, home in homes.items()
 	}
 	user_leads = is_leader()
 	site_zone = ZoneInfo(get_system_timezone())
@@ -205,12 +208,20 @@ def get_team() -> list[dict]:
 	if churches is None:
 		return users
 
-	return [user for user in users if any(is_in_church(user.value, church) for church in churches)]
+	return [user for user in users if is_in_church(user.value, churches)]
 
 
-def is_in_church(user: str, church: str | None) -> bool:
-	"""A friend's details go to nobody of another church. A member with no church counts as one of any church."""
-	return connections.get_member_church(user) in (None, church) or can_lead(user, church)
+def is_in_church(user: str, churches: list[str]) -> bool:
+	"""The user is a member of one of these churches, or leads one. A friend's details go to nobody of another
+	church. A member with no church counts as one of any church."""
+	if not churches:
+		return False
+
+	if connections.get_member_church(user) in (None, *churches):
+		return True
+
+	leads = connections.get_leader_churches(user) if is_leader(user) else []
+	return leads is None or any(church in leads for church in churches)
 
 
 def is_sharing_off() -> bool:
@@ -264,7 +275,7 @@ def check_helper(user: str, church: str | None) -> None:
 		frappe.throw(_("Choose someone who is {0} or older.").format(connections.get_adult_age(church)))
 
 	church = connections.get_home_church(church)
-	if church and not is_in_church(user, church):
+	if church and not is_in_church(user, [church]):
 		frappe.throw(_("Choose someone from the church that this reply belongs to."))
 
 

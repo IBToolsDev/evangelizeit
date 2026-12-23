@@ -280,9 +280,7 @@ def get_choices(chosen_team: str | None = None) -> tuple[dict[str, list[str]], d
 		)
 	)
 	churches = connections.get_leader_churches(frappe.session.user)
-	own = {
-		user for user in users if churches is None or any(is_in_church(user, church) for church in churches)
-	}
+	own = {user for user in users if churches is None or is_in_church(user, churches)}
 	teams = {}
 	for team in frappe.get_all("User Group", pluck="name", order_by="name asc"):
 		members = [user for user in get_team_members(team) if user in users or user == "Administrator"]

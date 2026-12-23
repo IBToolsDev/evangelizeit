@@ -3,12 +3,15 @@
 
 """Follow-up: who may work a reply, what each person can do with it, and what the jobs do on their own."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.desk.form import assign_to
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_to_date, now_datetime
 
-from evangelizeit.api import follow_up
+from evangelizeit import connections
+from evangelizeit.api import follow_up, visits
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import forget_sharer
 from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
@@ -17,6 +20,7 @@ from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
 	make_reply,
 )
 from evangelizeit.jobs.follow_up import blank_closed_replies, get_leaders, send_follow_up_reminders
+from evangelizeit.numbers import get_numbers
 from evangelizeit.roles import LEADER
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import PUSHES, use_fake_people
@@ -53,6 +57,14 @@ class FollowUpTestCase(IntegrationTestCase):
 	def list_names(self, user: str) -> list[str]:
 		with self.set_user(user):
 			return [reply["name"] for reply in follow_up.get_follow_up()["replies"]]
+
+	def make_replies_of(self, *churches: str | None) -> list[str]:
+		names = []
+		for church in churches:
+			reply = make_reply(shared_by=None)
+			reply.db_set("church", church)
+			names.append(reply.name)
+		return names
 
 	def assert_blank(self, name: str) -> None:
 		self.assert_no_words(frappe.get_all("Eit Response", {"name": name}, ["*"]))
@@ -97,12 +109,15 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 			self.assertEqual(self.list_names(LEADER_USER), [])
 
 	def test_the_main_church_has_every_reply_that_names_no_church_of_the_app(self):
-		with use_fake_people(leader_churches={LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-02"]}):
+		# Ben leads the main church there, but he has no role here.
+		leads = {LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-02"], MEMBER_B: ["TEST-01"]}
+		with use_fake_people(leader_churches=leads):
 			south, north, *others = self.make_replies_of(
 				"TEST-01", "TEST-02", None, "TEST-09", "grace.example.com/CHR-01"
 			)
 			self.assert_works(LEADER_USER, [south, *others], not_these=[north])
 			self.assert_works(NORTH_LEADER, [north], not_these=[south, *others])
+			self.assert_works(MEMBER_B, [], not_these=[south, north, *others])
 			with self.set_user(LEADER_USER):
 				titles = {reply["church_title"] for reply in follow_up.get_follow_up()["replies"]}
 			self.assertEqual(titles, {"Test Church"})
@@ -118,13 +133,11 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 			self.assert_works(LEADER_USER, [grace], not_these=others)
 			self.assert_works(SYSTEM_MANAGER_USER, [grace, *others])
 
-	def make_replies_of(self, *churches: str | None) -> list[str]:
-		names = []
-		for church in churches:
-			reply = make_reply(shared_by=None)
-			reply.db_set("church", church)
-			names.append(reply.name)
-		return names
+			frappe.db.set_value("Eit Church Site", church.host, "adult_age", 21)
+			with self.set_user(SYSTEM_MANAGER_USER):
+				replies = follow_up.get_follow_up()["replies"]
+			shown = {(reply["church_title"], reply["adult_age"]) for reply in replies}
+			self.assertEqual(shown, {("Grace Church", 21), ("Grace North", 21), ("", 18)})
 
 	def assert_works(self, user: str, names: list[str], not_these: list[str] = ()) -> None:
 		"""The list and the check of a single reply agree."""
@@ -258,8 +271,8 @@ class TestWorkingAReply(FollowUpTestCase):
 	def test_a_reply_goes_only_to_an_adult_of_its_church_who_can_sign_in(self):
 		state = {
 			"ages": {MEMBER_A: "minor"},
-			"member_churches": {MEMBER_B: "TEST-02"},
-			"leader_churches": {LEADER_USER: ["TEST-01"]},
+			"member_churches": {MEMBER_B: "TEST-02", SYSTEM_MANAGER_USER: "TEST-02"},
+			"leader_churches": {LEADER_USER: ["TEST-01"], MEMBER_B: ["TEST-01"]},
 		}
 		with use_fake_people(**state):
 			reply = make_reply(shared_by=None)
@@ -274,8 +287,10 @@ class TestWorkingAReply(FollowUpTestCase):
 						):
 							follow_up.assign(reply.name, user)
 				team = [user["value"] for user in follow_up.get_team()]
-			self.assertIn(LEADER_USER, team)
+			self.assertLessEqual({LEADER_USER, SYSTEM_MANAGER_USER}, {*team})
 			self.assertNotIn(MEMBER_B, team)
+			with self.set_user(NORTH_LEADER):
+				self.assertEqual(follow_up.get_team(), [])
 
 	def test_the_assignee_closes_a_reply_once(self):
 		reply = make_reply(**BY_EMAIL)
@@ -460,9 +475,11 @@ class TestJobs(FollowUpTestCase):
 	def test_a_church_with_no_leader_has_the_system_managers(self):
 		with use_fake_people(leader_churches={LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-01"]}):
 			frappe.db.delete("Has Role", {"role": LEADER, "parent": ("not in", (LEADER_USER, NORTH_LEADER))})
-			for church in ("TEST-01", None, "TEST-09"):
-				self.assertCountEqual(get_leaders(church), [LEADER_USER, NORTH_LEADER])
-			self.assertIn(SYSTEM_MANAGER_USER, get_leaders("TEST-02"))
+			leaders = get_leaders({"TEST-01", None, "TEST-09", "TEST-02"})
+			self.assertIn(SYSTEM_MANAGER_USER, leaders.pop("TEST-02"))
+			for church, users in leaders.items():
+				with self.subTest(church):
+					self.assertCountEqual(users, [LEADER_USER, NORTH_LEADER])
 
 	def test_a_closed_reply_has_no_details_after_30_days(self):
 		old, new = (make_reply(message="hope", address="Oak Street", **BY_EMAIL) for _ in range(2))
@@ -477,3 +494,41 @@ class TestJobs(FollowUpTestCase):
 		self.assertEqual((old.status, old.wants, old.outcome), ("Closed", "pray", "Reached"))
 		self.assertEqual(new.reload().first_name, "Maria")
 		self.assertEqual(self.list_names(LEADER_USER), [new.name])
+
+
+class TestQuestions(FollowUpTestCase):
+	def test_a_longer_list_asks_the_church_app_no_more(self):
+		"""Each question is a query or more over there. More churches ask no more either."""
+		lists = {
+			"Follow-up": lambda: self.list_names(LEADER_USER),
+			"Numbers": lambda: get_numbers(LEADER_USER),
+			"the reminders": send_follow_up_reminders,
+			"who can be assigned": follow_up.get_team,
+			"who can join a team": visits.get_choices,
+		}
+		churches = [{"name": f"TEST-0{number}", "title": f"Test {number}"} for number in (1, 2, 3)]
+		asked = {name: [] for name in lists}
+		for leads, named in (
+			(["TEST-01"], ["TEST-01"]),
+			(["TEST-01", "TEST-02"], ["TEST-02", None, "TEST-09"]),
+		):
+			self.make_replies_of(*named)
+			with use_fake_people(
+				leader_churches={LEADER_USER: leads},
+				member_churches={MEMBER_A: "TEST-03", NORTH_LEADER: "TEST-03"},
+				get_churches=lambda: churches,
+			):
+				for name, make_list in lists.items():
+					last_week = {"creation": add_days(now_datetime(), -8), "reminded_at": None}
+					frappe.db.set_value("Eit Response", {"first_name": ("is", "set")}, last_week)
+					with (
+						self.set_user(LEADER_USER),
+						patch.object(connections, "find", wraps=connections.find) as question,
+					):
+						make_list()
+					asked[name].append(question.call_count)
+
+		for name, (few, many) in asked.items():
+			with self.subTest(name):
+				self.assertGreater(few, 0)
+				self.assertEqual(many, few)
