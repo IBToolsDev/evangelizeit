@@ -323,8 +323,10 @@ def forget_login(user, method=None) -> None:
 
 
 def move_login(user, method, old_name, *args) -> None:
-	"""User after_rename: it is the same individual with a new address, so a minor stays a minor."""
-	frappe.db.set_value("DefaultValue", {"parent": CHURCH_AGES, "defkey": old_name}, "defkey", user.name)
+	"""User after_rename: it is the same individual with a new address, so a minor stays a minor. When two
+	logins become one, the one that stays keeps the last word about itself."""
+	if not frappe.db.exists("DefaultValue", {"parent": CHURCH_AGES, "defkey": user.name}):
+		frappe.db.set_value("DefaultValue", {"parent": CHURCH_AGES, "defkey": old_name}, "defkey", user.name)
 
 
 def get_member_church(user: str | None) -> str | None:

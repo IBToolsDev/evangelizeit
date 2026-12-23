@@ -491,6 +491,19 @@ class TestAges(ConnectionsTestCase):
 					tuple(connections.get_age_status(user) for user in (old, new, MEMBER_B)), words
 				)
 
+	def test_a_login_that_stays_keeps_the_last_word_about_itself(self):
+		"""Two logins become one. A last word about the other one only fills a gap."""
+		for own, other, kept in (("adult", "minor", "adult"), (None, "minor", "minor")):
+			stays, goes = (make_user(f"eit-joins-{number}@example.com", "Eunice") for number in range(2))
+			with self.subTest(own=own), use_people():
+				fake_people.AGES.update({stays: own, goes: other})
+				for user, word in ((stays, own), (goes, other)):
+					self.assertEqual(connections.get_age_status(user), word)
+
+				frappe.rename_doc("User", goes, stays, force=True, merge=True)
+				fake_people.AGES.clear()
+				self.assertEqual(connections.get_age_status(stays), kept)
+
 
 class TestWhatALeaderSees(ConnectionsTestCase):
 	def test_one_church_needs_only_the_leader_role(self):

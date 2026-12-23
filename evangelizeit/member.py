@@ -23,6 +23,7 @@ SHARE_KEY = "eit_share_key"
 STARTED = "eit_started"
 CONNECT_HIDDEN_UNTIL = "eit_connect_hidden_until"
 LAST_DIGEST_ON = "eit_last_digest_on"
+EVERY_KEY = ("like", r"eit\_%")
 
 ADULT = "adult"
 MINOR = "minor"
@@ -147,5 +148,12 @@ def get_names(users: Iterable[str | None]) -> dict[str, str]:
 def forget_member(user, method=None) -> None:
 	"""User on_trash, and the end of a data deletion request. Frappe keeps a deleted user's defaults, and a
 	new user with that address would get them."""
-	frappe.db.delete("DefaultValue", {"parent": user.name, "defkey": ("like", r"eit\_%")})
+	frappe.db.delete("DefaultValue", {"parent": user.name, "defkey": EVERY_KEY})
 	clear_defaults_cache(user.name)
+
+
+def move_settings(user, method, old_name, *args) -> None:
+	"""User after_rename. When two logins become one, the one that stays keeps each setting that it has."""
+	kept = frappe.get_all("DefaultValue", {"parent": user.name, "defkey": EVERY_KEY}, pluck="defkey")
+	moved = [["parent", "=", old_name], ["defkey", *EVERY_KEY], ["defkey", "not in", kept]]
+	frappe.db.set_value("DefaultValue", moved, "parent", user.name)
