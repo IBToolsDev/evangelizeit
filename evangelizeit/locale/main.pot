@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EvangelizeIT VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-22 18:11-0504\n"
-"PO-Revision-Date: 2026-12-22 18:11-0504\n"
+"POT-Creation-Date: 2026-12-22 22:47-0504\n"
+"PO-Revision-Date: 2026-12-22 22:47-0504\n"
 "Last-Translator: church@meichthys.com\n"
 "Language-Team: church@meichthys.com\n"
 "MIME-Version: 1.0\n"
@@ -1943,6 +1943,16 @@ msgstr ""
 msgid "It was marked by mistake"
 msgstr ""
 
+#: frontend/src/sheets/FollowUpSheet.vue:9
+#: frontend/src/sheets/PaperCardSheet.vue:14
+msgid "It's a good idea to talk with a parent or guardian first."
+msgstr ""
+
+#: evangelizeit/sharing.py:84
+#, python-brace-format
+msgid "It's a good idea to talk with a parent or guardian first. You can give their phone number instead of yours. The church will see that you are under {0}."
+msgstr ""
+
 #: frontend/src/screens/AreaEditor.vue:250
 msgid "Its door visits go too. Every Do not visit stays."
 msgstr ""
@@ -2434,7 +2444,7 @@ msgstr ""
 msgid "No signal. Please try again when you have a signal."
 msgstr ""
 
-#: frontend/src/data/api.ts:87
+#: frontend/src/data/api.ts:93
 msgid "No signal. Try again when you have a signal."
 msgstr ""
 
@@ -2830,11 +2840,6 @@ msgstr ""
 #: frontend/src/screens/Visits.vue:31
 #, python-brace-format
 msgid "Planned by {0}"
-msgstr ""
-
-#: evangelizeit/sharing.py:84
-#, python-brace-format
-msgid "Please ask a parent or guardian before you send this. You can give their phone number instead of yours. The church will see that you are under {0}."
 msgstr ""
 
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:144
@@ -3527,7 +3532,8 @@ msgstr ""
 msgid "Something that a member did, such as Prayed or Talked. Only the member who logs it can see it, and a log is never changed."
 msgstr ""
 
-#: frontend/src/data/api.ts:115 frontend/src/data/session.ts:67
+#: frontend/src/data/api.ts:121 frontend/src/data/session.ts:67
+#: frontend/src/parts/PullToRefresh.vue:93
 #: frontend/src/screens/ChurchConnected.vue:68
 #: frontend/src/sheets/ChurchSiteSheet.vue:88 frontend/src/ui.ts:47
 msgid "Something went wrong. Please try again."
@@ -3663,15 +3669,6 @@ msgstr ""
 msgid "Take a few tracts."
 msgstr ""
 
-#: frontend/src/sheets/FollowUpSheet.vue:9
-#, python-brace-format
-msgid "Talk with a parent or guardian before you contact {0}."
-msgstr ""
-
-#: frontend/src/sheets/PaperCardSheet.vue:13
-msgid "Talk with a parent or guardian first"
-msgstr ""
-
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Door Visit'
 #. Option for the 'Kind' (Select) field in DocType 'Eit Log'
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:42
@@ -3782,9 +3779,8 @@ msgstr ""
 msgid "The church app could not take the reply. Try again, or ask the people who look after this site."
 msgstr ""
 
-#: frontend/src/sheets/PaperCardSheet.vue:14
-#, python-brace-format
-msgid "The church can help at any age. It sees a notice that this person is under {0}."
+#: frontend/src/sheets/PaperCardSheet.vue:13
+msgid "The church can help at any age"
 msgstr ""
 
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.py:121

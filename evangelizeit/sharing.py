@@ -81,7 +81,7 @@ def get_words(language: str, adult_age: int, sharer_name: str = "", church_title
 		"message": _("Anything you want to say (optional)", lang=language),
 		"minor": _("Under {0}?", lang=language).format(adult_age),
 		"minor_hint": _(
-			"Please ask a parent or guardian before you send this. You can give their phone number instead of yours. The church will see that you are under {0}.",
+			"It's a good idea to talk with a parent or guardian first. You can give their phone number instead of yours. The church will see that you are under {0}.",
 			lang=language,
 		).format(adult_age),
 		"news": _("Also send me news from {0}", lang=language).format(church_title)
