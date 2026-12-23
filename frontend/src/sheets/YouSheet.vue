@@ -19,6 +19,9 @@
 			</ul>
 			<p class="mt-5 text-base-medium text-ink-gray-6">{{ __("You") }}</p>
 		</template>
+		<p v-if="isMinorMember" class="px-2 pb-2 pt-1 text-p-base text-ink-gray-6">
+			{{ __("Your church says that you are under {0}. The church office can change that.", [boot.member.adult_age]) }}
+		</p>
 		<div class="mt-1 grid gap-1">
 			<Switch
 				:model-value="boot.member.reminders_on"
