@@ -59,11 +59,10 @@
 	{% if john_link %}<p class="lead">{{ words.read_hint | e }}</p>
 	<p><a class="button plain" href="{{ john_link | e }}">{{ words.read | e }}</a></p>{% endif %}
 	<div class="box">
-		<div id="kept"><p>{{ words.keep_link | e }}</p>
+		<p>{{ words.keep_link | e }}</p>
 		<p><a id="withdraw-link" href="#"></a></p>
 		<div class="row"><button class="button plain" type="button" id="copy">{{ _("Copy the link") }}</button>
-		<button class="button plain" type="button" id="withdraw">{{ _("Delete my answer") }}</button></div></div>
-		<p id="gone" role="status" hidden>{{ _("Your answer is deleted.") }}</p>
+		<button class="button plain" type="button" id="withdraw">{{ _("Delete my answer") }}</button></div>
 	</div>
 </div>
 {% if has_finder %}

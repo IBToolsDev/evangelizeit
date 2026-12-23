@@ -197,15 +197,11 @@
 		}
 	});
 
+	// The page of the link says whether the church is asked to delete it too, or lets the friend try again.
 	get("withdraw").addEventListener("click", async (event) => {
 		event.target.disabled = true;
-		try {
-			await call("withdraw_reply", { token: withdrawLink.split("/").pop() });
-			get("kept").hidden = true;
-			get("gone").hidden = false;
-		} catch {
-			location.assign(withdrawLink);
-		}
+		await call("withdraw_reply", { token: withdrawLink.split("/").pop() }).catch(() => undefined);
+		location.assign(withdrawLink);
 	});
 
 	// crypto.randomUUID needs HTTPS, so a site on plain HTTP builds the UUID from random bytes.
