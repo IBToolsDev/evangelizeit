@@ -396,9 +396,10 @@ class EitResponse(Document):
 
 	@staticmethod
 	def clear_old_logs(days: int = 730) -> None:
-		"""Log Settings: delete replies older than the retention, with no Deleted Document."""
-		cutoff = add_days(now_datetime(), -days)
-		for name in frappe.get_all("Eit Response", {"creation": ("<", cutoff)}, pluck="name"):
+		"""Log Settings: delete replies older than the retention, with no Deleted Document. One whose
+		withdrawal waits stays, or the church would never hear of it."""
+		old = {"creation": ("<", add_days(now_datetime(), -days)), "hand_over": ("!=", WITHDRAWING)}
+		for name in frappe.get_all("Eit Response", old, pluck="name"):
 			frappe.delete_doc(
 				"Eit Response", name, force=True, ignore_permissions=True, delete_permanently=True
 			)
