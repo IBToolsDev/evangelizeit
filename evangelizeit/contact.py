@@ -16,7 +16,9 @@ REFERENCE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 WANTS = ("pray", "question", "trusted", "visit")
 # A date outside these years breaks when its time zone is taken off.
 FIRST_YEAR, LAST_YEAR = 1900, 9999
-CONSENT_METHODS = (None, "", "On the page", "Told a member")
+# consent_method
+ON_THE_PAGE = "On the page"
+TOLD_A_MEMBER = "Told a member"
 
 
 def check_contact(contact: dict) -> None:
@@ -46,6 +48,9 @@ def get_invalid_field(contact: dict) -> str | None:
 	if last_name and len(f"{contact['first_name']} {last_name}") > DATA_LENGTH:
 		return "last_name"
 
+	if contact["consent_method"] == ON_THE_PAGE and not contact.get("consent_wording"):
+		return "consent_wording"
+
 	return None
 
 
@@ -74,10 +79,7 @@ def is_phone(value) -> bool:
 
 
 def is_datetime(value) -> bool:
-	"""Null, or an ISO date and time in a year that a church can store. get_datetime alone reads "monday" too."""
-	if value is None or value == "":
-		return True
-
+	"""An ISO date and time in a year that a church can store. get_datetime alone reads "monday" too."""
 	try:
 		moment = datetime.fromisoformat(value) if isinstance(value, str) else None
 	except ValueError:
@@ -88,7 +90,7 @@ def is_datetime(value) -> bool:
 
 CONTACT_RULES = {
 	"reference": lambda value: isinstance(value, str) and bool(REFERENCE.fullmatch(value)),
-	"source_app": lambda value: is_text(value, 40),
+	"source_app": lambda value: is_text(value, 40, 1),
 	"first_name": lambda value: is_text(value, DATA_LENGTH, 1),
 	"last_name": lambda value: is_optional_text(value, DATA_LENGTH),
 	"email": is_email,
@@ -102,7 +104,7 @@ CONTACT_RULES = {
 	"church": lambda value: is_optional_text(value, DATA_LENGTH),
 	"language": lambda value: is_optional_text(value, 10),
 	"church_news": lambda value: isinstance(value, bool),
-	"consent_method": lambda value: value in CONSENT_METHODS,
+	"consent_method": lambda value: value in (ON_THE_PAGE, TOLD_A_MEMBER),
 	"consent_wording": lambda value: is_optional_text(value, 2000),
 	"consented_at": is_datetime,
 	"is_adult": lambda value: type(value) in (bool, int) and value in (0, 1),

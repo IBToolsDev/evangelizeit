@@ -21,6 +21,7 @@ from evangelizeit.jobs import church_sites
 from evangelizeit.tests import fake_church_site, fake_people
 from evangelizeit.tests.fake_church_site import CHURCH_TEXT, FakeChurchSite, make_contact
 from evangelizeit.tests.fake_people import APP, use_fake_people
+from evangelizeit.tests.people_contract import REFUSED
 from evangelizeit.tests.users import (
 	LEADER_USER,
 	MEMBER_A,
@@ -494,13 +495,22 @@ class TestContactCheck(ChurchSiteTestCase):
 				phone=None,
 				address="1 Test Street",
 				wants=[],
-				consent_method=None,
-				consented_at=None,
+				consent_method="Told a member",
+				consent_wording=None,
 				is_adult=1,
 			)
 		)
 		for is_adult in (False, 0):
 			check_contact(make_contact(is_adult=is_adult))
+
+	def test_what_a_church_refuses_never_leaves_this_site(self):
+		empty = ("reference", "source_app", "consent_method", "consent_wording", "consented_at")
+		for change in (*REFUSED, *({field: ""} for field in empty)):
+			if "church" in change:
+				continue  # Only the church knows its churches.
+
+			with self.subTest(change=change), self.assertRaises(errors.ChurchRefused):
+				check_contact(make_contact(**change))
 
 	def test_each_refusal_names_the_field_and_never_the_value(self):
 		cases = {
@@ -528,17 +538,12 @@ class TestContactCheck(ChurchSiteTestCase):
 					self.assertNotIn(value, str(context.exception))
 
 	def test_the_time_of_the_consent_is_an_iso_date_and_time(self):
-		for value in (
-			None,
-			"",
-			"2026-12-20 10:00:00",
-			"2026-12-20T10:00:00.123456",
-			"2026-12-20T10:00:00+02:00",
-		):
+		for value in ("2026-12-20 10:00:00", "2026-12-20T10:00:00.123456", "2026-12-20T10:00:00+02:00"):
 			with self.subTest(value=value):
 				check_contact(make_contact(consented_at=value))
 
 		for value in (
+			"",
 			"1",
 			"monday",
 			"20-12-2026",

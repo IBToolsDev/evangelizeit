@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime, getdate, now_datetime, today
 
-from evangelizeit import connections, numbers
+from evangelizeit import connections, numbers, sharing
 from evangelizeit.api import follow_up
 from evangelizeit.api.member import set_settings
 from evangelizeit.roles import LEADER
@@ -238,7 +238,12 @@ def add_replies() -> None:
 	members = list(MEMBERS)
 	source = {"source": "Told a member", "consent_method": "Told a member"}
 	if frappe.db.exists("Eit Page", PAGE):
-		source = {"source": "Personal link", "consent_method": "On the page", "page": PAGE}
+		source = {
+			"source": "Personal link",
+			"consent_method": "On the page",
+			"consent_wording": sharing.get_consent_wording("en"),
+			"page": PAGE,
+		}
 
 	for index, (first_name, hours, week) in enumerate(REPLIES):
 		frappe.set_user(members[index % len(members)])

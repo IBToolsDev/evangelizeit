@@ -17,7 +17,7 @@ from frappe.utils import (
 
 from evangelizeit import connections
 from evangelizeit.church_sites import errors
-from evangelizeit.contact import check_contact
+from evangelizeit.contact import ON_THE_PAGE, TOLD_A_MEMBER, check_contact
 from evangelizeit.evangelizeit.doctype.eit_friend.eit_friend import refuse_minor_member
 from evangelizeit.member import MINOR
 from evangelizeit.roles import is_leader
@@ -25,7 +25,6 @@ from evangelizeit.roles import is_leader
 WANTS = ("trusted", "question", "pray", "visit")
 # The team can answer these only with a phone number or an email address.
 WANTS_WITH_CONTACT = {"question", "visit"}
-ON_THE_PAGE = "On the page"
 # status
 OPEN_STATUSES = ("Waiting", "Assigned")
 CONTACTED = "Contacted"
@@ -153,6 +152,7 @@ class EitResponse(Document):
 		"""The server sets the state of a new reply, whatever a request sends."""
 		self.withdraw_token = frappe.generate_hash(length=32)
 		self.consented_at = now_datetime()
+		self.consent_method = self.consent_method or TOLD_A_MEMBER
 		self.status = "Assigned" if self.is_for_sharer else "Waiting"
 		hours = frappe.db.get_single_value("Eit Settings", "first_contact_hours")
 		self.due_at = add_to_date(now_datetime(), hours=hours)

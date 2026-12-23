@@ -227,3 +227,10 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 				from_guest_page=False, source="Paper card", consent_method="Told a member", **BY_EMAIL
 			)
 		self.assertEqual((reply.shared_by, reply.status), (MEMBER_A, "Waiting"))
+
+	def test_a_reply_that_says_nothing_of_the_consent_was_told_to_a_member(self):
+		"""Such as one that a leader types in the desk, where the friend saw no text."""
+		for method in (None, ""):
+			with self.subTest(method=method), self.set_user(LEADER_USER):
+				reply = make_reply(from_guest_page=False, consent_method=method, consent_wording=None)
+				self.assertEqual(reply.consent_method, "Told a member")
