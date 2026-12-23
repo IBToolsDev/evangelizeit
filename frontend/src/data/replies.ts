@@ -196,7 +196,7 @@ export async function markContacted(reply: Reply, outcome: Outcome, note: string
 	}
 }
 
-/** The person asked to withdraw: the details are deleted. True when the church is told too. */
+/** The person asked to withdraw: the details are deleted here. True when the church is asked to delete them too. */
 export async function withdrawReply(reply: Reply): Promise<boolean> {
 	const isAtChurch = await call<boolean>(`${FOLLOW_UP_API}.withdraw_reply`, { name: reply.name });
 	await loadReplies();

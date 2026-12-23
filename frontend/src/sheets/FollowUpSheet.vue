@@ -242,7 +242,7 @@ function withdraw(): void {
 			try {
 				const isAtChurch = await withdrawReply(item);
 				closeSheet();
-				toast.success(isAtChurch ? __("Deleted here. The church is told too.") : __("Withdrawn. The details are deleted."));
+				toast.success(isAtChurch ? __("Deleted here, and the church is asked to delete it too.") : __("Withdrawn. The details are deleted."));
 			} catch (error) {
 				showError(error);
 			}
