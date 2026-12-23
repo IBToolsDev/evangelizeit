@@ -9,6 +9,7 @@
   "first_name",
   "last_name",
   "contact",
+  "email",
   "address",
   "language",
   "column_break_wants",
@@ -66,6 +67,15 @@
    "fieldname": "contact",
    "fieldtype": "Data",
    "label": "Phone or Email"
+  },
+  {
+   "description": "The address in Phone or Email. Frappe finds the replies of a person by this field.",
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Email",
+   "options": "Email",
+   "read_only": 1
   },
   {
    "fieldname": "address",
@@ -307,7 +317,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-23 02:25:00.000000",
+ "modified": "2026-12-23 02:27:30.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Response",

@@ -147,11 +147,26 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 					self.assertEqual(make_reply(wants=want, is_adult=is_adult, **BY_EMAIL).wants, want)
 
 	def test_the_contact_is_an_email_address_or_a_phone_number(self):
-		for contact in ("maria@example.com", "+1 555 0100", "555-0100"):
-			self.assertEqual(make_reply(contact=contact).contact, contact)
+		for contact, email in (
+			("maria@example.com", "maria@example.com"),
+			("+1 555 0100", None),
+			("555-0100", None),
+		):
+			reply = make_reply(contact=contact)
+			self.assertEqual((reply.contact, reply.email), (contact, email))
 		for contact in ("maria@", "call me", "a@example.com, b@example.com"):
 			with self.subTest(contact=contact), self.assertRaises(frappe.ValidationError):
 				make_reply(contact=contact)
+
+	def test_the_address_has_a_field_that_follows_the_contact(self):
+		"""Frappe finds the replies of an address by this field. No request can set another one."""
+		reply = make_reply(**BY_EMAIL)
+		with self.set_user(LEADER_USER):
+			for contact, email in (("maria@example.net", "maria@example.net"), ("555-0100", None)):
+				doc = frappe.get_doc("Eit Response", reply.name)
+				doc.update({"contact": contact, "email": "somebody@example.com"})
+				doc.save()
+				self.assertEqual(frappe.db.get_value("Eit Response", reply.name, "email"), email)
 
 	def test_a_member_adds_a_reply_only_as_the_sharer_and_the_server_sets_its_state(self):
 		with self.set_user(MEMBER_A):

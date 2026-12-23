@@ -17,7 +17,7 @@ from frappe.utils import (
 
 from evangelizeit import connections
 from evangelizeit.church_sites import errors
-from evangelizeit.contact import ON_THE_PAGE, TOLD_A_MEMBER, check_contact
+from evangelizeit.contact import ON_THE_PAGE, TOLD_A_MEMBER, check_contact, is_email
 from evangelizeit.evangelizeit.doctype.eit_friend.eit_friend import refuse_minor_member
 from evangelizeit.member import MINOR
 from evangelizeit.roles import is_leader
@@ -46,6 +46,7 @@ FRIEND_FIELDS = (
 	"first_name",
 	"last_name",
 	"contact",
+	"email",
 	"address",
 	"wants",
 	"message",
@@ -94,6 +95,7 @@ class EitResponse(Document):
 		self.start_follow_up()
 
 	def validate(self):
+		self.email = self.contact if is_email(self.contact) else None
 		if self.is_new():
 			self.start_hand_over()
 			return

@@ -76,6 +76,16 @@ class TestMoveConnectionData(IntegrationTestCase):
 				found = frappe.db.get_value("Eit Response", name, ["hand_over", "record_app"])
 				self.assertEqual(found, (hand_over, record_app))
 
+	def test_the_address_of_a_reply_gets_a_field_of_its_own(self):
+		cases = (("maria@example.com", "maria@example.com"), ("+1 555 0100", None), (None, None))
+		names = [add_reply(contact=contact) for contact, _email in cases]
+		for _run in range(2):
+			move_connection_data.execute()
+
+		for name, (contact, email) in zip(names, cases, strict=True):
+			with self.subTest(contact=contact):
+				self.assertEqual(frappe.db.get_value("Eit Response", name, "email"), email)
+
 	def test_the_ages_move_to_where_no_login_can_write_them(self):
 		"""The word of a link that lasts is newer, and one that is kept already is the newest."""
 		make_test_users()

@@ -1,8 +1,9 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Each party that takes replies has a yes of its own, a reply keeps who has it (record_app) in place of the
-name of the record there, and what a church said about ages is where no login can write it.
+"""Each party that takes replies has a yes of its own. A reply keeps who has it (record_app) in place of the
+name of the record there, and the address of the friend in a field of its own. What a church said about ages
+is where no login can write it.
 
 Safe to run twice. Frappe keeps the column of a field that is gone, so the old values are still here. A site
 that began after the change never had these columns.
@@ -25,6 +26,7 @@ DOCTYPE = "Eit Response"
 def execute() -> None:
 	split_the_yes()
 	fill_record_app()
+	fill_email()
 	move_ages()
 
 
@@ -69,6 +71,12 @@ def get_record_app(row) -> str | None:
 	went = row.queued_at and row.hand_over in (QUEUED, FAILED, WITHDRAWING)
 	parts = connections.split_id(row.church) if went else None
 	return parts[0] if parts else None
+
+
+def fill_email() -> None:
+	"""The contact of a friend is an address or a phone number."""
+	reply = frappe.qb.DocType(DOCTYPE)
+	frappe.qb.update(reply).set(reply.email, reply.contact).where(reply.contact.like("%@%")).run()
 
 
 def move_ages() -> None:
