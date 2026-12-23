@@ -84,11 +84,11 @@ class ShareTestCase(IntegrationTestCase):
 		# A reply is saved before the church app hears of it.
 		self.enterContext(use_savepoints())
 
-	def open(self, path: str, **params) -> str:
-		"""The HTML that a guest gets."""
+	def open(self, path: str, user: str = "Guest", **params) -> str:
+		"""The HTML that a guest gets, or somebody who is signed in."""
 		language = frappe.local.lang
 		self.addCleanup(setattr, frappe.local, "lang", language)
-		with self.set_user("Guest"):
+		with self.set_user(user):
 			set_request(path=path, query_string=params)
 			frappe.local.form_dict = frappe._dict(params)
 			frappe.local.lang = params.get("_lang", "en")
@@ -156,6 +156,15 @@ class TestGuestPage(ShareTestCase):
 			member.set_settings(MEMBER_A, name_on_links=True)
 			self.assertTrue(get_member(MEMBER_A)["name_on_links"])
 			self.assertIn("Shared by Anna", self.open("/g/romans-road", k=KEY))
+
+	def test_the_box_is_ticked_for_somebody_whom_the_church_counts_as_a_minor(self):
+		"""Only for the person who opens the page. Nothing asks the church app about a guest."""
+		minors = {MEMBER_A: "minor", "Guest": "minor"}
+		for user, is_ticked in ((MEMBER_A, True), (MEMBER_B, False), ("Guest", False)):
+			for path in ("/g/romans-road", "/g/yes"):
+				with self.subTest(user=user, path=path), use_fake_people(ages=minors):
+					box = re.search(r'<input[^>]*name="is_minor"[^>]*>', self.open(path, user=user, k=KEY))[0]
+					self.assertEqual("checked" in box, is_ticked)
 
 	def test_after_new_link_the_old_link_has_no_sharer(self):
 		self.assertEqual(sharing.get_sharer(KEY), MEMBER_A)

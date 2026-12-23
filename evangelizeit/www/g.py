@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import cint
 from frappe.utils.jinja_globals import is_rtl
 
-from evangelizeit import connections, sharing
+from evangelizeit import connections, member, sharing
 from evangelizeit.api.boot import get_verse_translation
 from evangelizeit.api.guest import get_opened_mark
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import (
@@ -35,6 +35,7 @@ def get_context(context):
 	key = frappe.form_dict.k or ""
 	sharer = sharing.get_sharer(key)
 	church = connections.get_member_church(sharer)
+	user = frappe.session.user
 	context.update(
 		{
 			"no_cache": 1,
@@ -43,6 +44,7 @@ def get_context(context):
 			"church_title": get_church_title(church),
 			"contact_line": connections.get_contact_line(church),
 			"adult_age": connections.get_adult_age(church),
+			"is_minor": user != "Guest" and connections.get_age_status(user) == member.MINOR,
 			"has_finder": connections.has_church_finder(),
 			"palette_style": connections.get_palette_style(),
 			"icons": sharing.WANT_ICONS,
