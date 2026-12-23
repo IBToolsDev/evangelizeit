@@ -13,8 +13,8 @@ LOG_FIELDS = ("name", "kind", "friend", "page", "note", "occurred_at")
 
 @frappe.whitelist(methods=["POST"])
 def add_log(
-	name: str,
-	kind: str,
+	name: str = "",
+	kind: str = "",
 	occurred_at: str | None = None,
 	friend: str | None = None,
 	page: str | None = None,
@@ -25,7 +25,10 @@ def add_log(
 	It is safe to send again: a log that exists, or a second prayer for a friend on one day, changes
 	nothing. A log of a friend who is gone keeps no friend and no note, as the friend's other logs do, and
 	a page that is gone leaves no page.
+
+	It forgets the form first, and each argument has a default, as in guest.send_reply.
 	"""
+	frappe.local.form_dict.clear()
 	if frappe.db.exists("Eit Log", name):
 		return
 

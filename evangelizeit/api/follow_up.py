@@ -308,12 +308,15 @@ def give_back(name: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-def close(name: str, outcome: str, note: str = "", last_name: str = "", to_church: bool = False) -> None:
+def close(
+	name: str = "", outcome: str = "", note: str = "", last_name: str = "", to_church: bool = False
+) -> None:
 	"""The first contact is made. The assignee closes only their own reply, a leader every reply of their church.
 
 	A phone can send this twice, when the first answer got lost. Then the second call changes nothing.
+
+	It forgets the form first, and each argument has a default, as in guest.send_reply.
 	"""
-	# It holds the note. When the wait for the job fails, Frappe writes the form into the Error Log.
 	frappe.local.form_dict.clear()
 	if is_closed_by_user(name, outcome):
 		return

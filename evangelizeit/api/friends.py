@@ -50,10 +50,14 @@ def get_friends() -> list[dict]:
 
 
 @frappe.whitelist(methods=["POST"])
-def update_friend(name: str, changes: dict) -> None:
-	"""Change a friend's details or next step. A change is a touch, so the keep date moves on."""
+def update_friend(name: str = "", changes: dict | None = None) -> None:
+	"""Change a friend's details or next step. A change is a touch, so the keep date moves on.
+
+	It forgets the form first, and each argument has a default, as in guest.send_reply.
+	"""
+	frappe.local.form_dict.clear()
 	friend = get_own_friend(name)
-	if not friend:
+	if not friend or changes is None:
 		return
 
 	for fieldname in changes:

@@ -186,8 +186,15 @@ def get_reply_name(token: str) -> str | None:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=SEARCHES_AN_HOUR, seconds=HOUR)
-def get_nearby_churches(latitude: float, longitude: float) -> list[dict]:
-	"""The nearest churches of the missions app, while it is connected. A POST keeps the place out of the logs."""
+def get_nearby_churches(latitude: float | None = None, longitude: float | None = None) -> list[dict]:
+	"""The nearest churches of the missions app, while it is connected.
+
+	A POST keeps the place out of the web server's log. This forgets the form first, as send_reply does.
+	"""
+	frappe.local.form_dict.clear()
+	if latitude is None or longitude is None:
+		frappe.throw(_("Please try again later."))
+
 	try:
 		return connections.get_nearby_churches(latitude, longitude)
 	except connections.NoAnswer:

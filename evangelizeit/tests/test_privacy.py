@@ -33,6 +33,7 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 	get_user_data,
 )
 
+from evangelizeit.api import follow_up, friends, guest, logs
 from evangelizeit.private import (
 	PRIVATE_DOCTYPES,
 	REFERENCE_FIELDS,
@@ -271,6 +272,26 @@ class TestPrivateRecords(IntegrationTestCase):
 
 			self.assertIn("frappe.client.insert", metadata[-1])
 			self.assertNotIn("tomasz", metadata[-1].lower())
+
+	def test_an_endpoint_forgets_its_form_before_anything_can_fail(self):
+		"""Also when an argument is missing. Frappe writes the form of a failed request into the Error Log."""
+		name = str(uuid.uuid4())
+		forms = {
+			logs.add_log: {"name": name, "kind": "Talked", "note": "Maria has hope"},
+			friends.update_friend: {"name": name, "changes": {"how_known": "Maria from work"}},
+			follow_up.close: {"name": name, "outcome": "Reached", "note": "Maria has hope"},
+			guest.get_nearby_churches: {"latitude": 51.5, "longitude": 7.25},
+		}
+		for endpoint, form in forms.items():
+			for missing in ("", *form):
+				with self.subTest(endpoint.__name__, missing=missing):
+					values = frappe._dict((key, value) for key, value in form.items() if key != missing)
+					with (
+						patch.object(frappe.local, "form_dict", values),
+						patch.object(frappe.db, "sql", side_effect=ConnectionError),
+					):
+						self.assertRaises(Exception, endpoint, **values)
+						self.assertEqual(frappe.local.form_dict, {})
 
 	def test_a_log_is_never_changed(self):
 		with self.set_user(MEMBER_A), self.assertRaises(frappe.PermissionError):
