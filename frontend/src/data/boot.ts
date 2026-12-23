@@ -3,7 +3,7 @@ import { reactive } from "vue";
 import { ApiError, call } from "./api";
 import { setTranslations } from "./translate";
 
-/** The other IBTools apps that EvangelizeIT can connect to (connections.py on the server). */
+/** The other IBTools apps that EvangelizeIT can connect to on this site (connections.py on the server). */
 export type ConnectionName = "people" | "outreach" | "church_finder";
 
 /** Another IBTools app on the site, found through its ibt_* hook. */
@@ -40,10 +40,11 @@ export interface ChurchSite {
 	checked_at: string | null;
 }
 
-/** churchit, on this site or on church websites. No key and no token is ever in here. */
+/** The app on this site that gives people, and the church websites. No key and no token is ever in here. */
 export interface PeopleConnection extends Connection {
+	/** The switch of the church websites, a yes of its own ("church_sites" in setConnection). */
 	switch_on: boolean;
-	/** False when churchit is on this site: then no church website is needed. */
+	/** The church websites answer for this site. They never do while an app on this site is connected. */
 	other_sites: boolean;
 	site_church: (Church & { host: string }) | null;
 	/** The member's own link to a church website. */

@@ -87,9 +87,13 @@ function getSiteRows(): Row[] {
 	return rows;
 }
 
-/** Each app that is not on the site, once, with one line and a Learn more link. An app with any hook is on the site. */
+/**
+ * Each app that is not on the site, once, with one line and a Learn more link. An app with any hook is on the
+ * site, and one that is gone while it is connected has its row above.
+ */
 function getMissingRows(): Row[] {
-	const skip = new Set(NAMES.filter((key) => boot.connections[key].available).map((key) => boot.connections[key].title));
+	const isShown = (key: ConnectionName) => boot.connections[key].available || boot.connections[key].connected;
+	const skip = new Set(NAMES.filter(isShown).map((key) => boot.connections[key].title));
 	if (hasChurchWebsite.value) skip.add(boot.connections.people.title);
 	const rows: Row[] = [];
 	for (const key of NAMES) {
@@ -113,9 +117,10 @@ async function connect(key: ConnectionName, connected: boolean): Promise<void> {
 }
 
 function confirmDisconnect(key: ConnectionName, app: string): void {
+	const message = __("EvangelizeIT stops sending anything to {0}. What it sent before stays there.", [app]);
 	dialog.danger({
 		title: __("Disconnect {0}?", [app]),
-		message: __("EvangelizeIT stops sending anything to {0}. What it sent before stays there.", [app]),
+		message: key === "people" ? `${message} ${__("Withdrawals still go to the church.")}` : message,
 		confirmLabel: __("Disconnect"),
 		onConfirm: () => connect(key, false),
 	});

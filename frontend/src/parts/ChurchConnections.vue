@@ -1,6 +1,6 @@
 <template>
-	<!-- The member's own church, then the church websites of this site for leaders. Not when churchit is on this site. -->
-	<section v-if="people.other_sites && (link || people.switch_on)" class="mt-5" aria-labelledby="church-title">
+	<!-- The member's own church website, then those of this site for leaders. Nothing new connects while an app on this site is connected. -->
+	<section v-if="link || (people.other_sites && people.switch_on)" class="mt-5" aria-labelledby="church-title">
 		<h2 id="church-title" class="text-base-medium text-ink-gray-6">{{ __("Church") }}</h2>
 		<div class="mt-1 flex items-start gap-4 px-2 py-3">
 			<span :class="link?.status === 'Linked' ? 'lucide-link' : 'lucide-church'" class="mt-0.5 size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
@@ -13,9 +13,9 @@
 		</div>
 	</section>
 
-	<section v-if="people.other_sites && boot.is_leader" class="mt-5" aria-labelledby="church-sites-title">
+	<section v-if="boot.is_leader && (!people.connected || hasSites)" class="mt-5" aria-labelledby="church-sites-title">
 		<h2 id="church-sites-title" class="text-base-medium text-ink-gray-6">{{ __("Church connections") }}</h2>
-		<div v-if="people.sites.length" class="mt-1 grid gap-1">
+		<div v-if="hasSites" class="mt-1 grid gap-1">
 			<Switch
 				:model-value="people.switch_on"
 				class="you-row"
@@ -23,10 +23,10 @@
 				padded
 				icon="lucide-send"
 				:label="__('Send replies to the church')"
-				:description="__('After the first contact')"
-				@update:model-value="(value: boolean) => run('switch', () => setConnection('people', value))"
+				:description="people.connected ? __('Replies now go to {0} on this site.', [people.title]) : __('After the first contact')"
+				@update:model-value="(value: boolean) => run('switch', () => setConnection('church_sites', value))"
 			/>
-			<div v-if="siteChurchOptions.length" class="px-2 py-2">
+			<div v-if="!people.connected && siteChurchOptions.length" class="px-2 py-2">
 				<Select
 					v-if="canChooseSiteChurch"
 					:model-value="people.site_church?.church ?? null"
@@ -85,7 +85,7 @@
 					</div>
 				</div>
 			</li>
-			<li>
+			<li v-if="!people.connected">
 				<button class="flex min-h-14 w-full items-start gap-4 px-2 py-3 text-start" @click="openSheet('churchsite', { kind: 'site' })">
 					<span class="lucide-plus mt-0.5 size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
 					<span class="min-w-0 flex-1">
@@ -118,6 +118,8 @@ const AGAIN: ChurchSiteStatus[] = ["Registered", "Stopped here", "Removed by the
 
 const people = computed(() => boot.connections.people);
 const link = computed(() => people.value.church_link);
+/** There is something to turn off or to stop, also while an app on this site is connected. */
+const hasSites = computed(() => people.value.switch_on || people.value.sites.length > 0);
 /** The button that waits for the server. */
 const busy = ref("");
 
@@ -152,7 +154,7 @@ const siteChurchHelp = computed(() => {
 });
 
 function canConnectAgain(site: ChurchSite): boolean {
-	return AGAIN.includes(site.status) || site.last_error === "SignatureRefused";
+	return !people.value.connected && (AGAIN.includes(site.status) || site.last_error === "SignatureRefused");
 }
 
 /** The code of the last problem in plain words. */

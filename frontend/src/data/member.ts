@@ -51,8 +51,8 @@ export async function signOutOtherDevices(): Promise<void> {
 	await call("evangelizeit.api.member.sign_out_other_devices");
 }
 
-/** Connect or disconnect another IBTools app on the site. Leaders and System Managers only. */
-export async function setConnection(name: ConnectionName, connected: boolean): Promise<void> {
+/** Connect or disconnect another IBTools app on the site, or the church websites. Leaders and System Managers only. */
+export async function setConnection(name: ConnectionName | "church_sites", connected: boolean): Promise<void> {
 	boot.connections = await call<Boot["connections"]>("evangelizeit.api.settings.set_connection", { name, connected });
 	keepBoot();
 }
