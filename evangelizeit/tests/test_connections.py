@@ -28,7 +28,7 @@ from evangelizeit.tests import fake_people
 from evangelizeit.tests.fake_church_site import FakeChurchSite, make_contact
 from evangelizeit.tests.fake_people import APP, use_app, use_fake_people
 from evangelizeit.tests.people_contract import FUNCTIONS, get_problems
-from evangelizeit.tests.test_share import KEY, ShareTestCase, send
+from evangelizeit.tests.test_share import KEY, ShareTestCase, send_with_link
 from evangelizeit.tests.transactions import use_savepoints
 from evangelizeit.tests.users import (
 	LEADER_USER,
@@ -324,7 +324,7 @@ class TestPages(ShareTestCase):
 		for state, (hooks, functions) in {**UNANSWERED, "it refuses": (ALL_APPS, give_all(refuse))}.items():
 			with self.subTest(state), use_people(hooks, **functions):
 				with self.set_user("Guest"):
-					link = send()["withdraw_link"]
+					link = send_with_link()
 				for path in ("/g/romans-road", "/g/yes", link):
 					self.open(path, k=KEY)
 

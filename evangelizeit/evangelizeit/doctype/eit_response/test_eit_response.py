@@ -25,6 +25,7 @@ def make_reply(from_guest_page: bool = True, **values):
 		{
 			"doctype": "Eit Response",
 			"name": str(uuid4()),
+			"withdraw_token": frappe.generate_hash(length=32),
 			"first_name": "Maria",
 			"wants": "pray",
 			"page": "romans-road",

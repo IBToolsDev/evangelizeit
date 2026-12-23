@@ -192,7 +192,9 @@ class EitResponse(Document):
 
 	def start_follow_up(self) -> None:
 		"""The server sets the state of a new reply, whatever a request sends. It asks no other app."""
-		self.withdraw_token = frappe.generate_hash(length=32)
+		if not self.flags.from_guest_page:
+			self.withdraw_token = frappe.generate_hash(length=32)
+
 		# Permission level 1: Frappe empties it in an insert by somebody who may not read it.
 		self.flags.ignore_permlevel_for_fields = ["withdraw_token"]
 		self.consented_at = now_datetime()

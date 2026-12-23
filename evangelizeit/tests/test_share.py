@@ -38,6 +38,7 @@ def get_mark(seconds_ago: int = 10) -> str:
 def make_form(**values) -> dict:
 	return {
 		"reference": str(uuid4()),
+		"token": frappe.generate_hash(length=32),
 		"opened": get_mark(),
 		"first_name": "Maria",
 		"wants": ["pray"],
@@ -50,6 +51,13 @@ def make_form(**values) -> dict:
 
 def send(**values) -> dict:
 	return guest.send_reply(**make_form(**values))
+
+
+def send_with_link(**values) -> str:
+	"""Send a reply. The answer does not hold the delete link, because the page of the friend made it."""
+	token = frappe.generate_hash(length=32)
+	send(token=token, **values)
+	return f"/g/withdraw/{token}"
 
 
 def get_page_settings(html: str) -> dict:
@@ -255,13 +263,12 @@ class TestGuestPage(ShareTestCase):
 
 class TestReplyForm(ShareTestCase):
 	def test_a_double_submit_makes_one_reply_and_two_guests_make_two(self):
-		reference = str(uuid4())
+		form = make_form()
 		with self.set_user("Guest"):
-			first = send(reference=reference)
-			second = send(reference=reference)
-		self.assertEqual(first, second)
+			for _tap in range(2):
+				self.assertEqual(guest.send_reply(**form), {})
 		self.assertEqual(frappe.db.count("Eit Response"), 1)
-		reply = frappe.get_doc("Eit Response", reference)
+		reply = frappe.get_doc("Eit Response", form["reference"])
 		self.assertEqual((reply.shared_by, reply.status), (MEMBER_A, "Assigned"))
 		self.assertEqual((reply.source, reply.page, reply.wants), ("Personal link", "romans-road", "pray"))
 		self.assertIn("The church and the person who shared this page", reply.consent_wording)
@@ -272,21 +279,26 @@ class TestReplyForm(ShareTestCase):
 		self.assertEqual(frappe.db.count("Eit Response", {"source": "Church link", "status": "Waiting"}), 2)
 
 	def test_two_taps_at_the_same_moment(self):
-		"""Newer versions of MariaDB call the second insert a deadlock."""
-		reference = str(uuid4())
-		first = send(reference=reference)
-		for fault in (EitResponse.db_insert, frappe.QueryDeadlockError):
+		"""Newer versions of MariaDB call the second insert a deadlock. Somebody who only knows the reference,
+		as the church does, gets the same answer, and the delete link stays with the friend."""
+		form = make_form()
+		guest.send_reply(**form)
+		insert = EitResponse.db_insert
+		for fault in (insert, frappe.QueryDeadlockError):
 			with (
 				self.subTest(fault=fault),
 				patch.object(EitResponse, "db_insert", autospec=True, side_effect=fault),
 				patch.object(frappe.db, "rollback", side_effect=frappe.db.rollback) as roll_back,
 			):
-				self.assertEqual(send(reference=reference), first)
+				self.assertEqual(
+					guest.send_reply(**make_form(reference=form["reference"], first_name="Eve")), {}
+				)
 				# All of it: a rollback to a savepoint would keep the lock on the first reply.
 				roll_back.assert_called_once_with()
 				self.assertEqual(frappe.get_message_log(), [])
 
-		self.assertEqual(frappe.db.count("Eit Response"), 1)
+		reply = frappe.get_doc("Eit Response", form["reference"])
+		self.assertEqual((reply.first_name, reply.withdraw_token), ("Maria", form["token"]))
 
 	def test_a_deadlock_of_the_first_tap_is_no_thank_you(self):
 		with patch.object(EitResponse, "db_insert", side_effect=frappe.QueryDeadlockError):
@@ -300,25 +312,24 @@ class TestReplyForm(ShareTestCase):
 			frappe.msgprint("The church app broke.")
 			raise frappe.QueryDeadlockError
 
-		reference = str(uuid4())
+		form = make_form()
 		with (
 			patch.object(connections, "get_member_church", side_effect=break_down) as get_church,
 			patch.object(connections, "log_fault") as log_fault,
 			self.set_user("Guest"),
 		):
-			first = send(reference=reference)
-			self.assertEqual(frappe.local.message_log, [])
-			self.assertEqual(send(reference=reference), first)
+			for _tap in range(2):
+				self.assertEqual(guest.send_reply(**form), {})
+				self.assertEqual(frappe.local.message_log, [])
 
-		reply = frappe.get_doc("Eit Response", reference)
+		reply = frappe.get_doc("Eit Response", form["reference"])
 		self.assertEqual((reply.status, reply.church, reply.hand_over), ("Waiting", None, "Not needed"))
-		self.assertEqual(first["withdraw_link"], f"/g/withdraw/{reply.withdraw_token}")
 		log_fault.assert_called_once()
 		# The second submit asks nothing.
 		get_church.assert_called_once()
 
 	def test_a_reply_that_the_friend_deletes_meanwhile_stays_deleted(self):
-		"""A second submit already gave the friend the link, while the first one still asks for the church."""
+		"""After a second submit the friend has the link, while the first one still asks for the church."""
 
 		def delete_now(user):
 			guest.withdraw_reply(frappe.get_last_doc("Eit Response").withdraw_token)
@@ -355,11 +366,19 @@ class TestReplyForm(ShareTestCase):
 			("first_name", "Please give a first name."),
 			("wants", "Please give a phone number"),
 			("consent", "Please load it again"),
+			("token", "Please load it again"),
 		):
 			form = make_form()
 			del form[name]
 			with self.subTest(name), self.assertRaisesRegex(frappe.ValidationError, refusal):
 				guest.send_reply(**form)
+
+	def test_the_page_makes_the_secret_of_the_delete_link(self):
+		"""32 characters, 0 to 9 and a to f, as the server makes it for a reply from the app."""
+		for token in ("", "1", "a" * 31, "a" * 33, "A" * 32, "g" * 32, "a" * 32 + "\n", str(uuid4())):
+			with self.subTest(token=token), self.assertRaisesRegex(frappe.ValidationError, "load it again"):
+				send(token=token)
+		self.assertEqual(frappe.db.count("Eit Response"), 0)
 
 	def test_a_friend_agrees_to_the_text_that_the_site_has_now(self):
 		"""It can change while the page is open. Nothing is kept until the friend sends the new one."""
@@ -379,7 +398,7 @@ class TestReplyForm(ShareTestCase):
 		english, spanish = sharing.get_consent("en"), sharing.get_consent("es")
 		self.assertNotEqual(english, spanish)
 		self.assertEqual(send(language="es", consent=english), {"consent": spanish})
-		self.assertIn("withdraw_link", send(language="es", consent=spanish))
+		self.assertEqual(send(language="es", consent=spanish), {})
 
 	def test_a_reply_that_waited_on_a_phone_keeps_the_text_that_the_friend_saw(self):
 		"""The friend is gone when the phone has a signal again."""
@@ -451,7 +470,7 @@ class TestReplyForm(ShareTestCase):
 
 	def test_the_link_deletes_the_reply_at_once(self):
 		with self.set_user("Guest"):
-			link = send(wants=["question"], contact="maria@example.com")["withdraw_link"]
+			link = send_with_link(wants=["question"], contact="maria@example.com")
 		self.assertIn("Delete your answer?", self.open(link, token=link.split("/")[-1]))
 		self.assertEqual(frappe.get_last_doc("Eit Response").first_name, "Maria")
 
@@ -464,7 +483,7 @@ class TestReplyForm(ShareTestCase):
 
 	def test_what_people_add_while_the_friend_waits_goes_too(self):
 		"""The job can hold the reply for long. Only a new transaction shows what others saved meanwhile."""
-		token = send()["withdraw_link"].split("/")[-1]
+		token = send_with_link().split("/")[-1]
 		reply = frappe.get_last_doc("Eit Response")
 		others = Mock(side_effect=lambda: reply.add_comment("Comment", "Maria is kind"))
 		with patch.object(frappe.db, "commit", others), self.set_user("Guest"):
@@ -475,7 +494,7 @@ class TestReplyForm(ShareTestCase):
 	def test_the_withdraw_page_says_who_is_asked_to_delete_the_answer_too(self):
 		"""Only a church that has the answer or may have it, by name only when it is public."""
 		with use_fake_people(member_churches={MEMBER_A: "TEST-01"}):
-			link = send(contact="maria@example.com")["withdraw_link"]
+			link = send_with_link(contact="maria@example.com")
 			reply = frappe.get_last_doc("Eit Response")
 			html = self.open(link)
 			self.assertIn("Your name and everything you wrote will be deleted.", html)
@@ -572,6 +591,6 @@ class TestShareTab(ShareTestCase):
 		reply.db_set("closed_at", add_to_date(now_datetime(), days=-8))
 		self.assertEqual(pages.get_answers(MEMBER_A), [])
 
-		link = send()["withdraw_link"]
+		link = send_with_link()
 		guest.withdraw_reply(link.split("/")[-1])
 		self.assertEqual(pages.get_answers(MEMBER_A), [])

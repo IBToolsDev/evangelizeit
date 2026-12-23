@@ -100,10 +100,12 @@
 
 	// One reference for one reply: a second tap on Send makes no second reply.
 	const reference = newUuid();
+	// The delete link is only here: no answer of the server holds its token.
+	const token = toHex(crypto.getRandomValues(new Uint8Array(16)));
+	const withdrawLink = `${location.origin}/g/withdraw/${token}`;
 	const isYes = form.dataset.yes === "1";
 	const field = (name) => form.elements[name];
 	const getWants = () => [...form.querySelectorAll("[name=wants]:checked")].map((input) => input.value);
-	let withdrawLink = "";
 
 	form.addEventListener("input", refresh);
 	form.addEventListener("submit", send);
@@ -138,6 +140,7 @@
 		const wants = getWants();
 		const values = {
 			reference,
+			token,
 			opened: page.opened,
 			page: page.name,
 			key: page.key,
@@ -161,7 +164,7 @@
 		try {
 			const answer = await call("send_reply", values);
 			if ("consent" in answer) showNewConsent(answer.consent);
-			else showThanks(values, new URL(answer.withdraw_link, location.origin).href);
+			else showThanks(values);
 		} catch (error) {
 			showError(error instanceof TypeError ? page.no_signal : error.message);
 		} finally {
@@ -176,13 +179,12 @@
 		showError(page.new_consent);
 	}
 
-	function showThanks(values, link) {
-		withdrawLink = link;
+	function showThanks(values) {
 		form.hidden = true;
 		get("thanks-title").textContent = page.thanks_to.replace("{0}", values.first_name);
 		get("thanks-contact").hidden = !values.contact;
-		get("withdraw-link").href = link;
-		get("withdraw-link").textContent = link;
+		get("withdraw-link").href = withdrawLink;
+		get("withdraw-link").textContent = withdrawLink;
 		get("thanks").hidden = false;
 		get("thanks").focus();
 	}
@@ -200,9 +202,13 @@
 	// The page of the link says whether the church is asked to delete it too, or lets the friend try again.
 	get("withdraw").addEventListener("click", async (event) => {
 		event.target.disabled = true;
-		await call("withdraw_reply", { token: withdrawLink.split("/").pop() }).catch(() => undefined);
+		await call("withdraw_reply", { token }).catch(() => undefined);
 		location.assign(withdrawLink);
 	});
+
+	function toHex(bytes) {
+		return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+	}
 
 	// crypto.randomUUID needs HTTPS, so a site on plain HTTP builds the UUID from random bytes.
 	function newUuid() {
@@ -210,7 +216,7 @@
 		const bytes = crypto.getRandomValues(new Uint8Array(16));
 		bytes[6] = (bytes[6] & 0x0f) | 0x40;
 		bytes[8] = (bytes[8] & 0x3f) | 0x80;
-		const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+		const hex = toHex(bytes);
 		return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 	}
 })();
