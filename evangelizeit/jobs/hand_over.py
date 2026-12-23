@@ -330,7 +330,7 @@ def send_withdrawals(app_name: str) -> None:
 		# A leader who told the church by hand closed the ToDo (api/follow_up.finish_withdrawal).
 		if not frappe.db.exists("ToDo", get_todo_filters(reply) | {"status": "Closed"}):
 			message = _(
-				"A friend withdrew a reply, and the church does not know it yet. After the uninstall, nothing could tell them. Please try again later. When the church has not answered for a week, Follow-up in the app shows what to tell them. Then tell them, tap {0}, and uninstall again."
+				'A friend withdrew a reply, and the church does not know it yet. After the uninstall, nothing could tell them. Please try again later. When the church has not answered for a week, Follow-up in the app shows what to tell them. Then tell them, tap "{0}", and uninstall again.'
 			)
 			frappe.throw(message.format(_("I told them")))
 
