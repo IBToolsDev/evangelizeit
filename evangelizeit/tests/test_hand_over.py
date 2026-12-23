@@ -329,11 +329,14 @@ class TestSameSite(HandOverTestCase):
 
 	def test_a_withdrawal_that_the_church_app_refuses_goes_to_the_leaders_at_once(self):
 		"""The place in the Error Log says why, because nobody else reads the words of the church app."""
-		with use_church_app(withdraw_contact=refuse):
+		lines = {"TEST-01": "Test Church, 555 0100"}
+		with use_church_app(withdraw_contact=refuse, get_contact_line=lines.get):
 			reply = self.run_job(self.make_queued())
+			reply.db_set("church", "TEST-09")  # It is gone, so the main church has the reply.
 			withdraw(reply.name)
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawing")
-			self.assertTrue(get_todos(reply))
+			self.assertIn("a reply that went to Test Church. ", get_todos(reply)[0].description)
+			self.assertIn("Contact: Test Church, 555 0100", get_todos(reply)[0].description)
 			self.log.assert_called_once()
 			fault = self.log.call_args.kwargs["records"]
 			self.assertEqual(fault["method"], f"Eit Response {reply.name}: ValidationError")
@@ -721,6 +724,22 @@ class TestAnotherSite(HandOverTestCase):
 			church.down = False
 			reply.db_set("reminded_at", add_days(now_datetime(), -2))
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
+
+	def test_the_church_that_has_the_reply_is_named_after_the_yes_moved(self):
+		"""An app on this site has the yes now, and what went to the church website before stays there."""
+		with FakeChurchSite(contact_lines={"CHR-01": "Grace Church, 555 0100"}) as church:
+			church.link(MEMBER_A)
+			lost, withdrawn = [self.run_job(self.make_queued()) for _ in range(2)]
+			del church.cards[lost.name]
+			with use_church_app():
+				self.run_job(lost)
+				self.assertEqual(lost.hand_over_error, "Grace Church has no record of this reply.")
+				withdraw(withdrawn.name)
+				church.refuse = "SiteStopped"
+				self.run_job(withdrawn)
+			todo = get_todos(withdrawn)[0].description
+			self.assertIn("a reply that went to Grace Church. ", todo)
+			self.assertIn("Contact: Grace Church, 555 0100", todo)
 
 	def test_a_refused_withdrawal_goes_to_the_leaders_at_once(self):
 		with FakeChurchSite() as church:

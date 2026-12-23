@@ -290,12 +290,13 @@ def tell_leaders(reply) -> None:
 
 def get_withdrawal_lines(reply) -> list[str]:
 	"""The friend's details are gone by now, so the church finds its record by the reply ID."""
+	church = get_church(reply)
 	lines = [
 		_(
 			"A friend withdrew a reply that went to {0}. The app could not tell the church. Tell the church office, and give them this reply ID: {1}."
-		).format(get_church_name(reply) or _("the church"), reply.name)
+		).format(connections.get_church_title(church) or _("the church"), reply.name)
 	]
-	if contact_line := connections.get_contact_line(reply.church):
+	if contact_line := connections.get_contact_line(church):
 		lines.append(_("Contact: {0}").format(contact_line))
 
 	return lines
@@ -318,9 +319,16 @@ def fail(reply, reason: str) -> None:
 	reply.update({"hand_over": FAILED, "hand_over_error": reason})
 
 
+def get_church(reply) -> str | None:
+	"""The church that has the reply, or gets it. One on a church website stays the same after the yes moved
+	to an app on this site."""
+	is_at_website = reply.record_app and connections.is_church_site(reply.record_app)
+	return reply.church if is_at_website else connections.get_home_church(reply.church)
+
+
 def get_church_name(reply) -> str | None:
 	"""None for no church, and while its app cannot say."""
-	return connections.get_church_title(connections.get_home_church(reply.church))
+	return connections.get_church_title(get_church(reply))
 
 
 def is_past(time: datetime | None, limit: timedelta) -> bool:
