@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import frappe
 from frappe import _
 from frappe.desk.form.assign_to import close_all_assignments
-from frappe.model import optional_fields
+from frappe.model import optional_fields, table_fields
 from frappe.model.document import Document
 from frappe.utils import (
 	add_days,
@@ -47,19 +47,28 @@ QUEUED = "Queued"
 SENT = "Sent"
 FAILED = "Failed"
 WITHDRAWING = "Withdrawing"
-# The friend's own details, which a withdrawal blanks.
-FRIEND_FIELDS = (
-	"first_name",
-	"last_name",
-	"contact",
-	"email",
-	"address",
-	"wants",
-	"message",
-	"consent_wording",
-	"source_label",
-	"result_note",
-	"hand_over_error",
+# What stays when the friend's details go. Every other field goes too, also one that a church adds (Customize
+# Form).
+KEPT_FIELDS = (
+	"church",
+	"closed_at",
+	"consent_method",
+	"consented_at",
+	"contacted_at",
+	"due_at",
+	"hand_over",
+	"handed_over_at",
+	"is_adult",
+	"language",
+	"outcome",
+	"page",
+	"queued_at",
+	"record_app",
+	"shared_by",
+	"source",
+	"status",
+	"withdraw_asked_at",
+	"withdraw_token",
 )
 # What only the app sets. A save by a person, in the desk or through REST, cannot change these.
 APP_FIELDS = (
@@ -128,6 +137,9 @@ class EitResponse(Document):
 		self.start_follow_up()
 
 	def validate(self):
+		# A church can make a field mandatory (Customize Form). No page, button or job of the app knows it, so
+		# only the form in the desk asks for it.
+		self.flags.ignore_mandatory = True
 		self.email = self.contact if is_email(self.contact) else None
 		if self.is_new():
 			if not self.flags.from_guest_page:
@@ -393,10 +405,14 @@ class EitResponse(Document):
 
 		After 30 days the reply keeps what the friend asked for (keep_wants). A withdrawal keeps nothing.
 		"""
-		wants = self.wants
-		self.clear_details()
-		self.wants = wants if keep_wants else None
-		self.helper = None
+		kept = (*KEPT_FIELDS, "wants") if keep_wants else KEPT_FIELDS
+		for field in self.meta.fields:
+			if field.fieldname not in kept:
+				self.set(field.fieldname, [] if field.fieldtype in table_fields else None)
+
+		for fieldname in optional_fields:
+			self.set(fieldname, None)
+
 		start = now_datetime()
 		sync_global_search()  # A text that waits for the search index would come back after this.
 		delete_added(self.doctype, self.name, self.creation)
@@ -407,10 +423,6 @@ class EitResponse(Document):
 		# A save does not write these, and a tag can name the friend.
 		desk_fields = {"_user_tags": None, "_comments": None, "_assign": None}
 		frappe.db.set_value(self.doctype, self.name, desk_fields, update_modified=False)
-
-	def clear_details(self) -> None:
-		for fieldname in (*FRIEND_FIELDS, *optional_fields):
-			self.set(fieldname, None)
 
 	@staticmethod
 	def clear_old_logs(days: int = 730) -> None:
@@ -480,7 +492,7 @@ def withdraw(name: str) -> bool:
 		return is_at_church
 
 	reply.blank()
-	reply.update({"status": CLOSED, "outcome": WITHDRAWN, "closed_at": now_datetime(), "church_news": 0})
+	reply.update({"status": CLOSED, "outcome": WITHDRAWN, "closed_at": now_datetime()})
 	if is_at_church:
 		# The job counts its own reminders from here (jobs/hand_over.py).
 		reply.update({"hand_over": WITHDRAWING, "withdraw_asked_at": now_datetime(), "reminded_at": None})

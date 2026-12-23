@@ -230,10 +230,13 @@ class TestWholeDatabase(HandOverTestCase):
 		make_user(FRIEND, "Fred")
 		make_email_account()
 		self.addCleanup(setattr, frappe.local, "outgoing_email_account", {})
-		# A site can track the changes of a reply (Customize Form).
+		# A church can track the changes of a reply and add fields, also a table (Customize Form).
 		make_property_setter(DOCTYPE, None, "track_changes", 1, "Check", for_doctype=True)
+		field = {"fieldname": "neighbors", "fieldtype": "Table", "options": "Contact Email"}
+		frappe.get_doc({"doctype": "Custom Field", "dt": DOCTYPE, "label": "Neighbors", **field}).insert()
 		self.addCleanup(frappe.clear_cache, doctype=DOCTYPE)
 		self.addCleanup(frappe.db.delete, "Property Setter", {"doc_type": DOCTYPE})
+		self.addCleanup(frappe.db.delete, "Custom Field", {"dt": DOCTYPE})
 		clean_up()
 		self.addCleanup(clean_up)
 
@@ -300,6 +303,7 @@ class TestWholeDatabase(HandOverTestCase):
 		"""What staff leave on a reply. The answer is the paths of their files."""
 		doc = frappe.get_doc(DOCTYPE, name)
 		doc.message += NOTE
+		doc.append("neighbors", {"email_id": DETAILS["contact"]})
 		doc.save(ignore_version=False)
 		self.comment_on(doc)
 		self.assign(name)
@@ -332,6 +336,7 @@ class TestWholeDatabase(HandOverTestCase):
 					DOCTYPE,
 					"Comment",
 					"Communication",
+					"Contact Email",
 					"Deleted Document",
 					"Email Queue",
 					"Email Queue Recipient",

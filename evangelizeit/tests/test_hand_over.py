@@ -184,6 +184,20 @@ class TestSameSite(HandOverTestCase):
 				follow_up.close(reply.name, "No reply", to_church=True)
 			self.assertEqual(reply.reload().hand_over, "Queued")
 
+	def test_a_field_that_a_church_makes_mandatory_stops_nothing(self):
+		"""No page, button or job of the app knows it. Only the form in the desk asks for it."""
+		address = frappe.get_meta("Eit Response").get_field("address")
+		with patch.object(address, "reqd", 1, create=True), use_church_app():
+			reply = self.make_queued()
+			self.assertEqual(self.run_job(reply).hand_over, "Sent")
+			with self.set_user(MEMBER_A):
+				make_reply(from_guest_page=False, **BY_EMAIL)
+
+			withdraw(reply.name)
+			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
+
+		self.assertFalse(reply.first_name)
+
 	def test_a_failure_shows_its_reason_and_retry_works(self):
 		with use_church_app(receive_contact=refuse) as app:
 			reply = self.run_job(self.make_queued())
