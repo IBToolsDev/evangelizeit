@@ -548,6 +548,27 @@ class TestAnotherSite(HandOverTestCase):
 			self.run_job(reply)
 			self.assertEqual((reply.hand_over, reply.modified), ("Sent", before))
 
+	def test_an_answer_about_an_earlier_try_does_not_count(self):
+		"""A run asks the websites before it locks a reply, so another run can send the reply again
+		meanwhile."""
+		with FakeChurchSite() as church:
+			church.link(MEMBER_A)
+			reply = self.run_job(self.make_queued())
+			church.cards.clear()
+			self.assertEqual(self.run_job(reply).hand_over, "Failed")
+
+			ask = connections.get_site_statuses
+
+			def ask_and_send_again(host, references):
+				statuses = ask(host, references)
+				follow_up.retry(reply.name)
+				hand_over.work_on(reply.name, hand_over.hand_over)
+				return statuses
+
+			with patch.object(connections, "get_site_statuses", ask_and_send_again):
+				self.run_job(reply)
+			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Sent", None))
+
 	def test_the_withdrawal_of_a_reply_that_never_went_calls_nobody(self):
 		with FakeChurchSite() as church:
 			church.link(MEMBER_A)

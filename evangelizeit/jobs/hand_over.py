@@ -62,7 +62,7 @@ def get_rows(filters: dict, or_filters: dict | list | None = None) -> list:
 	return frappe.get_all(
 		DOCTYPE,
 		filters,
-		["name", "record_app"],
+		["name", "record_app", "handed_over_at"],
 		or_filters=or_filters,
 		order_by="modified asc",
 		limit=LIMIT,
@@ -171,7 +171,7 @@ def check_replies(filters: dict, or_filters: dict | None = None) -> None:
 		frappe.db.commit()
 
 	for row in rows:
-		work_on(row.name, partial(check, status=statuses.get(row.name)))
+		work_on(row.name, partial(check, status=statuses.get(row.name), sent_at=row.handed_over_at))
 
 
 def get_site_statuses(rows: list) -> dict[str, str]:
@@ -188,10 +188,13 @@ def get_site_statuses(rows: list) -> dict[str, str]:
 	return statuses
 
 
-def check(reply, status: str | None) -> None:
+def check(reply, status: str | None, sent_at: datetime | None) -> None:
 	"""Follow a reply that went. status is what its church website said. An app on this site is asked now."""
 	if reply.hand_over not in (SENT, FAILED) or not reply.record_app:
 		return
+
+	if reply.handed_over_at != sent_at:
+		return  # Another run sent it again since the website said that.
 
 	if not connections.is_church_site(reply.record_app):
 		status = connections.get_contact_status(reply.record_app, reply.name)
