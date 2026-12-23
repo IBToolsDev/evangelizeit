@@ -343,6 +343,7 @@ def close_connection(app_name: str) -> None:
 	for name in frappe.get_all(DOCTYPE, {"record_app": app_name}, pluck="name"):
 		work_on(name, take_over)
 
+	frappe.db.set_execution_timeout(0)  # The limit of work_on. The hooks of other apps come next.
 	if app_name == frappe.db.get_single_value(connections.SETTINGS, "people_app"):
 		frappe.db.set_single_value(connections.SETTINGS, {"connect_people": 0, "people_app": None})
 

@@ -120,6 +120,8 @@ class TestWithReplies(HandOverTestCase):
 			self.assertEqual(fake_people.RECORDS[withdrawn.name]["status"], "gone")
 			switch = ["connect_people", "people_app"]
 			self.assertFalse(any(frappe.db.get_value("Eit Settings", None, switch)))
+			time_limit = frappe.db.sql("select @@session.max_statement_time")[0][0]
+			self.assertEqual(time_limit, 0, "The hooks of other apps come next.")
 
 		after = self.get_replies()
 		self.assertEqual({row.record_app for row in after.values()}, {None})
