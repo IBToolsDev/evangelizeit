@@ -121,6 +121,7 @@ def new_share_key(user: str) -> str:
 
 
 def forget_member(user, method=None) -> None:
-	"""User on_trash. Frappe keeps a deleted user's defaults, and a new user with that address would get them."""
+	"""User on_trash, and the end of a data deletion request. Frappe keeps a deleted user's defaults, and a
+	new user with that address would get them."""
 	frappe.db.delete("DefaultValue", {"parent": user.name, "defkey": ("like", r"eit\_%")})
 	clear_defaults_cache(user.name)

@@ -468,6 +468,14 @@ def withdraw(name: str) -> bool:
 	return is_at_church
 
 
+def withdraw_own(deletion, method=None) -> None:
+	"""Personal Data Deletion Request on_change: take back what this individual sent for themselves. Their
+	address has the name of the request by then, and before that this finds nothing. A friend whose reply they
+	saved can still take it back with its own link."""
+	for name in frappe.get_all("Eit Response", {"email": deletion.name}, pluck="name"):
+		withdraw(name)
+
+
 def get_status_word(reply: dict) -> str:
 	"""What the sharer may know about a reply: one word. A reply is with the church once the church processed it."""
 	if reply["hand_over"] == SENT and reply["status"] == CLOSED:

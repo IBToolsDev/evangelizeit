@@ -318,7 +318,7 @@ def forget_church() -> None:
 
 
 def forget_login(user, method=None) -> None:
-	"""User on_trash: the next login with this address starts new."""
+	"""User on_trash, and the end of a data deletion request: the next login with this address starts new."""
 	frappe.defaults.clear_default(user.name, parent=CHURCH_AGES)
 
 

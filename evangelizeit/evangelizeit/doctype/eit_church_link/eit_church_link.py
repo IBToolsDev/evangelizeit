@@ -69,7 +69,8 @@ def link_member(user: str, host: str, member_key: str, facts: dict | None) -> No
 
 
 def forget_user(user, method=None) -> None:
-	"""User on_trash: no link or site keeps the user, so nothing stops the delete.
+	"""User on_trash, and the end of a data deletion request: no link or site keeps the user, so nothing stops
+	the delete.
 
 	Each link loses the user and waits as Unlinking, so the hourly job tells the church website. A link of
 	a site that the church removed has no one to tell, so it goes at once.

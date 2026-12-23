@@ -104,15 +104,27 @@ doc_events = {
 		],
 		"after_rename": "evangelizeit.connections.move_login",
 	},
+	# By the end of a deletion, the login and the address have the name of this request.
+	"Personal Data Deletion Request": {
+		"on_change": [
+			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.withdraw_own",
+			"evangelizeit.member.forget_member",
+			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
+			"evangelizeit.connections.forget_login",
+		],
+	},
 }
 
 # A log keeps its owner, kind, date and page when its friend goes.
 ignore_links_on_delete = ["Eit Log"]
 
-# Download My Data gives a member the list. A data deletion request blanks the text.
+# Download My Data gives a member the list and the replies with their own address. A data deletion request
+# blanks the text of the list, and takes these replies back (doc_events). The owner of a reply says nothing
+# here, because a member also saves replies for friends.
 user_data_fields = [
 	{"doctype": "Eit Friend", "redact_fields": ["first_name", "how_known", "next_step", "response_id"]},
 	{"doctype": "Eit Log", "redact_fields": ["note"]},
+	{"doctype": "Eit Response", "filter_by": "email", "redact_fields": ["email"]},
 ]
 
 # Days that Log Settings keeps a row, through each controller's clear_old_logs.

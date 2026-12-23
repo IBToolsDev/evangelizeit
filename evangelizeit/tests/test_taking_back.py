@@ -6,7 +6,8 @@
 TestWholeDatabase works a reply as people do, with all that Frappe keeps about it, takes it back and searches
 every text column of every table. TestEveryFieldAndTable fills each field of a reply, and plants a row in each
 table that can name one, which it reads from the metadata. So a field or a table that comes later fails here
-until it goes with the text too, or until a list below says why it stays.
+until it goes with the text too, or until a list below says why it stays. TestMyData takes a reply back with
+Frappe's own "Delete my data".
 """
 
 import json
@@ -27,11 +28,14 @@ from frappe.model import display_fieldtypes
 from frappe.model.meta import Meta
 from frappe.utils import add_days, now_datetime
 from frappe.utils.global_search import sync_global_search
+from frappe.website.doctype.personal_data_download_request.personal_data_download_request import get_user_data
 
+from evangelizeit import member
 from evangelizeit.api import follow_up, guest
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import ADDED_DOCTYPES, withdraw
-from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import make_reply
+from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import BY_EMAIL, make_reply
 from evangelizeit.tests import fake_people
+from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.test_follow_up import make_email_account
 from evangelizeit.tests.test_hand_over import HandOverTestCase, use_church_app
 from evangelizeit.tests.users import DESK_LEADER_USER, MEMBER_A, SYSTEM_MANAGER_USER, make_user
@@ -407,3 +411,48 @@ class TestEveryFieldAndTable(HandOverTestCase):
 
 def get_kept_ways() -> set[str]:
 	return set().union(*KEPT_ROWS.values())
+
+
+class TestMyData(HandOverTestCase):
+	"""A member who once sent an answer for themselves, and who saved one for a friend."""
+
+	def setUp(self):
+		super().setUp()
+		make_user(FRIEND, "Fred")
+		# With other capitals than their login.
+		self.own = self.make_queued(contact="Eit-Friend@example.com")
+		with self.set_user(FRIEND):
+			self.of_a_friend = make_reply(from_guest_page=False, consent_method="Told a member", **BY_EMAIL)
+
+	def test_download_my_data_shows_only_what_they_sent_for_themselves(self):
+		data = json.loads(get_user_data(FRIEND))
+		self.assertEqual([row["name"] for row in data[DOCTYPE]], [self.own.name])
+
+	def test_delete_my_data_takes_back_only_what_they_sent_for_themselves(self):
+		with FakeChurchSite() as church:
+			link = church.link(FRIEND, age="minor")
+			self.own.db_set({"hand_over": "Queued", "church": church.id("CHR-01")})
+			self.assertEqual(self.run_job(self.own).hand_over, "Sent")
+
+			request = frappe.get_doc({"doctype": "Personal Data Deletion Request", "email": FRIEND})
+			with patch("frappe.sendmail"):
+				request.insert(ignore_permissions=True)
+				request.db_set("status", "Pending Approval")
+				self.assertEqual(self.own.reload().first_name, "Maria", "Nobody has approved it yet.")
+
+				# Frappe gives the login the name of the request, and these move with it.
+				member.set_value(request.name, member.SAFE_MODE, "1")
+				request.trigger_data_deletion()
+
+			self.assertEqual(request.reload().status, "Deleted")
+			self.assertEqual(self.run_job(self.own).hand_over, "Withdrawn")
+			self.assertEqual(church.cards[self.own.name]["status"], "gone")
+			self.assertFalse(self.own.first_name)
+			link.reload()
+			self.assertEqual((link.user, link.status), (None, "Unlinking"))
+
+		self.of_a_friend.reload()
+		self.assertEqual((self.of_a_friend.first_name, self.of_a_friend.outcome), ("Maria", None))
+		self.assertFalse(frappe.db.exists("DefaultValue", {"defvalue": "minor"}))
+		self.assertFalse(frappe.db.exists("DefaultValue", {"parent": request.name}))
+		self.assertEqual([table for table in find(FRIEND) if table.startswith("Eit ")], [])
