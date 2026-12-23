@@ -176,6 +176,11 @@ export function retryHandOver(reply: Reply): Promise<SaveState> {
 	return change("retry", { name: reply.name });
 }
 
+/** End a hand-over that failed: our own team follows up from here. */
+export function keepHere(reply: Reply): Promise<SaveState> {
+	return change("keep_here", { name: reply.name });
+}
+
 /** Note the first contact: how it went, a note for the leaders, and whether the church office gets the friend. */
 export async function markContacted(reply: Reply, outcome: Outcome, note: string, next: NextAfterContact, lastName = ""): Promise<SaveState> {
 	const id = newUuid();
