@@ -29,10 +29,10 @@ export const CONNECTION_BENEFITS: Record<ConnectionName, string> = {
 /** True when the member may connect or disconnect another app: a leader or a System Manager. */
 export const canConnect = computed(() => boot.is_leader || boot.is_system_manager);
 
-/** True when the connect card shows on Follow-up: the people app is on the site, not connected, and not put off. */
+/** True when the connect card shows on Follow-up: the people app is on the site and can answer, not connected, and not put off. */
 export const isConnectOffered = computed(() => {
 	const people = boot.connections.people;
-	return canConnect.value && people.available && !people.connected && !isConnectCardHidden.value;
+	return canConnect.value && people.available && !people.problem && !people.connected && !isConnectCardHidden.value;
 });
 
 /** Save some of the member's settings on the server, then show the server's answer everywhere. */

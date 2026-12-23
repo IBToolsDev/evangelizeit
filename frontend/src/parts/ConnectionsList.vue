@@ -76,12 +76,13 @@ function getSiteRows(): Row[] {
 	for (const key of NAMES) {
 		const connection = boot.connections[key];
 		const app = connection.title;
+		const problem = key === "people" && canConnect.value ? boot.connections.people.problem : "";
 		if (connection.connected) {
 			const action = canConnect.value ? "disconnect" : null;
-			rows.push({ key, app, icon: "lucide-link", title: __("Connected to {0}", [app]), line: "", learnMore: "", action });
+			rows.push({ key, app, icon: "lucide-link", title: __("Connected to {0}", [app]), line: problem, learnMore: "", action });
 		} else if (connection.available && canConnect.value) {
 			const title = __("{0} is on this site", [app]);
-			rows.push({ key, app, icon: "lucide-link-2", title, line: CONNECTION_BENEFITS[key], learnMore: "", action: "connect" });
+			rows.push({ key, app, icon: "lucide-link-2", title, line: problem || CONNECTION_BENEFITS[key], learnMore: "", action: "connect" });
 		}
 	}
 	return rows;

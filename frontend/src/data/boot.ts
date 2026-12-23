@@ -42,6 +42,8 @@ export interface ChurchSite {
 
 /** The app on this site that gives people, and the church websites. No key and no token is ever in here. */
 export interface PeopleConnection extends Connection {
+	/** Why the app on this site cannot answer now, in one sentence for those who can connect it, or "". */
+	problem: string;
 	/** The switch of the church websites, a yes of its own ("church_sites" in setConnection). */
 	switch_on: boolean;
 	/** The church websites answer for this site. They never do while an app on this site is connected. */
