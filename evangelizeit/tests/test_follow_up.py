@@ -167,6 +167,7 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 
 			self.assertRaises(frappe.PermissionError, follow_up.assign, mine.name, MEMBER_B)
 			self.assertRaises(frappe.PermissionError, follow_up.retry, mine.name)
+			self.assertRaises(frappe.PermissionError, follow_up.keep_here, mine.name)
 			self.assertRaises(frappe.PermissionError, follow_up.get_team)
 
 	def test_the_link_of_the_friend_is_only_in_the_app(self):

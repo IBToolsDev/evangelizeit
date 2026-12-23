@@ -19,6 +19,7 @@ from frappe.utils.user import get_users_with_role
 from evangelizeit import connections
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	CLOSED,
+	FAILED,
 	OPEN_STATUSES,
 	QUEUED,
 	SENT,
@@ -28,6 +29,8 @@ from evangelizeit.roles import LEADER, SYSTEM_MANAGER
 
 DOCTYPE = "Eit Response"
 KEEP_DAYS = 30
+# These wait for the job or for a person, however long that takes.
+UNFINISHED = (QUEUED, FAILED, WITHDRAWING)
 # How long after its due time a first contact counts as overdue, and how long a reply may wait for a taker.
 OVERDUE_AFTER = timedelta(hours=1)
 UNASSIGNED_AFTER = timedelta(hours=24)
@@ -143,7 +146,7 @@ def blank_closed_replies() -> None:
 	cutoff = add_days(now_datetime(), -KEEP_DAYS)
 	for name in frappe.get_all(
 		DOCTYPE,
-		filters={"first_name": ("is", "set"), "hand_over": ("not in", (QUEUED, WITHDRAWING))},
+		filters={"first_name": ("is", "set"), "hand_over": ("not in", UNFINISHED)},
 		or_filters={"handed_over_at": ("<", cutoff), "closed_at": ("<", cutoff)},
 		pluck="name",
 	):
@@ -151,8 +154,9 @@ def blank_closed_replies() -> None:
 
 
 def blank_old(reply, cutoff: datetime) -> None:
+	# Another job or a leader can have changed the reply since the list was made.
 	kept_from = reply.handed_over_at if reply.hand_over == SENT else reply.closed_at
-	if reply.is_blank or not kept_from or kept_from >= cutoff:
+	if reply.is_blank or reply.hand_over in UNFINISHED or not kept_from or kept_from >= cutoff:
 		return
 
 	reply.blank(keep_wants=True)

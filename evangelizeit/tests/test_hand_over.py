@@ -237,6 +237,8 @@ class TestSameSite(HandOverTestCase):
 
 			fake_people.process(reply.name)
 			self.run_job(reply)
+			follow_up.keep_here(reply.name)  # A leader who still sees the failed one.
+			reply.reload()
 			self.assertEqual((reply.hand_over, reply.status, reply.hand_over_error), ("Sent", "Closed", None))
 
 	def test_a_reply_that_a_leader_closes_in_the_desk_still_has_to_reach_the_church(self):
@@ -351,6 +353,52 @@ class TestSameSite(HandOverTestCase):
 			reply.reload()
 			self.assertTrue(reply.is_blank)
 			self.assertEqual((reply.hand_over, reply.record_app), ("Sent", APP))
+
+	def test_the_text_of_a_failed_reply_stays_until_a_leader_ends_it(self):
+		"""From then on it is like every other reply that our own people answer."""
+		month_ago = add_days(now_datetime(), -31)
+		with use_church_app():
+			reply = self.run_job(self.make_queued())
+			reply.db_set({"handed_over_at": month_ago, "closed_at": month_ago})
+			self.assertEqual(self.run_job(reply).hand_over, "Failed")
+			blank_closed_replies()
+			self.assertEqual(reply.reload().message, "Call me")
+
+			with self.set_user(LEADER_USER):
+				follow_up.keep_here(reply.name)
+			reply.reload()
+			self.assertEqual(
+				(reply.status, reply.hand_over, reply.hand_over_error), ("Contacted", "Not needed", None)
+			)
+			blank_closed_replies()
+			self.assertEqual(reply.reload().message, "Call me")
+			reply.db_set("closed_at", month_ago)
+			blank_closed_replies()
+			self.assertTrue(reply.reload().is_blank)
+
+			# The church has it all the same.
+			self.assertTrue(withdraw(reply.name))
+			self.run_job(reply)
+			self.assertEqual(fake_people.RECORDS[reply.name]["status"], "gone")
+
+	def test_the_clean_up_looks_at_each_reply_again(self):
+		"""Another job can have changed it since the clean-up made its list."""
+		get_all = frappe.get_all
+		month_ago = add_days(now_datetime(), -31)
+		with use_church_app():
+			reply = self.run_job(self.make_queued())
+			reply.db_set({"status": "Closed", "handed_over_at": month_ago, "closed_at": month_ago})
+
+			def list_before_it_failed(doctype, *args, **kwargs):
+				names = get_all(doctype, *args, **kwargs)
+				if doctype == "Eit Response":
+					reply.db_set("hand_over", "Failed")
+				return names
+
+			with patch.object(frappe, "get_all", list_before_it_failed):
+				blank_closed_replies()
+			self.assertEqual(reply.reload().message, "Call me")
+			self.log.assert_not_called()
 
 
 class TestRun(HandOverTestCase):

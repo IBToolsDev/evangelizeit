@@ -351,6 +351,18 @@ def retry(name: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
+def keep_here(name: str) -> None:
+	"""A leader ends a reply after its hand-over failed: our own people follow it up. The church can have it
+	all the same, so a withdrawal still goes there."""
+	reply = lock_reply(name, leaders_only=True)
+	if reply.hand_over != FAILED:
+		return
+
+	reply.keep_here()
+	reply.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
 def finish_withdrawal(name: str) -> None:
 	"""A leader told the church by hand that the friend withdrew."""
 	reply = lock_reply(name, leaders_only=True)
