@@ -79,15 +79,17 @@ KEPT_FIELDS = {
 	"withdraw_asked_at",
 	"record_app",
 }
-# The tables that can name a reply in a row that stays with its text, by why.
+# The ways to name a reply, or what was added to one, in a row that stays, by why.
 KEPT_ROWS = {
 	"It holds a key, a right, a state or a setting.": {
 		"Auto Repeat.reference_document",
 		"Document Share Key.reference_docname",
 		"Permission Log.for_document",
 		"Permission Log.reference",
+		"User Permission.for_value",
 		"Workflow Action.reference_name",
 	},
+	"It is the private list of a member, who knows the friend.": {"Eit Friend.response_id"},
 	"Neither the form of a reply nor Frappe makes such a row about one.": {
 		"Activity Log.link_name",
 		"Activity Log.reference_name",
@@ -151,6 +153,8 @@ def get_ways_to_name(doctype: str) -> Iterator[tuple[str, str | None, str]]:
 				yield table, field.options, field.fieldname
 			elif field.fieldtype == "Data" and (type_field := get_type_field(meta, field.fieldname)):
 				yield table, type_field, field.fieldname
+			elif field.fieldtype == "Data" and field.fieldname == f"{doctype.split()[-1].lower()}_id":
+				yield table, None, field.fieldname
 
 
 def can_name(type_field, doctype: str) -> bool:
@@ -409,7 +413,7 @@ class TestEveryFieldAndTable(HandOverTestCase):
 		reply.reload()
 		self.assertEqual({field.fieldname for field in fields if reply.get(field.fieldname)}, KEPT_FIELDS)
 
-	def test_no_row_about_the_reply_keeps_a_text_but_those_listed(self):
+	def test_no_row_about_the_reply_is_left_but_those_listed(self):
 		reply = make_reply()
 		planted = self.plant_rows(DOCTYPE, reply.name)
 		# And about each of these rows, such as an answer that was sent from the form of an email.
@@ -419,16 +423,11 @@ class TestEveryFieldAndTable(HandOverTestCase):
 
 		withdraw(reply.name)
 
-		left = defaultdict(set)
-		for way, table, name in planted:
-			row = frappe.db.get_value(table, name, "*", as_dict=True) or {}
-			if texts := {field for field, value in row.items() if WORD in str(value)}:
-				left[way] |= texts
-
-		self.assertEqual(set(left), get_kept_ways())
+		left = {way for way, table, name in planted if frappe.db.exists(table, name)}
+		self.assertEqual(left, get_kept_ways())
 
 	def plant_rows(self, doctype: str, name: str) -> list[tuple[str, str, str]]:
-		"""(way, table, name) of a row for each way to name this record, and of the record that a child row is in."""
+		"""(way, table, name) of a row for each way to name this record. A child row comes with its parent."""
 		planted = []
 		for table, type_field, name_field in get_ways_to_name(doctype):
 			values = {name_field: name} | ({type_field: doctype} if type_field else {})
