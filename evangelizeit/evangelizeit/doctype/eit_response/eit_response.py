@@ -276,6 +276,8 @@ class EitResponse(Document):
 	def queue(self) -> None:
 		"""The next run of the job (jobs/hand_over.py) hands the reply to its church."""
 		self.update({"hand_over": QUEUED, "queued_at": now_datetime(), "hand_over_error": None})
+		if self.status == CLOSED:
+			self.status = CONTACTED  # Closed would say that the church processed it.
 
 	def keep_here(self) -> None:
 		"""It does not go to the church, so our own people follow up. Their 30 days begin now, because

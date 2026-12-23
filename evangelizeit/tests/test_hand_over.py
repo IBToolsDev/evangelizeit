@@ -234,6 +234,18 @@ class TestSameSite(HandOverTestCase):
 			self.run_job(reply)
 			self.assertEqual((reply.hand_over, reply.status, reply.hand_over_error), ("Sent", "Closed", None))
 
+	def test_a_reply_that_a_leader_closes_in_the_desk_still_has_to_reach_the_church(self):
+		"""Closed is the word for a reply that the church processed, or that ends here."""
+		with use_church_app():
+			reply = frappe.get_doc("Eit Response", make_reply(**BY_EMAIL).name)
+			reply.update({"status": "Closed", "outcome": "Reached"})
+			with self.set_user(LEADER_USER):
+				reply.save()
+			self.run_job(reply)
+			self.assertEqual((reply.hand_over, get_status_word(reply.as_dict())), ("Sent", "Contacted"))
+			reply.db_set("handed_over_at", add_to_date(now_datetime(), hours=-25))
+			self.assertEqual(self.run_job(reply).hand_over, "Failed")
+
 	def test_a_church_that_lost_the_reply_leaves_it_to_a_person(self):
 		"""It restored an older backup. The text is still here, and Retry sends it again."""
 		for is_processed, status in ((False, "Contacted"), (True, "Closed")):
