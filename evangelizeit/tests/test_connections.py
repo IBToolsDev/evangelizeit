@@ -19,13 +19,15 @@ from frappe.tests.classes.context_managers import patch_hooks
 from rq.timeouts import JobTimeoutException
 
 from evangelizeit import connections
-from evangelizeit.api import guest
+from evangelizeit.api import follow_up, guest, numbers, pages, visits
+from evangelizeit.api.boot import get_boot
 from evangelizeit.api.settings import set_connection
 from evangelizeit.connection_states import get_connection_states
 from evangelizeit.tests import fake_people
 from evangelizeit.tests.fake_church_site import make_contact
 from evangelizeit.tests.fake_people import APP, use_app, use_fake_people
 from evangelizeit.tests.people_contract import FUNCTIONS, get_problems
+from evangelizeit.tests.test_share import KEY, ShareTestCase, send
 from evangelizeit.tests.users import (
 	LEADER_USER,
 	MEMBER_A,
@@ -111,6 +113,17 @@ UNANSWERED = {
 	"Frappe has a fault in it": (ALL_APPS, give_all(read_a_missing_record)),
 	"a query takes too long": (ALL_APPS, give_all(Mock(side_effect=frappe.QueryTimeoutError))),
 }
+# What the member app opens for a leader. Everybody else gets a part of it.
+SCREENS = (
+	get_boot,
+	follow_up.get_follow_up,
+	follow_up.get_team,
+	numbers.get_numbers,
+	pages.get_share_tab,
+	visits.get_area_form,
+	visits.get_areas,
+	visits.get_my_visits,
+)
 
 
 @contextmanager
@@ -299,6 +312,28 @@ class TestEveryQuestion(ConnectionsTestCase):
 			with self.subTest(is_public=is_public), use_people(get_churches=lambda church=church: [church]):
 				self.assertIsNone(connections.get_public_church_title("TEST-01"))
 				self.assertEqual(connections.get_church_title("TEST-01"), "Test Church")
+
+
+class TestPages(ShareTestCase):
+	def test_every_page_opens_and_the_answer_of_a_friend_is_kept(self):
+		"""Also on a site with no name and no contact line of its own."""
+		frappe.db.set_single_value("Eit Settings", {"ministry_name": None, "contact_line": None})
+		self.enterContext(patch("frappe.deferred_insert.deferred_insert"))
+		for state, (hooks, functions) in {**UNANSWERED, "it refuses": (ALL_APPS, give_all(refuse))}.items():
+			with self.subTest(state), use_people(hooks, **functions):
+				with self.set_user("Guest"):
+					link = send()["withdraw_link"]
+				for path in ("/g/romans-road", "/g/yes", link):
+					self.open(path, k=KEY)
+
+				for user in (LEADER_USER, SYSTEM_MANAGER_USER):
+					with self.set_user(user):
+						for screen in SCREENS:
+							screen()
+
+				with self.set_user(SYSTEM_MANAGER_USER):
+					replies = follow_up.get_follow_up()["replies"]
+				self.assertIn(link, [reply["withdraw_link"] for reply in replies])
 
 
 class TestCall(ConnectionsTestCase):
