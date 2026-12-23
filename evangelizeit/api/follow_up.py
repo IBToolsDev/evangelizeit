@@ -4,7 +4,8 @@
 """Follow-up: the replies that wait for a first contact, for leaders and for the person who makes it.
 
 Everyone who may work a reply changes it only through these methods, under the lock of its row, so the job
-that hands replies over (jobs/hand_over.py) never works on the same reply at the same time.
+that hands replies over (jobs/hand_over.py) never works on the same reply at the same time. A person is a key
+here, never a login (evangelizeit.member).
 """
 
 from html import unescape
@@ -26,7 +27,7 @@ from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	can_lead,
 	withdraw,
 )
-from evangelizeit.member import MINOR
+from evangelizeit.member import MINOR, get_names, get_person_key, get_users_by_key
 from evangelizeit.roles import LEADER, SYSTEM_MANAGER, is_leader
 
 DOCTYPE = "Eit Response"
@@ -52,7 +53,8 @@ LIST_FIELDS = (
 	"hand_over_error",
 	"creation",
 )
-NOT_A_MEMBER = ("Guest", "Administrator")
+# The users who can make a first contact.
+MEMBERS = {"enabled": 1, "name": ("not in", ("Guest", "Administrator"))}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -76,7 +78,7 @@ def get_replies(rows: list) -> list[dict]:
 	tokens = get_titles(DOCTYPE, "withdraw_token", {row.name for row in rows})
 	helpers = get_helpers([row.name for row in rows if row.status not in OPEN_STATUSES])
 	people = {row.shared_by for row in rows} | {row.helper for row in rows} | set(helpers.values())
-	names = get_titles("User", "full_name", people)
+	names = get_names(people)
 	homes = connections.get_home_churches({row.church for row in rows})
 	titles = connections.get_church_titles(homes.values())
 	adult_ages = connections.get_adult_ages(homes.values())
@@ -107,8 +109,8 @@ def get_replies(rows: list) -> list[dict]:
 				# With its zone, so that "3 h ago" is right on a phone in another one.
 				"creation": row.creation.replace(tzinfo=site_zone).isoformat(timespec="seconds"),
 				"status": get_list_status(row),
-				"assigned_to": helper,
-				"assigned_name": names.get(helper) or "",
+				"assigned_to": get_person_key(helper) if helper else None,
+				"assigned_name": names.get(helper, ""),
 				"outcome": row.outcome or "",
 				"result_note": row.result_note or "",
 				"hand_over": row.hand_over,
@@ -199,17 +201,17 @@ def get_team() -> list[dict]:
 	While document sharing is off, only leaders can.
 	"""
 	frappe.only_for((LEADER, SYSTEM_MANAGER))
-	filters = {"enabled": 1, "name": ("not in", NOT_A_MEMBER)}
+	filters = MEMBERS
 	if is_sharing_off():
 		leaders = {*get_users_with_role(LEADER), *get_users_with_role(SYSTEM_MANAGER)}
 		filters = [["enabled", "=", 1], ["name", "in", [*leaders]]]
 
-	users = frappe.get_all("User", filters, ["name as value", "full_name as label"], order_by="full_name asc")
+	users = frappe.get_all("User", filters, pluck="name", order_by="full_name asc")
 	churches = connections.get_leader_churches(frappe.session.user)
-	if churches is None:
-		return users
+	if churches is not None:
+		users = [user for user in users if is_in_church(user, churches)]
 
-	return [user for user in users if is_in_church(user.value, churches)]
+	return [{"value": get_person_key(user), "label": name} for user, name in get_names(users).items()]
 
 
 def is_in_church(user: str, churches: list[str]) -> bool:
@@ -231,10 +233,11 @@ def is_sharing_off() -> bool:
 
 @frappe.whitelist(methods=["POST"])
 def assign(name: str, user: str) -> None:
-	"""A leader gives a reply to one person, who makes the first contact."""
+	"""A leader gives a reply to one person, who makes the first contact. *user* is the key of that person."""
 	reply = lock_open_reply(name, leaders_only=True)
-	check_helper(user, reply.church)
-	if reply.helper == user:
+	helper = get_users_by_key(frappe.get_all("User", MEMBERS, pluck="name")).get(user)
+	check_helper(helper, reply.church)
+	if reply.helper == helper:
 		return
 
 	now = now_datetime()
@@ -242,8 +245,8 @@ def assign(name: str, user: str) -> None:
 	reply.update(
 		{
 			"status": "Assigned",
-			"helper": user,
-			"reminded_at": now if user == frappe.session.user else None,
+			"helper": helper,
+			"reminded_at": now if helper == frappe.session.user else None,
 		}
 	)
 	if not reply.due_at or reply.due_at < now:
@@ -256,17 +259,17 @@ def assign(name: str, user: str) -> None:
 		{
 			"doctype": DOCTYPE,
 			"name": name,
-			"assign_to": [user],
+			"assign_to": [helper],
 			"description": _("A friend waits for your first contact."),
 			"date": reply.due_at.date(),
 			# As their own ToDo, so Frappe sends no notice with a link to the desk, which members cannot open.
-			"assigned_by": user,
+			"assigned_by": helper,
 		}
 	)
 
 
-def check_helper(user: str, church: str | None) -> None:
-	if user in NOT_A_MEMBER or not frappe.db.get_value("User", user, "enabled"):
+def check_helper(user: str | None, church: str | None) -> None:
+	if not user:
 		frappe.throw(_("This person cannot sign in, so choose someone else."))
 
 	if is_sharing_off() and not is_leader(user):

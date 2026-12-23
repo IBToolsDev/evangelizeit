@@ -22,6 +22,7 @@ from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
 	make_reply,
 )
 from evangelizeit.jobs.follow_up import blank_closed_replies, get_leaders, send_follow_up_reminders
+from evangelizeit.member import get_person_key
 from evangelizeit.numbers import get_numbers
 from evangelizeit.roles import LEADER
 from evangelizeit.tests.fake_church_site import FakeChurchSite
@@ -35,6 +36,7 @@ from evangelizeit.tests.users import (
 	MEMBER_B,
 	NORTH_LEADER,
 	SYSTEM_MANAGER_USER,
+	get_person_keys,
 	make_test_users,
 	make_user,
 )
@@ -120,7 +122,9 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 
 			with self.set_user(NORTH_LEADER):
 				self.assertRaises(frappe.PermissionError, follow_up.withdraw_reply, south.name)
-				self.assertRaises(frappe.PermissionError, follow_up.assign, south.name, NORTH_LEADER)
+				self.assertRaises(
+					frappe.PermissionError, follow_up.assign, south.name, get_person_key(NORTH_LEADER)
+				)
 				self.assertRaises(
 					frappe.PermissionError, frappe.get_doc("Eit Response", south.name).check_permission
 				)
@@ -185,7 +189,7 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 			):
 				self.assertRaises(frappe.PermissionError, method, other.name, *args)
 
-			self.assertRaises(frappe.PermissionError, follow_up.assign, mine.name, MEMBER_B)
+			self.assertRaises(frappe.PermissionError, follow_up.assign, mine.name, get_person_key(MEMBER_B))
 			self.assertRaises(frappe.PermissionError, follow_up.retry, mine.name)
 			self.assertRaises(frappe.PermissionError, follow_up.keep_here, mine.name)
 			self.assertRaises(frappe.PermissionError, follow_up.get_team)
@@ -273,8 +277,8 @@ class TestWorkingAReply(FollowUpTestCase):
 		reply = make_reply(shared_by=None)
 		notices = frappe.db.count("Notification Log")
 		with self.set_user(LEADER_USER):
-			follow_up.assign(reply.name, MEMBER_B)
-			follow_up.assign(reply.name, MEMBER_B)
+			follow_up.assign(reply.name, get_person_key(MEMBER_B))
+			follow_up.assign(reply.name, get_person_key(MEMBER_B))
 		self.assertEqual(get_open_todos(reply), [MEMBER_B])
 		self.assertEqual(self.list_names(MEMBER_B), [reply.name])
 		reply.reload()
@@ -282,7 +286,7 @@ class TestWorkingAReply(FollowUpTestCase):
 		self.assertEqual(frappe.db.count("Notification Log"), notices)
 
 		with self.set_user(LEADER_USER):
-			follow_up.assign(reply.name, MEMBER_A)
+			follow_up.assign(reply.name, get_person_key(MEMBER_A))
 		self.assertEqual(get_open_todos(reply), [MEMBER_A])
 		self.assertEqual(self.list_names(MEMBER_B), [])
 
@@ -309,12 +313,12 @@ class TestWorkingAReply(FollowUpTestCase):
 			with self.assertRaisesRegex(
 				frappe.ValidationError, "Only leaders can be assigned while document sharing is off."
 			):
-				follow_up.assign(reply.name, MEMBER_A)
+				follow_up.assign(reply.name, get_person_key(MEMBER_A))
 
-			team = [user["value"] for user in follow_up.get_team()]
-			self.assertIn(NORTH_LEADER, team)
-			self.assertNotIn(MEMBER_A, team)
-			follow_up.assign(reply.name, NORTH_LEADER)
+			team = [person["value"] for person in follow_up.get_team()]
+			self.assertIn(get_person_key(NORTH_LEADER), team)
+			self.assertNotIn(get_person_key(MEMBER_A), team)
+			follow_up.assign(reply.name, get_person_key(NORTH_LEADER))
 		self.assertEqual(get_open_todos(reply), [NORTH_LEADER])
 
 	def test_a_reply_goes_only_to_an_adult_of_its_church_who_can_sign_in(self):
@@ -334,10 +338,10 @@ class TestWorkingAReply(FollowUpTestCase):
 							self.subTest(church=church, user=user),
 							self.assertRaises(frappe.ValidationError),
 						):
-							follow_up.assign(reply.name, user)
-				team = [user["value"] for user in follow_up.get_team()]
-			self.assertLessEqual({LEADER_USER, SYSTEM_MANAGER_USER}, {*team})
-			self.assertNotIn(MEMBER_B, team)
+							follow_up.assign(reply.name, get_person_key(user))
+				team = {person["value"] for person in follow_up.get_team()}
+			self.assertLessEqual({*get_person_keys(LEADER_USER, SYSTEM_MANAGER_USER)}, team)
+			self.assertNotIn(get_person_key(MEMBER_B), team)
 			with self.set_user(NORTH_LEADER):
 				self.assertEqual(follow_up.get_team(), [])
 
@@ -357,7 +361,7 @@ class TestWorkingAReply(FollowUpTestCase):
 
 		with self.set_user(LEADER_USER):
 			row = follow_up.get_follow_up()["replies"][0]
-			self.assertEqual((row["status"], row["assigned_to"]), ("Contacted", MEMBER_A))
+			self.assertEqual((row["status"], row["assigned_to"]), ("Contacted", get_person_key(MEMBER_A)))
 			self.assertRaises(frappe.ValidationError, follow_up.close, reply.name, "No reply")
 
 	def test_a_leader_who_sends_a_close_twice_hears_no_error(self):
@@ -505,11 +509,11 @@ class TestJobs(FollowUpTestCase):
 	def test_who_takes_a_reply_gets_no_email_and_a_new_assignee_gets_one(self):
 		reply = make_reply(shared_by=None)
 		with self.set_user(LEADER_USER):
-			follow_up.assign(reply.name, LEADER_USER)
+			follow_up.assign(reply.name, get_person_key(LEADER_USER))
 		send_follow_up_reminders()
 		self.assertEqual(self.get_recipients(), [])
 		with self.set_user(LEADER_USER):
-			follow_up.assign(reply.name, MEMBER_B)
+			follow_up.assign(reply.name, get_person_key(MEMBER_B))
 		send_follow_up_reminders()
 		self.assertEqual(self.get_recipients(), [MEMBER_B])
 

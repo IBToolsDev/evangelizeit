@@ -9,6 +9,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from evangelizeit.api.boot import get_boot
+from evangelizeit.member import get_person_key
 from evangelizeit.tests.users import (
 	DESK_LEADER_USER,
 	LEADER_USER,
@@ -92,7 +93,14 @@ class TestBoot(IntegrationTestCase):
 		self.assertEqual(set(boot["member"]), MEMBER_KEYS)
 		self.assertEqual(set(boot["connections"]), {"people", "outreach", "church_finder"})
 		self.assertEqual(
-			boot["user"], {"name": MEMBER_A, "first_name": "Anna", "full_name": "Anna", "image": None}
+			boot["user"],
+			{
+				"name": MEMBER_A,
+				"key": get_person_key(MEMBER_A),
+				"first_name": "Anna",
+				"full_name": "Anna",
+				"image": None,
+			},
 		)
 		self.assertTrue(boot["csrf_token"])
 		self.assertEqual(frappe.parse_json(frappe.as_json(boot)), boot, "plain JSON")

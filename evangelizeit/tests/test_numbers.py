@@ -17,7 +17,14 @@ from evangelizeit.api import visits
 from evangelizeit.api.numbers import get_desk_total, get_numbers
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import use_fake_people
-from evangelizeit.tests.users import LEADER_USER, MEMBER_A, SYSTEM_MANAGER_USER, make_test_users, make_user
+from evangelizeit.tests.users import (
+	LEADER_USER,
+	MEMBER_A,
+	SYSTEM_MANAGER_USER,
+	get_person_keys,
+	make_test_users,
+	make_user,
+)
 
 MEMBERS = tuple(f"eit-numbers-{number}@example.com" for number in range(1, 7))
 M1, M2, M3, M4, M5, M6 = MEMBERS
@@ -375,7 +382,7 @@ class TestChurchesAndTeams(NumbersTestCase):
 			church.link(LEADER_USER, church="CHR-01", leader_churches=["CHR-01"])
 			grace = f"church:{church.id('CHR-01')}"
 			with self.set_user(SYSTEM_MANAGER_USER):
-				team = visits.save_team(TEAM_OF_FIVE, list(MEMBERS[:5]), is_new=True)
+				team = visits.save_team(TEAM_OF_FIVE, get_person_keys(*MEMBERS[:5]), is_new=True)
 				areas = [
 					self.save_area(street, church.id(church_id), team)
 					for street, church_id in (
