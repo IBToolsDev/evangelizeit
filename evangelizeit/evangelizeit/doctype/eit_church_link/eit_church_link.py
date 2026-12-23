@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
-from evangelizeit import connections, member
+from evangelizeit import connections
 
 ACTIVE = (connections.WAITING, connections.LINKED)
 
@@ -17,10 +17,11 @@ class EitChurchLink(Document):
 	def validate(self):
 		self.check_one_active_link()
 
-	def on_trash(self):
-		"""A Linked link that is deleted ends too, with its church website or alone."""
-		if self.status == connections.LINKED:
-			self.keep_age()
+	def on_update(self):
+		"""What the church website said last of the member's age counts, also after it cannot tell any more or
+		the link ended. So a member under the adult age does not turn into an adult by disconnecting."""
+		if self.user and self.age_status and self.has_value_changed("age_status"):
+			connections.keep_last(self.user, self.age_status)
 
 	def check_one_active_link(self) -> None:
 		"""One Waiting or Linked link for each user."""
@@ -33,7 +34,6 @@ class EitChurchLink(Document):
 
 	def unlink(self) -> None:
 		"""End the link. The hourly job tells the church website, then deletes the row."""
-		self.keep_age()
 		self.status = connections.UNLINKING
 		self.save(ignore_permissions=True)
 
@@ -51,12 +51,6 @@ class EitChurchLink(Document):
 
 	def get_full_id(self, church: str) -> str:
 		return f"{self.site}/{church}"
-
-	def keep_age(self) -> None:
-		"""What the church website said of the member's age still counts after the link ends. So a member under
-		the adult age does not turn into an adult by disconnecting."""
-		if self.user and self.age_status:
-			member.set_value(self.user, member.AGE, self.age_status)
 
 
 def link_member(user: str, host: str, member_key: str, facts: dict | None) -> None:
@@ -78,7 +72,7 @@ def forget_user(user, method=None) -> None:
 	"""User on_trash: no link or site keeps the user, so nothing stops the delete.
 
 	Each link loses the user and waits as Unlinking, so the hourly job tells the church website. A link of
-	a site that the church removed has no one to tell, so it goes at once and keeps no age for the user.
+	a site that the church removed has no one to tell, so it goes at once.
 	"""
 	removed = frappe.get_all(connections.SITE, {"status": connections.REMOVED_BY_THE_CHURCH}, pluck="name")
 	for link in frappe.get_all(connections.LINK, filters={"user": user.name}, fields=["name", "site"]):

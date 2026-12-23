@@ -16,15 +16,11 @@ NAME_ON_LINKS = "eit_name_on_links"
 SHARE_KEY = "eit_share_key"
 # The member has been on the Start screen.
 STARTED = "eit_started"
-# What a church website last said of the member's age, kept when their link to it ends.
-AGE = "eit_age"
 CONNECT_HIDDEN_UNTIL = "eit_connect_hidden_until"
 LAST_DIGEST_ON = "eit_last_digest_on"
 
 ADULT = "adult"
 MINOR = "minor"
-# While no church says from which age it counts someone as an adult.
-DEFAULT_ADULT_AGE = 18
 
 
 def get_value(user: str, key: str) -> str | None:

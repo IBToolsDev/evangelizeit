@@ -1,8 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Each party that takes replies has a yes of its own, and a reply keeps who has it (record_app) in place of
-the name of the record there.
+"""Each party that takes replies has a yes of its own, a reply keeps who has it (record_app) in place of the
+name of the record there, and what a church said about ages is where no login can write it.
 
 Safe to run twice. Frappe keeps the column of a field that is gone, so the old values are still here. A site
 that began after the change never had these columns.
@@ -10,7 +10,7 @@ that began after the change never had these columns.
 
 import frappe
 
-from evangelizeit import connections
+from evangelizeit import connections, member
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	FAILED,
 	NOT_NEEDED,
@@ -25,6 +25,7 @@ DOCTYPE = "Eit Response"
 def execute() -> None:
 	split_the_yes()
 	fill_record_app()
+	move_ages()
 
 
 def split_the_yes() -> None:
@@ -68,3 +69,17 @@ def get_record_app(row) -> str | None:
 	went = row.queued_at and row.hand_over in (QUEUED, FAILED, WITHDRAWING)
 	parts = connections.split_id(row.church) if went else None
 	return parts[0] if parts else None
+
+
+def move_ages() -> None:
+	"""When a link ended, a default of the member kept the last word of the church website. The word of a link
+	that lasts is newer, and one that is kept in the new place is the newest."""
+	old = {"defkey": "eit_age"}
+	links = {"status": connections.LINKED, "user": ("is", "set"), "age_status": ("is", "set")}
+	ages = dict(frappe.get_all("DefaultValue", old, ["parent", "defvalue"], as_list=True))
+	ages |= dict(frappe.get_all(connections.LINK, links, ["user", "age_status"], as_list=True))
+	for user, age in ages.items():
+		if age in (member.ADULT, member.MINOR) and not connections.keep_last(user, None):
+			connections.keep_last(user, age)
+
+	frappe.db.delete("DefaultValue", old)

@@ -9,6 +9,7 @@ from typing import Any, NamedTuple
 
 import frappe
 from frappe import _
+from frappe.utils import cint
 from rq.timeouts import JobTimeoutException
 
 from evangelizeit import member
@@ -164,6 +165,12 @@ REMOVED_BY_THE_CHURCH = "Removed by the church"
 LINKED = "Linked"
 UNLINKING = "Unlinking"
 
+# From which age somebody is an adult until a church says another one.
+ADULT_AGE = 18
+# What a church said last: the adult age of the app on this site, and the age of each login. The parent is no
+# login, so no login can write them.
+CHURCH_AGES = "eit_church_ages"
+
 # What a church says about a reply that went there. Any other word counts as no answer.
 STATUSES = WAITS, DONE, GONE, UNKNOWN = ("waiting", "done", "gone", "unknown")
 STATUS_BATCH = 100
@@ -266,25 +273,52 @@ def get_age_status(user: str) -> str | None:
 	EvangelizeIT never asks a member, so unknown counts as an adult.
 
 	It is a safety rule, so the app on this site is asked with its switch off too. The church website of the
-	member's link says it as well. The one that answers for this site comes first. When neither knows, what a
-	church website said before its link ended counts.
+	member's link says it as well. The one that answers for this site comes first. While neither can tell,
+	what a church said last counts.
 	"""
 	words = [ask(f"{PEOPLE}.get_age_status", user), get_linked_value(user, "age_status")]
 	if uses_church_sites():
 		words.reverse()
 
-	word = next((word for word in words if word in (member.ADULT, member.MINOR)), None)
-	return word or member.get_value(user, member.AGE)
+	return keep_last(user, next((word for word in words if word in (member.ADULT, member.MINOR)), None))
 
 
 def get_adult_age(church: str | None) -> int:
-	"""The age from which this church counts someone as an adult, a whole number above 0."""
+	"""The age from which this church counts someone as an adult, a whole number above 0. While the app on
+	this site cannot answer, its last number counts. The row of a church website keeps the last one there."""
 	if parts := split_id(church):
-		age = frappe.db.get_value(SITE, parts[0], "adult_age")
-	else:
-		age = ask(f"{PEOPLE}.get_adult_age")
+		return frappe.db.get_value(SITE, parts[0], "adult_age") or ADULT_AGE
 
-	return age if type(age) is int and age > 0 else member.DEFAULT_ADULT_AGE
+	age = ask(f"{PEOPLE}.get_adult_age")
+	return cint(keep_last("adult_age", str(age) if type(age) is int and age > 0 else None)) or ADULT_AGE
+
+
+def keep_last(key: str, answer: str | None) -> str | None:
+	"""What a church says now, else what it said last."""
+	kept = {"parent": CHURCH_AGES, "defkey": key}
+	last_answer = frappe.db.get_value("DefaultValue", kept, "defvalue", order_by="creation desc")
+	if answer and answer != last_answer and not frappe.flags.read_only:
+		# A new row, because set_default locks, and two requests at once would end in a deadlock.
+		frappe.defaults.add_default(key, answer, CHURCH_AGES)
+		frappe.local.flags.commit = True  # Frappe rolls a GET request back.
+
+	return answer or last_answer
+
+
+def forget_church() -> None:
+	"""For a site that asks no church any more. Nobody could end a kept "minor" there, so everybody counts as
+	an adult again, from the age of 18."""
+	frappe.defaults.clear_default(parent=CHURCH_AGES)
+
+
+def forget_login(user, method=None) -> None:
+	"""User on_trash: the next login with this address starts new."""
+	frappe.defaults.clear_default(user.name, parent=CHURCH_AGES)
+
+
+def move_login(user, method, old_name, *args) -> None:
+	"""User after_rename: it is the same individual with a new address, so a minor stays a minor."""
+	frappe.db.set_value("DefaultValue", {"parent": CHURCH_AGES, "defkey": old_name}, "defkey", user.name)
 
 
 def get_member_church(user: str | None) -> str | None:

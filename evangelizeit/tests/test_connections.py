@@ -10,12 +10,15 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import frappe
+from frappe.core.doctype.session_default_settings.session_default_settings import (
+	set_session_default_values,
+)
 from frappe.desk.form.load import run_onload
 from frappe.tests import IntegrationTestCase
 from frappe.tests.classes.context_managers import patch_hooks
 from rq.timeouts import JobTimeoutException
 
-from evangelizeit import connections, member
+from evangelizeit import connections
 from evangelizeit.api import guest
 from evangelizeit.api.settings import set_connection
 from evangelizeit.connection_states import get_connection_states
@@ -23,7 +26,14 @@ from evangelizeit.tests import fake_people
 from evangelizeit.tests.fake_church_site import make_contact
 from evangelizeit.tests.fake_people import APP, use_app, use_fake_people
 from evangelizeit.tests.people_contract import FUNCTIONS, get_problems
-from evangelizeit.tests.users import LEADER_USER, MEMBER_A, SYSTEM_MANAGER_USER, make_test_users
+from evangelizeit.tests.users import (
+	LEADER_USER,
+	MEMBER_A,
+	MEMBER_B,
+	SYSTEM_MANAGER_USER,
+	make_test_users,
+	make_user,
+)
 
 ALL_APPS = {
 	**fake_people.HOOKS,
@@ -114,7 +124,7 @@ class ConnectionsTestCase(IntegrationTestCase):
 
 	def setUp(self):
 		frappe.db.set_single_value("Eit Settings", {**SWITCHES_OFF, "contact_line": None})
-		member.set_value(MEMBER_A, member.AGE, None)
+		connections.forget_church()
 		self.log = self.enterContext(patch("frappe.deferred_insert.deferred_insert"))
 		self.forget_faults()
 		frappe.clear_messages()
@@ -313,6 +323,99 @@ class TestCall(ConnectionsTestCase):
 
 		with use_people(get_churches=deadlock):
 			self.assertRaises(frappe.QueryDeadlockError, connections.get_churches)
+
+
+class TestAges(ConnectionsTestCase):
+	"""Safety: what the church said last counts while it cannot tell, and no login can change it."""
+
+	def get_ages(self) -> tuple:
+		return connections.get_age_status(MEMBER_A), connections.get_adult_age(None)
+
+	def test_the_last_word_about_a_login_counts(self):
+		"""Only "adult" ends a "minor"."""
+		cases = (None, None), ("teen", None), ("minor", "minor"), (None, "minor"), ("teen", "minor")
+		with use_people():
+			for word, counts in (*cases, ("adult", "adult"), (None, "adult"), ("minor", "minor")):
+				with self.subTest(word=word):
+					fake_people.AGES[MEMBER_A] = word
+					self.assertEqual(connections.get_age_status(MEMBER_A), counts)
+
+			self.assertIsNone(connections.get_age_status(MEMBER_B))
+
+	def test_the_last_adult_age_counts(self):
+		with use_people() as app:
+			for age, counts in ((None, 18), (21, 21), (None, 21), (0, 21), ("16", 21), (True, 21), (16, 16)):
+				with self.subTest(age=age), patch.object(app, "get_adult_age", lambda age=age: age):
+					self.assertEqual(connections.get_adult_age(None), counts)
+
+	def test_the_ages_stay_while_the_church_cannot_answer(self):
+		"""With its switch off too, because nobody else could end a "minor"."""
+		with use_people() as app:
+			self.assertEqual(self.get_ages(), ("minor", 21))
+			for state, (hooks, functions) in {
+				**UNANSWERED,
+				"it refuses": (ALL_APPS, give_all(refuse)),
+			}.items():
+				for is_on in (True, False):
+					fake_people.set_switch(is_on)
+					with (
+						self.subTest(state=state, is_on=is_on),
+						patch_hooks(hooks),
+						patch.dict(vars(app), functions),
+					):
+						self.assertEqual(self.get_ages(), ("minor", 21))
+
+			connections.forget_church()
+			with patch_hooks(NO_APPS):
+				self.assertEqual(self.get_ages(), (None, 18))
+
+	def test_a_login_cannot_change_them(self):
+		"""Frappe lets each login write its own defaults."""
+		with use_people():
+			self.assertEqual(self.get_ages(), ("minor", 21))
+			fake_people.AGES.clear()
+			with self.set_user(MEMBER_A):
+				set_session_default_values({"eit_age": "adult", MEMBER_A: "adult"})
+				self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
+
+	def test_an_answer_that_a_page_asked_for_is_kept(self):
+		"""Frappe rolls a GET request back without this flag. The same answer again writes nothing."""
+		self.addCleanup(frappe.local.flags.pop, "commit", None)
+		with use_people():
+			for ask in (
+				lambda: connections.get_age_status(MEMBER_A),
+				lambda: connections.get_adult_age(None),
+			):
+				for is_new in (True, False):
+					frappe.local.flags.commit = False
+					ask()
+					self.assertEqual(frappe.local.flags.commit, is_new)
+
+	def test_a_page_opens_while_frappe_only_reads(self):
+		"""During an update the site still shows its pages, but nobody can write."""
+		with use_people(), patch.dict(frappe.flags, {"read_only": True}):
+			self.assertEqual(self.get_ages(), ("minor", 21))
+			self.assertFalse(frappe.db.exists("DefaultValue", {"parent": connections.CHURCH_AGES}))
+
+	def test_the_last_word_goes_with_the_login(self):
+		"""Deleted: the next login with this address starts new. A new address is the same person."""
+		old, new = "eit-old-address@example.com", "eit-new-address@example.com"
+		for leave, words in (
+			(lambda: frappe.delete_doc("User", old), (None, None, "minor")),
+			(lambda: frappe.rename_doc("User", old, new, force=True), (None, "minor", "minor")),
+		):
+			make_user(old, "Eunice")
+			with self.subTest(words=words), use_people():
+				for word in ("adult", "minor"):
+					fake_people.AGES.update({old: word, MEMBER_B: word})
+					self.assertEqual(connections.get_age_status(old), word)
+					self.assertEqual(connections.get_age_status(MEMBER_B), word)
+
+				leave()
+				fake_people.AGES.clear()
+				self.assertEqual(
+					tuple(connections.get_age_status(user) for user in (old, new, MEMBER_B)), words
+				)
 
 
 class TestWhatALeaderSees(ConnectionsTestCase):

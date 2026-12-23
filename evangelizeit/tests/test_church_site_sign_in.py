@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 import frappe
 from frappe.utils import add_to_date, now_datetime, set_request
 
-from evangelizeit import connections, member
+from evangelizeit import connections
 from evangelizeit.api import church_sites as api
 from evangelizeit.church_sites import client, errors, sign_in, web
 from evangelizeit.tests.fake_church_site import CHURCH_TEXT, FakeChurchSite, remove_site
@@ -427,7 +427,7 @@ class TestFinish(SignInTestCase):
 		self.sign_in(church, MEMBER_A)
 
 		self.assertEqual(frappe.db.get_value(connections.LINK, old.name, "status"), "Unlinking")
-		self.assertEqual(member.get_value(MEMBER_A, member.AGE), "minor")
+		self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
 		first = get_link(MEMBER_A)
 		self.assertEqual(first.site, church.host)
 

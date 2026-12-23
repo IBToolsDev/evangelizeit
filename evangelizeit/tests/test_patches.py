@@ -8,8 +8,11 @@ import uuid
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from evangelizeit import connections
 from evangelizeit.patches.v0_1 import move_connection_data
+from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
+from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, SYSTEM_MANAGER_USER, make_test_users
 
 GRACE = "grace.example.org"
 # Fields that are gone. Frappe leaves their columns on a site that had them.
@@ -72,6 +75,34 @@ class TestMoveConnectionData(IntegrationTestCase):
 			with self.subTest(hand_over=hand_over, church=church, record=record):
 				found = frappe.db.get_value("Eit Response", name, ["hand_over", "record_app"])
 				self.assertEqual(found, (hand_over, record_app))
+
+	def test_the_ages_move_to_where_no_login_can_write_them(self):
+		"""The word of a link that lasts is newer, and one that is kept already is the newest."""
+		make_test_users()
+		cases = (
+			# The member's own default, the word of the link, the kept word, and the one that counts.
+			(MEMBER_A, "minor", None, None, "minor"),
+			(MEMBER_B, "adult", "minor", None, "minor"),
+			(LEADER_USER, None, "minor", "adult", "adult"),
+			(SYSTEM_MANAGER_USER, "17", None, None, None),
+		)
+		with FakeChurchSite() as church:
+			for user, default, linked, _kept, _counts in cases:
+				church.link(user, age=linked)
+				frappe.defaults.set_user_default("eit_age", default, user)
+
+			connections.forget_church()
+			for user, _default, _linked, kept, _counts in cases:
+				connections.keep_last(user, kept)
+
+			for _run in range(2):
+				move_connection_data.execute()
+
+		for user, *_words, counts in cases:
+			with self.subTest(user=user):
+				self.assertEqual(connections.keep_last(user, None), counts)
+
+		self.assertFalse(frappe.db.exists("DefaultValue", {"defkey": "eit_age"}))
 
 	def test_a_withdrawal_that_nobody_can_get_is_over(self):
 		name = add_reply(hand_over="Withdrawing", church="CHR-01", record=None, queued_at="2026-12-20")

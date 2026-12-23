@@ -127,7 +127,6 @@ class TestGuestPage(ShareTestCase):
 
 	def test_until_a_member_chooses_the_name_shows_unless_they_are_under_the_adult_age(self):
 		member.set_value(MEMBER_A, member.NAME_ON_LINKS, None)
-		member.set_value(MEMBER_A, member.AGE, None)
 		for age, is_shown in (("adult", True), ("minor", False), (None, True)):
 			with self.subTest(age=age), use_fake_people(ages={MEMBER_A: age}):
 				self.assertEqual(get_member(MEMBER_A)["name_on_links"], is_shown)

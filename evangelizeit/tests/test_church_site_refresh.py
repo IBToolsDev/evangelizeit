@@ -9,7 +9,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import now_datetime
 
-from evangelizeit import connections, member
+from evangelizeit import connections
 from evangelizeit.jobs import church_sites
 from evangelizeit.jobs.church_sites import refresh
 from evangelizeit.tests.fake_church_site import FakeChurchSite, make_contact, remove_site
@@ -320,4 +320,4 @@ class TestAlone(ChurchSiteTestCase):
 			refresh()
 
 		send.assert_not_called()
-		self.assertIsNone(member.get_value(MEMBER_A, member.AGE))
+		self.assertIsNone(connections.get_age_status(MEMBER_A))

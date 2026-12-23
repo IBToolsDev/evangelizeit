@@ -5,8 +5,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, today
 
-from evangelizeit import member
 from evangelizeit.private import PrivateRecordError
+from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import MEMBER_A, make_test_users
 
 
@@ -46,12 +46,9 @@ class IntegrationTestEitFriend(IntegrationTestCase):
 		self.assertEqual(getdate(friend.keep_until), getdate(add_days(today(), 30)))
 
 	def test_a_member_under_18_keeps_the_list_on_the_phone(self):
-		member.set_value(MEMBER_A, member.AGE, member.MINOR)
-		self.addCleanup(member.set_value, MEMBER_A, member.AGE, None)
-
 		with (
+			use_fake_people(ages={MEMBER_A: "minor"}),
 			self.set_user(MEMBER_A),
-			self.patch_hooks({"ibt_people_provider": []}),
 			self.assertRaises(PrivateRecordError),
 		):
 			add_friend("Josh")

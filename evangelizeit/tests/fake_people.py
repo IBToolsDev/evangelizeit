@@ -12,6 +12,7 @@ import frappe
 from frappe.tests.classes.context_managers import patch_hooks
 from frappe.utils import validate_email_address, validate_phone_number
 
+from evangelizeit import connections
 from evangelizeit.tests.people_contract import FUNCTIONS, LATER_FUNCTIONS
 
 APP = "fakechurch"
@@ -145,7 +146,7 @@ def use_fake_people(
 ):
 	"""The fake is on the site for the block, with the yes of a leader when *connect* is set. functions
 	replace its own, None takes one away. It gives the module that the site sees, so a test can also change it
-	inside the block."""
+	inside the block. What it said about ages goes with it."""
 	for state, values in (
 		(AGES, ages),
 		(MEMBER_CHURCHES, member_churches),
@@ -164,6 +165,7 @@ def use_fake_people(
 			yield fake
 		finally:
 			set_switch(False)
+			connections.forget_church()
 
 
 @contextmanager
