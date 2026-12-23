@@ -43,6 +43,26 @@ DESK_USER = "eit-desk-user@example.com"
 FRIEND_WORDS = ("Maria", "maria@example.com", "Oak Street", "hope")
 
 
+def make_email_account() -> None:
+	"""One that sends, or Frappe queues no email."""
+	if frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
+		return
+
+	account = frappe.get_doc(
+		{
+			"doctype": "Email Account",
+			"email_account_name": "_Test Eit Outgoing",
+			"email_id": "church@example.com",
+			"enable_outgoing": 1,
+			"default_outgoing": 1,
+			"smtp_server": "smtp.example.com",
+		}
+	)
+	account.flags.no_smtp_authentication = True
+	account.flags.ignore_validate = True
+	account.insert(ignore_permissions=True, ignore_mandatory=True)
+
+
 class FollowUpTestCase(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
@@ -405,20 +425,7 @@ class TestJobs(FollowUpTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.db.delete("Email Queue")
-		if not frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):
-			account = frappe.get_doc(
-				{
-					"doctype": "Email Account",
-					"email_account_name": "_Test Eit Outgoing",
-					"email_id": "church@example.com",
-					"enable_outgoing": 1,
-					"default_outgoing": 1,
-					"smtp_server": "smtp.example.com",
-				}
-			)
-			account.flags.no_smtp_authentication = True
-			account.flags.ignore_validate = True
-			account.insert(ignore_permissions=True, ignore_mandatory=True)
+		make_email_account()
 		self.addCleanup(setattr, frappe.local, "outgoing_email_account", {})
 
 	def get_recipients(self) -> list[str]:

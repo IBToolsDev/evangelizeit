@@ -1,12 +1,14 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import frappe
 from frappe import _
 from frappe.desk.form.assign_to import close_all_assignments
 from frappe.model import optional_fields
+from frappe.model.delete_doc import delete_dynamic_links
 from frappe.model.document import Document
 from frappe.utils import (
 	add_days,
@@ -18,6 +20,7 @@ from frappe.utils import (
 	validate_email_address,
 	validate_phone_number,
 )
+from frappe.utils.global_search import sync_global_search
 
 from evangelizeit import connections
 from evangelizeit.church_sites import errors
@@ -54,6 +57,7 @@ FRIEND_FIELDS = (
 	"address",
 	"wants",
 	"message",
+	"consent_wording",
 	"source_label",
 	"result_note",
 	"hand_over_error",
@@ -77,13 +81,22 @@ APP_FIELDS = (
 	"withdraw_asked_at",
 	"withdraw_token",
 )
-# What people can add to a reply. It can name the friend, so it goes when the reply is blanked.
+# What people and Frappe add to a reply, or to something that was added. It can name the friend, so it goes
+# when the reply is blanked. The files come first, because Frappe writes a comment for each one that goes.
 ADDED_DOCTYPES = (
 	("File", "attached_to_doctype", "attached_to_name"),
 	("Communication", "reference_doctype", "reference_name"),
+	("Email Queue", "reference_doctype", "reference_name"),
 	("ToDo", "reference_type", "reference_name"),
 	("Comment", "reference_doctype", "reference_name"),
 	("Tag Link", "document_type", "document_name"),
+	("Reminder", "reminder_doctype", "reminder_docname"),
+	("Milestone", "reference_type", "reference_name"),
+	("Automation Run", "reference_doctype", "reference_name"),
+	("Automation Trigger Queue", "ref_doctype", "ref_name"),
+	("Automation Event Subscription", None, "run"),
+	("Webhook Request Log", "reference_doctype", "reference_document"),
+	("Error Log", "reference_doctype", "reference_name"),
 )
 
 
@@ -120,6 +133,11 @@ class EitResponse(Document):
 		if self.status not in OPEN_STATUSES and self.has_value_changed("status"):
 			close_all_assignments(self.doctype, self.name, ignore_permissions=True)
 
+		if self.is_blank:
+			# The friend can be signed in, and a version would keep the texts.
+			self.db_set({"owner": "Guest", "modified_by": "Guest"}, update_modified=False)
+			self.flags.ignore_version = True
+
 	def after_insert(self):
 		if self.status == "Assigned":
 			self.assign_to_sharer()
@@ -128,9 +146,9 @@ class EitResponse(Document):
 		if self.hand_over == WITHDRAWING and not self.flags.ignore_permissions:
 			frappe.throw(_("The church does not know yet that this friend withdrew. Please delete it later."))
 
-	def after_delete(self):
-		"""Frappe writes a Deleted Document next. It must not tell who the friend was."""
-		self.clear_details()
+		# Frappe would keep the emails, and write the reply into a Deleted Document.
+		self.blank()
+		self.update({"owner": "Guest", "modified_by": "Guest"})
 
 	def set_source(self) -> None:
 		"""The guest page names the sharer itself. A member adds replies only as the one who shares."""
@@ -353,7 +371,7 @@ class EitResponse(Document):
 			frappe.throw(_("To withdraw this reply, use its delete link or Follow-up in the app."))
 
 	def blank(self, keep_wants: bool = False) -> None:
-		"""Remove everything that tells who the friend is or what the friend said, also what people added.
+		"""Remove everything that tells who the friend is or what the friend said, also what was added.
 
 		After 30 days the reply keeps what the friend asked for (keep_wants). A withdrawal keeps nothing.
 		"""
@@ -361,10 +379,12 @@ class EitResponse(Document):
 		self.clear_details()
 		self.wants = wants if keep_wants else None
 		self.helper = None
-		for doctype, type_field, name_field in ADDED_DOCTYPES:
-			filters = {type_field: self.doctype, name_field: self.name}
-			for name in frappe.get_all(doctype, filters, pluck="name"):
-				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True, delete_permanently=True)
+		start = now_datetime()
+		sync_global_search()  # A text that waits for the search index would come back after this.
+		delete_added(self.doctype, self.name, self.creation)
+		# For each of them Frappe notes who deleted it, and that can be the friend.
+		notes = {"comment_type": "Deleted", "owner": frappe.session.user, "creation": (">=", start)}
+		frappe.db.delete("Comment", {"name": ("in", frappe.get_all("Comment", notes, pluck="name"))})
 
 		# A save does not write these, and a tag can name the friend.
 		desk_fields = {"_user_tags": None, "_comments": None, "_assign": None}
@@ -382,6 +402,35 @@ class EitResponse(Document):
 			frappe.delete_doc(
 				"Eit Response", name, force=True, ignore_permissions=True, delete_permanently=True
 			)
+
+
+def delete_added(doctype: str, name: str, since: datetime) -> None:
+	"""Delete what people and Frappe added to this record, and to that: an answer sent from the form of an
+	email names the email, not the reply. Nothing about the reply is older than *since*."""
+	for added_doctype, type_field, name_field in ADDED_DOCTYPES:
+		# In its on_trash, Frappe lets nobody but Administrator delete an email that was sent.
+		options = {"ignore_on_trash": added_doctype == "Email Queue", "delete_permanently": True}
+		filters = {type_field: doctype, name_field: name} if type_field else {name_field: name}
+		for added in frappe.get_all(added_doctype, filters, pluck="name"):
+			delete_added(added_doctype, added, since)
+			frappe.delete_doc(added_doctype, added, force=True, ignore_permissions=True, **options)
+
+	delete_dynamic_links(doctype, name)
+	frappe.db.delete("__global_search", {"doctype": doctype, "name": name})
+
+	# A form that failed, and what somebody deleted by hand, name this record only inside their JSON.
+	inside = ("like", f'%"{name}%')
+	frappe.db.delete("Error Log", {"creation": (">=", since), "metadata": inside})
+	# Only these doctypes: their names are random, so nothing else holds such a name.
+	added_doctypes = [added_doctype for added_doctype, *_fields in ADDED_DOCTYPES]
+	deleted = frappe.get_all(
+		"Deleted Document",
+		{"creation": (">=", since), "deleted_doctype": ("in", added_doctypes), "data": inside},
+		["name", "deleted_doctype", "deleted_name"],
+	)
+	for row in deleted:
+		frappe.db.delete("Deleted Document", {"name": row.name})
+		delete_added(row.deleted_doctype, row.deleted_name, since)
 
 
 def is_contact(value: str) -> bool:

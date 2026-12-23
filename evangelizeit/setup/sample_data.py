@@ -278,7 +278,6 @@ def date_reply(name: str, arrived: datetime, hours: int | None) -> None:
 def delete_replies(members: list[str]) -> None:
 	theirs = {"shared_by": ("in", members), "owner": ("in", members)}
 	for name in frappe.get_all("Eit Response", or_filters=theirs, pluck="name"):
-		frappe.db.delete("ToDo", {"reference_type": "Eit Response", "reference_name": name})
 		frappe.delete_doc("Eit Response", name, force=True, ignore_permissions=True, delete_permanently=True)
 
 
