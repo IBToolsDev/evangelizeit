@@ -359,6 +359,7 @@ class TestSameSite(HandOverTestCase):
 			reply.db_set("reminded_at", add_days(now_datetime(), -2))
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
 			self.assertEqual(fake_people.RECORDS[reply.name]["status"], "gone")
+			self.assertFalse(frappe.db.exists("ToDo", {"reference_name": reply.name, "status": "Open"}))
 
 	def test_a_withdrawal_that_the_church_app_refuses_goes_to_the_leaders_at_once(self):
 		"""The place in the Error Log says why, because nobody else reads the words of the church app."""
