@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-19 23:00:00.000000",
- "description": "EvangelizeIT settings for the whole site: replies, privacy, consent and connections to other IBTools apps.",
+ "description": "Evangelizeit settings for the whole site: replies, privacy, consent and connections to other IBTools apps.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -144,7 +144,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-20 23:40:00.000000",
+ "modified": "2026-12-22 19:50:47.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Settings",

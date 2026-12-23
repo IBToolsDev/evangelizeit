@@ -38,7 +38,7 @@ SIGNATURE = re.compile(r"v1=[0-9a-f]{64}")
 MEMBER_KEY = re.compile(r"[A-Za-z0-9_-]{22,64}")
 SIGNATURE_HEADERS = ("X-Ibt-Site", "X-Ibt-Time", "X-Ibt-Nonce", "X-Ibt-Signature")
 # The text of an error answer. The layer must never keep it or show it.
-CHURCH_TEXT = "Text of the church website that EvangelizeIT must not keep"
+CHURCH_TEXT = "Text of the church website that Evangelizeit must not keep"
 HTTP_STATUSES = {
 	**dict.fromkeys(
 		("ConnectedSitesOff", "NotAConnectToken", "SiteWaiting", "SiteStopped", "SiteRefused", "NotInChurch"),
@@ -552,7 +552,7 @@ def make_contact(church: str | None = None, **values) -> dict:
 		"address": None,
 		"message": "Please pray for my family.",
 		"wants": ["pray", "visit"],
-		"how_heard": "EvangelizeIT: The Romans Road",
+		"how_heard": "Evangelizeit: The Romans Road",
 		"church": church,
 		"language": "en",
 		"church_news": False,

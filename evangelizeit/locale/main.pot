@@ -1,14 +1,14 @@
-# Translations template for EvangelizeIT.
+# Translations template for Evangelizeit.
 # Copyright (C) 2026 IBTools
-# This file is distributed under the same license as the EvangelizeIT project.
+# This file is distributed under the same license as the Evangelizeit project.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: EvangelizeIT VERSION\n"
+"Project-Id-Version: Evangelizeit VERSION\n"
 "Report-Msgid-Bugs-To: church@meichthys.com\n"
-"POT-Creation-Date: 2026-12-22 18:11-0504\n"
-"PO-Revision-Date: 2026-12-22 18:11-0504\n"
+"POT-Creation-Date: 2026-12-23 00:52+0000\n"
+"PO-Revision-Date: 2026-12-23 00:52+0000\n"
 "Last-Translator: church@meichthys.com\n"
 "Language-Team: church@meichthys.com\n"
 "MIME-Version: 1.0\n"
@@ -1412,30 +1412,33 @@ msgstr ""
 msgid "Evangelism Leader"
 msgstr ""
 
-#. Title of a Sidebar
 #. Name of a Workspace
-#: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:194
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:14
 msgid "EvangelizeIT"
 msgstr ""
 
+#. Title of a Sidebar
+#: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:194
+msgid "Evangelizeit"
+msgstr ""
+
 #. Name of a Kanban board for Eit Response
 #: evangelizeit/evangelizeit/doctype/eit_response/kanban_board/evangelizeit_replies.json:108
-msgid "EvangelizeIT Replies"
+msgid "Evangelizeit Replies"
 msgstr ""
 
 #: frontend/src/main.ts:41
-msgid "EvangelizeIT could not open. Check your signal, then try again."
+msgid "Evangelizeit could not open. Check your signal, then try again."
 msgstr ""
 
 #. Description of a DocType
 #: evangelizeit/evangelizeit/doctype/eit_settings/eit_settings.json:4
-msgid "EvangelizeIT settings for the whole site: replies, privacy, consent and connections to other IBTools apps."
+msgid "Evangelizeit settings for the whole site: replies, privacy, consent and connections to other IBTools apps."
 msgstr ""
 
 #: frontend/src/parts/ConnectionsList.vue:118
 #, python-brace-format
-msgid "EvangelizeIT stops sending anything to {0}. What it sent before stays there."
+msgid "Evangelizeit stops sending anything to {0}. What it sent before stays there."
 msgstr ""
 
 #. Option for the 'Side' (Select) field in DocType 'Eit Area Street'
@@ -2507,7 +2510,7 @@ msgstr ""
 
 #. Description of the 'Hand-over' (Select) field in DocType 'Eit Response'
 #: evangelizeit/evangelizeit/doctype/eit_response/eit_response.json:258
-msgid "Not needed: the reply stays in EvangelizeIT. Waiting: it goes to the church after the first contact. The job hands over Queued replies and sends the withdrawal of Withdrawing replies."
+msgid "Not needed: the reply stays in Evangelizeit. Waiting: it goes to the church after the first contact. The job hands over Queued replies and sends the withdrawal of Withdrawing replies."
 msgstr ""
 
 #: frontend/src/parts/ConnectCard.vue:13
@@ -2680,7 +2683,7 @@ msgid "Only members of the team can get this area."
 msgstr ""
 
 #: evangelizeit/jobs/follow_up.py:131 evangelizeit/jobs/reminders.py:110
-msgid "Open EvangelizeIT"
+msgid "Open Evangelizeit"
 msgstr ""
 
 #: frontend/src/screens/Street.vue:34
@@ -4223,7 +4226,7 @@ msgid "This visit came after an active Do not visit at the door: a leader made i
 msgstr ""
 
 #: evangelizeit/connections.py:86
-msgid "This website cannot connect to EvangelizeIT."
+msgid "This website cannot connect to Evangelizeit."
 msgstr ""
 
 #: frontend/src/screens/People.vue:115
@@ -4854,7 +4857,7 @@ msgstr ""
 
 #. Option for the 'Rights' (Select) field in DocType 'Eit Page'
 #: evangelizeit/evangelizeit/doctype/eit_page/eit_page.json:135
-msgid "Written for EvangelizeIT"
+msgid "Written for Evangelizeit"
 msgstr ""
 
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Response'

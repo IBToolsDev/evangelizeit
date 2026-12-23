@@ -3,7 +3,7 @@
 
 """Translation extraction that Frappe's own extractors miss (see babel_extractors.csv).
 
-A copy of churchit's extract_vue: EvangelizeIT never imports another app.
+A copy of churchit's extract_vue: Evangelizeit never imports another app.
 """
 
 import re

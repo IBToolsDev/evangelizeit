@@ -266,7 +266,7 @@ class EitResponse(Document):
 			"address": self.address or None,
 			"message": self.message or None,
 			"wants": (self.wants or "").split(),
-			"how_heard": f"EvangelizeIT: {source}"[:140] if source else "EvangelizeIT",
+			"how_heard": f"Evangelizeit: {source}"[:140] if source else "Evangelizeit",
 			"church": self.church or None,
 			"language": self.language or None,
 			"church_news": bool(self.church_news),

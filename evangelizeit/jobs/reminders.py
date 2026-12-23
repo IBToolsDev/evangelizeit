@@ -107,7 +107,7 @@ def get_digest_lines(user: str, counts: dict, lang: str | None) -> list[str]:
 
 def send_digest(email: str, lines: list[str], lang: str | None) -> None:
 	message = "".join(f"<p>{escape_html(line)}</p>" for line in lines)
-	message += f'<p><a href="{get_app_url()}">{_("Open EvangelizeIT", lang)}</a></p>'
+	message += f'<p><a href="{get_app_url()}">{_("Open Evangelizeit", lang)}</a></p>'
 	message += (
 		f"<p>{_('To stop these emails, turn off Prayer reminder in the app, under your name.', lang)}</p>"
 	)

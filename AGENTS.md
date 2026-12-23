@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for anyone, person or agent, who changes EvangelizeIT. `README.md` says what the app does and how
+Notes for anyone, person or agent, who changes Evangelizeit. `README.md` says what the app does and how
 to install it. This file holds the rules you can't see in a diff. When you break one, nothing fails right
 away: a private list leaks, or a site without churchit stops working. So read it before you add a doctype,
 a field, a hook, an endpoint, a job or a guest page.
@@ -23,10 +23,9 @@ a field, a hook, an endpoint, a job or a guest page.
 | `evangelizeit/www/` | `/evangelize` (the shell of the member app) and the guest pages under `/g/`. |
 | `frontend/` | The member app (Vue and frappe-ui). The build writes `evangelizeit/public/frontend/` and `evangelizeit/www/evangelize.html`, and git ignores both. |
 | `frontend/src/data/phone.ts`, `outbox.ts` | What a member's phone keeps, and what waits there to be sent. |
-| `docs/screenshots.py` | Takes the screenshots that ibtools.org loads from `docs/assets/screenshots/` on develop. Keep their names. |
+| `docs/screenshots.py` | Takes the pictures of the manual into `evangelizeit/public/manual/`, and those that ibtools.org loads from `docs/assets/screenshots/` on develop. Keep their names. |
 | `evangelizeit/tests/` | Tests that cover more than one doctype. `test_privacy.py` checks the rules below. |
 | `manual/` | The user manual, in the format that Frappe Wiki syncs from a repository. |
-| `docs/screenshots.py` | Takes the pictures of the manual into `evangelizeit/public/manual/`. |
 
 ## Private records
 
@@ -83,8 +82,8 @@ with desk access.
 
 ## Connections to other IBTools apps
 
-EvangelizeIT is complete on a site with only Frappe and EvangelizeIT. Every feature works without another
-app: replies stay in EvangelizeIT, every member counts as an adult, reminders go out by email, and the site
+Evangelizeit is complete on a site with only Frappe and Evangelizeit. Every feature works without another
+app: replies stay in Evangelizeit, every member counts as an adult, reminders go out by email, and the site
 counts as one church.
 
 - `connections.py` is the only way to a church. It answers the same whether churchit is on this site or
@@ -107,8 +106,8 @@ counts as one church.
 | `ibt_people_provider` | churchit | Takes over replies, and knows the adult age, a member's age and church, phone notifications and the contact line |
 | `ibt_palette_style` | churchit | The colors of the church's website |
 | `ibt_church_finder` | missionsit | Churches near the friend, on the guest page |
-| `ibt_outreach_page` | missionsit | Tells EvangelizeIT that there is an Outreach page to connect to |
-| `ibt_outreach_totals` | EvangelizeIT | A member's own totals, for the missionsit Outreach page |
+| `ibt_outreach_page` | missionsit | Tells Evangelizeit that there is an Outreach page to connect to |
+| `ibt_outreach_totals` | Evangelizeit | A member's own totals, for the missionsit Outreach page |
 
 A people provider module sets `INTERFACE = 1`. A provider with any other value counts as no provider.
 
@@ -201,6 +200,9 @@ A drawing helps a screen say one thing. Keep them few: at most one on a screen, 
 
 ## Words
 
+- The app is called Evangelizeit, with a small "it", like every IBTools app. "EvangelizeIT" stays only where
+  it is an identifier: the module, the names of the workspace, sidebar and number cards, and what churchit
+  receives (`APP` in `church_sites/client.py`, and `source_app`). Churchit refuses any other spelling.
 - Every string a user sees goes through `_()` in Python and Jinja, and `__()` in the frontend.
 - Write naturally, the way you would explain it to a colleague: plain words, sentences that flow, and no
   more detail than the reader needs. Text that a user sees stays short. Use US spelling, and never an em

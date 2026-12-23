@@ -1,7 +1,7 @@
 {
 	"id": "/evangelize",
-	"name": "EvangelizeIT",
-	"short_name": "EvangelizeIT",
+	"name": "Evangelizeit",
+	"short_name": "Evangelizeit",
 	"description": "Pray for the people near you, share the gospel and follow up with your church.",
 	"start_url": "/evangelize",
 	"scope": "/evangelize",

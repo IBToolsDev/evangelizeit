@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Sample data for trying out EvangelizeIT: a leader, members, a team, a street to walk and 8 weeks of work.
+"""Sample data for trying out Evangelizeit: a leader, members, a team, a street to walk and 8 weeks of work.
 
 Every person is made up and has an example.com address, and no login has a password. Run it from the
 command line:

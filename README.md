@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="./docs/evangelizeit-logo.svg" alt="EvangelizeIT logo" width="128" height="128" />
+<img src="./docs/evangelizeit-logo.svg" alt="Evangelizeit logo" width="128" height="128" />
 
-# EvangelizeIT
+# Evangelizeit
 
 **Follow up every conversation about the gospel.**
 
@@ -12,7 +12,7 @@ Personal evangelism · part of the [IBTools](https://github.com/IBToolsDev) suit
 
 ## What it is for
 
-EvangelizeIT helps church members tell their friends about Jesus Christ and follow up faithfully. You
+Evangelizeit helps church members tell their friends about Jesus Christ and follow up faithfully. You
 pray for a few friends each day, note how a talk went and share a gospel page. A friend can answer on
 that page and ask the church for help. Leaders see who still needs a first contact, plan door-to-door
 visits, and see how the work is going in totals, never in names.
@@ -41,7 +41,7 @@ names. The app comes in English and Spanish.
 
 ### A library to share
 
-EvangelizeIT comes with public-domain tracts, short books and Scripture, such as "All of Grace" by
+Evangelizeit comes with public-domain tracts, short books and Scripture, such as "All of Grace" by
 C. H. Spurgeon and the Gospel of John. Every author died before 1956 and every work was first published
 before 1931, so your church can print and share them freely. Scripture is the King James Version, or the
 World English Bible on sites in the United Kingdom, where the Crown still holds the rights to the KJV.
@@ -56,30 +56,30 @@ run the server can still reach every record, and backups keep copies until they 
 
 ## On its own or with other IBTools apps
 
-EvangelizeIT is complete on a site with only Frappe and EvangelizeIT. Replies stay in EvangelizeIT,
+Evangelizeit is complete on a site with only Frappe and Evangelizeit. Replies stay in Evangelizeit,
 reminders go out by email, and the whole site counts as one church.
 
-If your church also uses Churchit or MissionsIT, connecting them takes a tap or two, in the app under
+If your church also uses Churchit or Missionsit, connecting them takes a tap or two, in the app under
 your name or in the desk in **Eit Settings**. Every connection stays off until someone turns it on.
 
 | App | What you get when you connect it |
 | --- | --- |
 | [Churchit](https://churchit.app) | After the first contact, each friend who replied arrives in your church's follow-up as a Connection Card, and leaders see the replies of their own church. |
-| [MissionsIT](https://github.com/IBToolsDev/missionsit) | Your own totals show on the MissionsIT Outreach page, and a guest page can show churches near your friend. |
+| [Missionsit](https://github.com/IBToolsDev/missionsit) | Your own totals show on the Missionsit Outreach page, and a guest page can show churches near your friend. |
 
 Your church's Churchit can be on this site or on a website of its own. If it's on its own website, enter
 its address in the app and sign in there. The church office approves the connection once, and after that
 each member can link their own account. When both apps are on one site, reminders can also come as phone
-notifications, and members find EvangelizeIT in the menu of the Churchit member app.
+notifications, and members find Evangelizeit in the menu of the Churchit member app.
 
 ## Install
 
-EvangelizeIT is a [Frappe Framework](https://frappe.io/framework) app. It needs Frappe 16.50 or later. On
+Evangelizeit is a [Frappe Framework](https://frappe.io/framework) app. It needs Frappe 16.50 or later. On
 a live site, use 16.55 or later: before that, a page can show a server error when many people sign in at
 the same moment. The build makes the member app, so the server needs Node and Yarn, as for every Frappe
 app with a front end.
 
-If the site has Churchit, update Churchit too. EvangelizeIT works next to an older Churchit, but the two don't
+If the site has Churchit, update Churchit too. Evangelizeit works next to an older Churchit, but the two don't
 connect.
 
 On a [Pilot](https://github.com/frappe/pilot) bench:
@@ -109,7 +109,7 @@ The [manual](manual/README.md) has a part for everyone who uses the app:
 - [For Members](manual/members/)
 - [For Leaders](manual/leaders/)
 - [For Page Editors](manual/page-editors/)
-- [Connections](manual/connections/) to Churchit and MissionsIT
+- [Connections](manual/connections/) to Churchit and Missionsit
 
 ## Screenshots
 

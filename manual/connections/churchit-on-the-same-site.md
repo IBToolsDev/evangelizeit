@@ -15,7 +15,7 @@ From then on:
 
 - The app and the pages for friends use the colors of your church's website.
 
-- Members find EvangelizeIT in the menu of the member portal.
+- Members find Evangelizeit in the menu of the member portal.
 
 To end it, tap **Disconnect**. What already went to the church stays there.
 

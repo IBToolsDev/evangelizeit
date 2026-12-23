@@ -3,7 +3,7 @@ title: Churchit on Its Own Website
 emoji: 🌐
 sidebar_position: 3
 ---
-EvangelizeIT and Churchit don't have to be on one site. If your church's Churchit has an address of its own, you can connect the two over the internet. You sign in on the church's website, and EvangelizeIT never sees your password.
+Evangelizeit and Churchit don't have to be on one site. If your church's Churchit has an address of its own, you can connect the two over the internet. You sign in on the church's website, and Evangelizeit never sees your password.
 
 <picture>
   <source srcset="../../evangelizeit/public/manual/connections/churchit-on-its-own-website-dark.webp" media="(prefers-color-scheme: dark)">
@@ -46,6 +46,6 @@ If it says that it's waiting for the church, the church office still has to appr
 
 - **Disconnect** ends the connection of your own account.
 
-- **Stop** ends the connection with a church website, for everyone. New replies then stay in EvangelizeIT.
+- **Stop** ends the connection with a church website, for everyone. New replies then stay in Evangelizeit.
 
 Replies that already went to the church stay with the church. If a friend takes an answer back later, the church still hears about it.
