@@ -178,7 +178,7 @@
    "options": "User"
   },
   {
-   "description": "The ID of the church that the reply goes to. The ID of a church website begins with its address. With a church app on this site, a reply with no church, or with one that is gone, belongs to the main church.",
+   "description": "The ID of the church that the reply goes to. For a church website it begins with the address of that website. With a church app on this site, a reply with no church, or with one that is gone, belongs to the main church.",
    "fieldname": "church",
    "fieldtype": "Data",
    "in_standard_filter": 1,
@@ -304,7 +304,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-23 01:38:50.000000",
+ "modified": "2026-12-23 01:51:01.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Response",
