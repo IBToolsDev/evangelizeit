@@ -7,7 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client
+from evangelizeit.church_sites import client, errors
 
 # The fields that hold a church id or a record name, which can start with "<host>/".
 ID_FIELDS = (("Eit Response", "church"), ("Eit Response", "record"), ("Eit Area", "church"))
@@ -39,7 +39,7 @@ class EitChurchSite(Document):
 
 		try:
 			client.disconnect(self)
-		except connections.ChurchError:
+		except errors.ChurchError:
 			pass
 
 	def apply_connection(self, answer: dict) -> None:
@@ -99,7 +99,7 @@ class EitChurchSite(Document):
 		self.save(ignore_permissions=True)
 		try:
 			client.disconnect(self)
-		except connections.ChurchError as error:
+		except errors.ChurchError as error:
 			self.note_error(error.code)
 
 	def check_unused(self) -> None:

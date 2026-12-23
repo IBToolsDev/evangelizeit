@@ -14,13 +14,8 @@ from frappe.utils import get_fullname, get_system_timezone
 from frappe.utils.jinja_globals import is_rtl
 
 from evangelizeit import member, sharing
-from evangelizeit.connections import (
-	get_adult_age,
-	get_age_status,
-	get_connection_states,
-	get_member_church,
-	get_palette_style,
-)
+from evangelizeit.connection_states import get_connection_states
+from evangelizeit.connections import get_adult_age, get_age_status, get_member_church, get_palette_style
 from evangelizeit.roles import SYSTEM_MANAGER, is_leader, is_page_editor
 
 

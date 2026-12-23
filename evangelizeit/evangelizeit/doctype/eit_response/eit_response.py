@@ -16,6 +16,8 @@ from frappe.utils import (
 )
 
 from evangelizeit import connections
+from evangelizeit.church_sites import errors
+from evangelizeit.contact import check_contact
 from evangelizeit.evangelizeit.doctype.eit_friend.eit_friend import refuse_minor_member
 from evangelizeit.member import MINOR
 from evangelizeit.roles import is_leader
@@ -237,8 +239,8 @@ class EitResponse(Document):
 			return
 
 		try:
-			connections.check_contact(self.get_contact())
-		except connections.ChurchRefused as error:
+			check_contact(self.get_contact())
+		except errors.ChurchRefused as error:
 			self.hand_over = FAILED
 			self.hand_over_error = str(error)
 			return

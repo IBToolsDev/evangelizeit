@@ -25,7 +25,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from frappe.tests import IntegrationTestCase
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client, web
+from evangelizeit.church_sites import client, errors, web
 from evangelizeit.tests.fake_church_site import CHURCH_TEXT, HTTP_STATUSES, FakeChurchSite, get_error_body
 
 VECTOR_KEY = "test-site-key-not-secret-0123456789abcdefgh"
@@ -103,25 +103,25 @@ class TestAnswerCheck(IntegrationTestCase):
 		for exc_type in REFUSED:
 			with self.subTest(exc_type=exc_type):
 				error = self.get_error(HTTP_STATUSES[exc_type], get_error_body(exc_type))
-				self.assertIsInstance(error, connections.ChurchRefused)
+				self.assertIsInstance(error, errors.ChurchRefused)
 				self.assertEqual(error.code, exc_type)
 
 		for exc_type in BUSY:
 			with self.subTest(exc_type=exc_type):
 				error = self.get_error(429, get_error_body(exc_type))
-				self.assertIsInstance(error, connections.ChurchUnreachable)
+				self.assertIsInstance(error, errors.ChurchUnreachable)
 				self.assertEqual(error.code, exc_type)
 
 	def test_server_errors_busy_and_unknown_answers(self):
 		cases = [
-			(500, get_error_body("ValidationError"), connections.ChurchUnreachable, "unreachable"),
-			(503, {}, connections.ChurchUnreachable, "unreachable"),
-			(429, get_error_body("SomethingNew"), connections.ChurchUnreachable, "unreachable"),
-			(302, {}, connections.ChurchRefused, "redirect"),
-			(404, get_error_body("SiteStopped"), connections.ChurchRefused, "interface"),
-			(417, get_error_body("ValidationError"), connections.ChurchRefused, "interface"),
-			(403, get_error_body("PermissionError"), connections.ChurchRefused, "interface"),
-			(200, {"data": []}, connections.ChurchRefused, "answer"),
+			(500, get_error_body("ValidationError"), errors.ChurchUnreachable, "unreachable"),
+			(503, {}, errors.ChurchUnreachable, "unreachable"),
+			(429, get_error_body("SomethingNew"), errors.ChurchUnreachable, "unreachable"),
+			(302, {}, errors.ChurchRefused, "redirect"),
+			(404, get_error_body("SiteStopped"), errors.ChurchRefused, "interface"),
+			(417, get_error_body("ValidationError"), errors.ChurchRefused, "interface"),
+			(403, get_error_body("PermissionError"), errors.ChurchRefused, "interface"),
+			(200, {"data": []}, errors.ChurchRefused, "answer"),
 		]
 		for status, answer, error_class, code in cases:
 			with self.subTest(status=status, code=code):
@@ -133,7 +133,7 @@ class TestAnswerCheck(IntegrationTestCase):
 		for exc_type in (*REFUSED, *BUSY, "ValidationError"):
 			error = self.get_error(HTTP_STATUSES[exc_type], get_error_body(exc_type))
 			self.assertNotIn(CHURCH_TEXT, str(error))
-			self.assertEqual(str(error), str(connections.get_error(error.code, "Grace Church")))
+			self.assertEqual(str(error), str(errors.get_error(error.code, "Grace Church")))
 
 	def test_a_2xx_answer_gives_its_message(self):
 		self.assertEqual(
@@ -141,8 +141,8 @@ class TestAnswerCheck(IntegrationTestCase):
 			{"status": "Approved"},
 		)
 
-	def get_error(self, status: int, answer: dict) -> connections.ChurchError:
-		with self.assertRaises(connections.ChurchError) as context:
+	def get_error(self, status: int, answer: dict) -> errors.ChurchError:
+		with self.assertRaises(errors.ChurchError) as context:
 			client.get_message(status, answer, "Grace Church")
 
 		return context.exception
@@ -162,7 +162,7 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 				church.title = case.get("title", church.title)
 				church.contact_lines = case.get("contact_lines", {})
 				church.adult_age = case.get("adult_age", church.adult_age)
-				with self.assertRaises(connections.ChurchRefused) as context:
+				with self.assertRaises(errors.ChurchRefused) as context:
 					client.get_connection(frappe.get_doc(connections.SITE, church.host))
 
 				self.assertEqual(context.exception.code, "answer")
@@ -189,7 +189,7 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 			site = frappe.get_doc(connections.SITE, church.host)
 			church.down = True
 			for _attempt in range(2):
-				with self.assertRaises(connections.ChurchUnreachable) as context:
+				with self.assertRaises(errors.ChurchUnreachable) as context:
 					client.disconnect(site)
 
 				self.assertEqual(context.exception.code, "unreachable")
@@ -197,7 +197,7 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 			self.assertEqual(church.calls, ["ibt_people.disconnect"])
 
 			frappe.flags.pop("eit_unreachable_hosts")
-			with self.assertRaises(connections.ChurchUnreachable):
+			with self.assertRaises(errors.ChurchUnreachable):
 				client.disconnect(site)
 
 			self.assertEqual(len(church.calls), 2)
@@ -207,7 +207,7 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 			site = frappe.get_doc(connections.SITE, church.host)
 			church.refuse = "SiteStopped"
 			for _attempt in range(2):
-				with self.assertRaises(connections.ChurchRefused):
+				with self.assertRaises(errors.ChurchRefused):
 					client.disconnect(site)
 
 			self.assertEqual(len(church.calls), 2)
@@ -216,7 +216,7 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 		with FakeChurchSite() as church:
 			church.refuse = "SiteWaiting"
 			before = frappe.db.count("Error Log")
-			with self.assertRaises(connections.ChurchRefused):
+			with self.assertRaises(errors.ChurchRefused):
 				client.disconnect(frappe.get_doc(connections.SITE, church.host))
 
 		self.assertEqual(frappe.db.count("Error Log"), before + 1)
@@ -483,7 +483,7 @@ class TestGuardedAddress(IntegrationTestCase):
 		self.assertEqual(web.get_url("church.localhost:8018"), "http://church.localhost:8018")
 
 	def assert_unreachable(self, action: Callable) -> None:
-		with self.assertRaises(connections.ChurchUnreachable) as context:
+		with self.assertRaises(errors.ChurchUnreachable) as context:
 			action()
 
 		self.assertEqual(context.exception.code, "unreachable")
@@ -520,7 +520,7 @@ class TestGuardedSend(IntegrationTestCase):
 			host = f"church.localhost:{server.port}"
 			with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL), patch("frappe.log_error"):
 				self.assertEqual(web.send(host, "GET", "/api/method/ibt_people.get_site_info"), (302, {}))
-				with self.assertRaises(connections.ChurchRefused) as context:
+				with self.assertRaises(errors.ChurchRefused) as context:
 					client.request(host, "Grace Church", "GET", "/api/method/ibt_people.get_site_info")
 
 		self.assertEqual(context.exception.code, "redirect")
@@ -537,7 +537,7 @@ class TestGuardedSend(IntegrationTestCase):
 			with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL):
 				self.assertEqual(web.send(host, "GET", f"/{web.MAX_ANSWER}")[0], 200)
 				for size in (web.MAX_ANSWER + 1, 300 * 1024):
-					with self.subTest(size=size), self.assertRaises(connections.ChurchRefused) as context:
+					with self.subTest(size=size), self.assertRaises(errors.ChurchRefused) as context:
 						web.send(host, "GET", f"/{size}")
 
 					self.assertEqual(context.exception.code, "answer")
@@ -553,7 +553,7 @@ class TestGuardedSend(IntegrationTestCase):
 					patch("frappe.log_error"),
 				):
 					self.assertEqual(web.send(host, "GET", "/"), (200, {}))
-					with self.assertRaises(connections.ChurchRefused) as context:
+					with self.assertRaises(errors.ChurchRefused) as context:
 						client.request(host, "Grace Church", "GET", "/")
 
 				self.assertEqual(context.exception.code, "answer")
@@ -571,7 +571,7 @@ class TestGuardedSend(IntegrationTestCase):
 				patch.dict(frappe.local.conf, LOCAL),
 				patch.object(web, "TIMEOUT", timeout),
 			):
-				with self.assertRaises(connections.ChurchUnreachable) as context:
+				with self.assertRaises(errors.ChurchUnreachable) as context:
 					web.send(host, "GET", "/")
 
 		self.assertEqual(context.exception.code, "unreachable")
@@ -581,7 +581,7 @@ class TestGuardedSend(IntegrationTestCase):
 			host = f"church.localhost:{server.port}"
 
 		with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL):
-			with self.assertRaises(connections.ChurchUnreachable):
+			with self.assertRaises(errors.ChurchUnreachable):
 				web.send(host, "GET", "/")
 
 	def test_a_local_site_only_with_the_site_config_key(self):
@@ -589,10 +589,10 @@ class TestGuardedSend(IntegrationTestCase):
 			for host in (f"church.localhost:{server.port}", f"localhost:{server.port}", "127.0.0.1"):
 				for conf in ({}, {"developer_mode": 1, "allow_tests": 1}):
 					with self.subTest(host=host, conf=conf), patch.dict(frappe.local.conf, conf):
-						with answer_with("127.0.0.1"), self.assertRaises(connections.ChurchUnreachable):
+						with answer_with("127.0.0.1"), self.assertRaises(errors.ChurchUnreachable):
 							web.send(host, "GET", "/")
 
-			with answer_with("127.0.0.1"), self.assertRaises(connections.ChurchUnreachable):
+			with answer_with("127.0.0.1"), self.assertRaises(errors.ChurchUnreachable):
 				web.send("church.example.org", "GET", "/")
 
 			self.assertEqual(server.requests, [])
@@ -618,7 +618,7 @@ class TestGuardedSend(IntegrationTestCase):
 						if is_accepted:
 							self.assertEqual(web.send(host, "GET", "/"), (200, {"message": {}}))
 						else:
-							self.assertRaises(connections.ChurchUnreachable, web.send, host, "GET", "/")
+							self.assertRaises(errors.ChurchUnreachable, web.send, host, "GET", "/")
 
 				self.assertEqual(server.names, ["church.example.org"])
 				self.assertEqual(

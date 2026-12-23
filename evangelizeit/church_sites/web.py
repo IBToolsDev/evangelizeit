@@ -23,7 +23,7 @@ import frappe
 import urllib3
 from frappe import _
 
-from evangelizeit import connections
+from evangelizeit.church_sites import errors
 
 MAX_HOST_LENGTH = 100
 MAX_ANSWER = 256 * 1024
@@ -124,12 +124,12 @@ def resolve(host: str) -> str:
 			parts.hostname, parts.port or PORTS[parts.scheme], type=socket.SOCK_STREAM
 		)
 	except (OSError, UnicodeError) as error:
-		raise connections.get_error("unreachable", host) from error
+		raise errors.get_error("unreachable", host) from error
 
 	local = is_local_allowed()
 	addresses = [answer[4][0] for answer in answers]
 	if not addresses or not all(is_allowed(address, local) for address in addresses):
-		raise connections.get_error("unreachable", host)
+		raise errors.get_error("unreachable", host)
 
 	return addresses[0]
 
@@ -172,7 +172,7 @@ def send(
 	code unreachable; a body over 256 KB raises ChurchRefused with the code answer. The caller logs.
 	"""
 	if get_host(host, is_local_allowed()) != host:
-		raise connections.get_error("unreachable", host)
+		raise errors.get_error("unreachable", host)
 
 	address = resolve(host)
 	try:
@@ -188,10 +188,10 @@ def send(
 			)
 			data = response.read(MAX_ANSWER + 1)
 	except (urllib3.exceptions.HTTPError, OSError) as error:
-		raise connections.get_error("unreachable", host) from error
+		raise errors.get_error("unreachable", host) from error
 
 	if len(data) > MAX_ANSWER:
-		raise connections.get_error("answer", host)
+		raise errors.get_error("answer", host)
 
 	return response.status, get_object(data)
 

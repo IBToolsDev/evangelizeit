@@ -23,7 +23,8 @@ from frappe.utils import now_datetime
 from frappe.utils.password import delete_all_passwords_for
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client, sign_in, web
+from evangelizeit.church_sites import client, errors, sign_in, web
+from evangelizeit.contact import get_invalid_field
 
 CARD = "Cit Connection Card"
 PATH = "/api/method/ibt_people."
@@ -248,7 +249,7 @@ class FakeChurchSite:
 			return self.previous_resolve(host)
 
 		if self.down:
-			raise connections.get_error("unreachable", host)
+			raise errors.get_error("unreachable", host)
 
 		return ADDRESS
 
@@ -264,7 +265,7 @@ class FakeChurchSite:
 		function = path.removeprefix(PATH)
 		self.calls.append(f"ibt_people.{function}")
 		if self.down:
-			raise connections.get_error("unreachable", host)
+			raise errors.get_error("unreachable", host)
 
 		headers = headers or {}
 		assert headers.get("Accept") == "application/json", "Every call asks for JSON."
@@ -274,14 +275,14 @@ class FakeChurchSite:
 			return HTTP_STATUSES.get(refusal.exc_type, 417), get_error_body(refusal.exc_type)
 
 		if function == "receive_contact" and self.lose_answers:
-			raise connections.get_error("unreachable", host)
+			raise errors.get_error("unreachable", host)
 
 		return 200, {"message": message}
 
 	def answer_oauth(self, function: str, method: str, body: bytes, headers: dict) -> tuple[int, dict]:
 		"""Frappe's own get_token and revoke_token: a form in, and an answer with no message."""
 		if self.down:
-			raise connections.get_error("unreachable", self.host)
+			raise errors.get_error("unreachable", self.host)
 
 		assert method == "POST" and headers["Content-Type"] == "application/x-www-form-urlencoded"
 		values = dict(parse_qsl(body.decode()))
@@ -431,7 +432,7 @@ class FakeChurchSite:
 		"""receive_contact of churchit, in its order: the check, the church, the reference, the daily cap."""
 		self.check_open()
 		contact = data.get("contact")
-		if connections.get_invalid_field(contact):
+		if get_invalid_field(contact):
 			raise Refusal("ContactRefused")
 
 		if contact.get("church") not in {church for church, _title in self.churches}:

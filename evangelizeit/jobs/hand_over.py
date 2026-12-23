@@ -16,6 +16,7 @@ from frappe import _
 from frappe.utils import escape_html, now_datetime, strip_html
 
 from evangelizeit import connections
+from evangelizeit.church_sites import errors
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	CLOSED,
 	FAILED,
@@ -97,7 +98,7 @@ def hand_over(reply) -> None:
 
 	try:
 		record = call_church(connections.receive_contact, reply.get_contact())
-	except connections.ChurchUnreachable as error:
+	except errors.ChurchUnreachable as error:
 		if is_past(reply.queued_at, SILENT_FOR):
 			fail(reply, str(error), error.code)
 		else:
@@ -174,7 +175,7 @@ def send_withdrawal(reply) -> None:
 			call_church(connections.withdraw_contact, reply.record_type, reply.record)
 		else:
 			call_church(connections.withdraw_contact_by_reference, reply.church, reply.name)
-	except connections.ChurchUnreachable as error:
+	except errors.ChurchUnreachable as error:
 		if is_past(reply.withdraw_asked_at, WITHDRAWS_ALONE_FOR):
 			tell_leaders(reply, error.code)
 	except Exception as error:

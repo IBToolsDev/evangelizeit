@@ -12,7 +12,7 @@ from frappe.utils import add_to_date, now_datetime, set_request
 
 from evangelizeit import connections, member
 from evangelizeit.api import church_sites as api
-from evangelizeit.church_sites import client, sign_in, web
+from evangelizeit.church_sites import client, errors, sign_in, web
 from evangelizeit.tests.fake_church_site import CHURCH_TEXT, FakeChurchSite, remove_site
 from evangelizeit.tests.fake_people_provider import use_fake_provider
 from evangelizeit.tests.test_church_sites import TWO_CHURCHES, ChurchSiteTestCase
@@ -218,7 +218,7 @@ class TestFind(SignInTestCase):
 				"http://10.0.0.5/",
 			)
 			church.refuse = "DoesNotExistError"
-			self.assert_refused(connections.CANNOT_CONNECT, api.find_church_site, church.host)
+			self.assert_refused(errors.CANNOT_CONNECT, api.find_church_site, church.host)
 			church.refuse = None
 			church.get_site_info = lambda data: {"interface": 2, "title": "Grace", "accepts": True}
 			self.assert_refused(
@@ -334,7 +334,7 @@ class TestFinish(SignInTestCase):
 			url = api.start_connect(church.host)["url"]
 			values = church.allow(url, is_approver=True, scope="ibt.member ibt.church")
 			token = next(iter(church.tokens))
-			self.assert_refused(connections.CANNOT_CONNECT, api.finish_connect, *values.values())
+			self.assert_refused(errors.CANNOT_CONNECT, api.finish_connect, *values.values())
 
 		self.assertEqual(church.revoked, [token])
 		self.assertNotIn("ibt_people.connect", church.calls)
@@ -371,7 +371,7 @@ class TestFinish(SignInTestCase):
 			"TooManyWaiting": "Grace Church has too many requests from apps now. Please try again later.",
 			"ConnectedSitesOff": "Grace Church does not take connections now.",
 			"SiteStopped": "Grace Church stopped the connection.",
-			"InvalidCall": connections.CANNOT_CONNECT,
+			"InvalidCall": errors.CANNOT_CONNECT,
 		}
 		with self.set_user(MEMBER_A):
 			for code, text in texts.items():
@@ -384,7 +384,7 @@ class TestFinish(SignInTestCase):
 
 			church.refuse = None
 			values = church.allow(api.start_connect(church.host)["url"])
-			self.assert_refused(connections.CANNOT_CONNECT, api.finish_connect, "wrong", values["state"])
+			self.assert_refused(errors.CANNOT_CONNECT, api.finish_connect, "wrong", values["state"])
 
 		self.assertIsNone(get_link(MEMBER_A))
 
@@ -443,7 +443,7 @@ class TestFinish(SignInTestCase):
 		get_site(church).db_set("site_id", church.site_id)
 		self.assertEqual(client.get_connection(get_site(church))["status"], "Registered")
 		frappe.db.set_value(connections.SITE, church.host, "site_id", church.site_id.lower())
-		self.assertRaises(connections.ChurchRefused, client.get_connection, get_site(church))
+		self.assertRaises(errors.ChurchRefused, client.get_connection, get_site(church))
 
 
 class TestWayBack(SignInTestCase):

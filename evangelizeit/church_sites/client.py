@@ -24,7 +24,7 @@ import frappe
 from frappe import _
 
 from evangelizeit import connections, member
-from evangelizeit.church_sites import web
+from evangelizeit.church_sites import errors, web
 
 PATH = "/api/method/ibt_people.{0}"
 OAUTH_PATH = "/api/method/frappe.integrations.oauth2.{0}"
@@ -101,7 +101,7 @@ def call(
 	key = site.get_password("site_key", raise_exception=False)
 	if not key:
 		# The site has another encryption key than the one that saved it, for example after a restore.
-		raise connections.get_error("SignatureRefused", get_title(site))
+		raise errors.get_error("SignatureRefused", get_title(site))
 
 	headers = sign(site.site_id, key, method, path, "", body)
 	headers["Accept"] = "application/json"
@@ -134,21 +134,21 @@ def request(
 	"""
 	unreachable = get_unreachable_hosts()
 	if host in unreachable:
-		raise connections.get_error("unreachable", title)
+		raise errors.get_error("unreachable", title)
 
 	try:
 		status, answer = web.send(host, method, path, body, headers)
 		message = get_message(status, {"message": answer} if is_oauth and status == 200 else answer, title)
 		if is_valid and not is_valid(message):
-			raise connections.get_error("answer", title)
+			raise errors.get_error("answer", title)
 
 		return message
-	except connections.ChurchError as error:
+	except errors.ChurchError as error:
 		if error.code == "unreachable":
 			unreachable.add(host)
 
 		frappe.log_error(title=_("Church site call failed"), message=f"{host} {method} {path} {error.code}")
-		raise connections.get_error(error.code, title) from error
+		raise errors.get_error(error.code, title) from error
 
 
 def get_unreachable_hosts() -> set[str]:
@@ -160,11 +160,11 @@ def get_message(status: int, answer: dict, title: str):
 	"""The message of a 2xx answer, else the ChurchError of the status and the error class of the answer."""
 	if 200 <= status < 300:
 		if not isinstance(answer, dict) or "message" not in answer:
-			raise connections.get_error("answer", title)
+			raise errors.get_error("answer", title)
 
 		return answer["message"]
 
-	raise connections.get_error(get_error_code(status, answer), title)
+	raise errors.get_error(get_error_code(status, answer), title)
 
 
 def get_error_code(status: int, answer: dict) -> str:
@@ -174,7 +174,7 @@ def get_error_code(status: int, answer: dict) -> str:
 		return "redirect"
 
 	if status == 429:
-		return exc_type if exc_type in connections.BUSY_CODES else "unreachable"
+		return exc_type if exc_type in errors.BUSY_CODES else "unreachable"
 
 	if status >= 500:
 		return "unreachable"

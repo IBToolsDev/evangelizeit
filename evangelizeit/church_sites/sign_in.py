@@ -20,7 +20,7 @@ from frappe import N_, _
 from frappe.utils import add_to_date, get_url, now_datetime
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client, web
+from evangelizeit.church_sites import client, errors, web
 from evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link import link_member
 from evangelizeit.roles import is_leader
 
@@ -37,9 +37,9 @@ SIGN_IN_TEXTS = {
 	"unreachable": N_("We cannot reach {0} now. Please try again later."),
 	"RateLimitExceededError": N_("{0} is busy now. Please try again later."),
 	"ConnectedSitesOff": N_("{0} does not take connections now."),
-	"interface": connections.CANNOT_CONNECT,
-	"redirect": connections.CANNOT_CONNECT,
-	"answer": connections.CANNOT_CONNECT,
+	"interface": errors.CANNOT_CONNECT,
+	"redirect": errors.CANNOT_CONNECT,
+	"answer": errors.CANNOT_CONNECT,
 }
 
 
@@ -48,7 +48,7 @@ def shown_refusals(name: str) -> Generator[None, None, None]:
 	"""Show a problem with a church website to the person who waits for it, in words for them."""
 	try:
 		yield
-	except connections.ChurchError as error:
+	except errors.ChurchError as error:
 		text = SIGN_IN_TEXTS.get(error.code)
 		frappe.throw(_(text).format(name) if text else str(error), error)
 
@@ -142,7 +142,7 @@ def finish(user: str, code: str, state: str) -> bool:
 		token, scope = client.exchange_code(site, code, sign_in["verifier"], sign_in["redirect_uri"])
 		if set(scope.split()) != set(sign_in["scope"].split()):
 			drop_token(site, token)
-			raise connections.get_error("answer", client.get_title(site))
+			raise errors.get_error("answer", client.get_title(site))
 
 		answer = client.connect(site, token, sign_in["member_key"])
 
@@ -161,7 +161,7 @@ def drop_token(site, token: str) -> None:
 	"""End a token that this site did not ask for, best effort."""
 	try:
 		client.revoke_token(site, token)
-	except connections.ChurchError:
+	except errors.ChurchError:
 		pass
 
 
@@ -226,7 +226,7 @@ def get_registered_site(user: str, host: str, redirect_uri: str, for_site: bool)
 
 def check_site_can_connect(site, for_site: bool) -> None:
 	if site.status == connections.NOT_APPROVED:
-		frappe.throw(_(connections.ERROR_TEXTS["SiteRefused"]).format(client.get_title(site)))
+		frappe.throw(_(errors.ERROR_TEXTS["SiteRefused"]).format(client.get_title(site)))
 
 	if site.status == connections.STOPPED_HERE and not for_site:
 		frappe.throw(

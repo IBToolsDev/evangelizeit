@@ -14,18 +14,18 @@ A church id or a record name is opaque text: empty (no church), "CHR-01" (the pe
 site) or "<host>/CHR-01" (a church website). Only this module reads its parts.
 """
 
-import re
 from collections import defaultdict
-from datetime import datetime
 from typing import NamedTuple
 
 import frappe
-from frappe import N_, _
-from frappe.utils import cint, get_datetime_str, validate_email_address, validate_phone_number
+from frappe import _
+from frappe.utils import cint
 
 from evangelizeit import member
 from evangelizeit.church_sites import client
-from evangelizeit.roles import SYSTEM_MANAGER, is_leader
+from evangelizeit.church_sites.errors import ChurchError, get_error
+from evangelizeit.contact import check_contact
+from evangelizeit.roles import SYSTEM_MANAGER
 
 PEOPLE_INTERFACE = 1
 
@@ -47,76 +47,6 @@ UNLINKING = "Unlinking"
 CONTACT_STATUSES = ("waiting", "done", "gone")
 GONE = "gone"
 STATUS_BATCH = 100
-# The contact check
-DATA_LENGTH = 140
-# The name of an Eit Response: a UUID in its usual form, as the church website checks it.
-REFERENCE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
-WANTS = ("pray", "question", "trusted", "visit")
-# A date outside these years breaks when its time zone is taken off.
-FIRST_YEAR, LAST_YEAR = 1900, 9999
-CONSENT_METHODS = (None, "", "On the page", "Told a member")
-
-
-class ChurchError(frappe.ValidationError):
-	"""A church could not take a call. The message is EvangelizeIT's own translated text and holds no friend data.
-
-	skip_error_log: in developer mode Frappe would else keep the locals of the call, with the contact or
-	the token of a sign-in, in an Error Log.
-	"""
-
-	skip_error_log = True
-
-	def __init__(self, message: str, code: str):
-		super().__init__(message)
-		self.code = code
-
-
-class ChurchUnreachable(ChurchError):
-	"""No answer, a timeout, a DNS or TLS failure, a server error, or "busy" (HTTP 429). Try again later."""
-
-
-class ChurchRefused(ChurchError):
-	"""The church refused the call. Do not repeat it without a change."""
-
-
-# The error classes of an HTTP 429 that are kept as codes.
-BUSY_CODES = ("DailyCapReached", "TooManyWaiting", "RateLimitExceededError")
-UNREACHABLE_CODES = ("unreachable", *BUSY_CODES)
-NOT_AN_ANSWER = N_("{0} does not answer as a Churchit site that can connect.")
-CANNOT_CONNECT = N_("This website cannot connect to EvangelizeIT.")
-# {0} is a church website, a church or a field of a reply: never a value that a friend gave.
-ERROR_TEXTS = {
-	"unreachable": N_("We cannot reach {0} now. The app tries again."),
-	"DailyCapReached": N_("{0} takes no more replies today. The app tries again tomorrow."),
-	"TooManyWaiting": N_("{0} has too many requests from apps now. Please try again later."),
-	"RateLimitExceededError": N_("{0} is busy now. The app tries again."),
-	"ConnectedSitesOff": N_("{0} does not take replies from apps now."),
-	"UnknownSite": N_("{0} does not know this site now. A leader can connect it again."),
-	"SignatureRefused": N_("{0} did not accept the key of this site. A leader can connect it again."),
-	"SiteWaiting": N_("{0} has not approved this site yet."),
-	"SiteStopped": N_("{0} stopped the connection."),
-	"SiteRefused": N_("{0} did not approve this site."),
-	"ContactRefused": N_("{0} did not take the reply. A field of the reply is not valid."),
-	"ChurchNotInConnection": N_("{0} does not take replies for this church now."),
-	"CardOfAnotherSite": N_("{0} has this reply from another app already."),
-	"NotInChurch": N_("Your account on {0} cannot connect. Ask your church office."),
-	"NotAConnectToken": CANNOT_CONNECT,
-	"UnknownApp": CANNOT_CONNECT,
-	"InvalidRedirect": CANNOT_CONNECT,
-	"AppNotAllowed": CANNOT_CONNECT,
-	"not_connected": N_("This site is not connected to {0} now."),
-	"no_church": N_("This site does not know the church website {0}."),
-	"contact": N_("The reply cannot go to a church. Check this field: {0}."),
-	"interface": NOT_AN_ANSWER,
-	"redirect": NOT_AN_ANSWER,
-	"answer": NOT_AN_ANSWER,
-}
-
-
-def get_error(code: str, name: str) -> ChurchError:
-	"""The error of a code with EvangelizeIT's own text. name is a church website, a church or a field."""
-	error_class = ChurchUnreachable if code in UNREACHABLE_CODES else ChurchRefused
-	return error_class(_(ERROR_TEXTS[code]).format(name), code)
 
 
 class Connection(NamedTuple):
@@ -159,86 +89,6 @@ def is_connected(name: str) -> bool:
 	"""The app is on the site and a leader turned the switch on: only then can data go to it."""
 	switch = CONNECTIONS[name].switch
 	return is_available(name) and bool(frappe.db.get_single_value("Eit Settings", switch))
-
-
-def get_connection_states() -> dict:
-	"""For the boot: each connection, whether its app is on the site, whether it is on, and its name.
-
-	people also holds the state of the church website. The boot never holds a site key, a member key, a
-	site id or a token.
-	"""
-	settings = frappe.get_cached_doc("Eit Settings")
-	states = {}
-	for name, connection in CONNECTIONS.items():
-		available = is_available(name)
-		title = get_people_provider().TITLE if name == "people" and available else connection.title
-		states[name] = {
-			"available": available,
-			"connected": available and bool(settings.get(connection.switch)),
-			"title": title,
-			"learn_more": connection.learn_more,
-		}
-
-	states["people"].update(get_church_site_states(settings))
-	return states
-
-
-def get_church_site_states(settings) -> dict:
-	"""The church website keys of the people connection, for the session user."""
-	return {
-		"switch_on": bool(settings.connect_people),
-		"other_sites": get_people_provider() is None,
-		"site_church": get_site_church_state(settings.site_church),
-		"church_link": get_church_link_state(frappe.session.user),
-		"sites": get_site_states() if is_leader() else [],
-	}
-
-
-def get_site_church_state(church: str | None) -> dict | None:
-	parts = split_id(church)
-	if not parts:
-		return None
-
-	return {"church": church, "title": get_church_title(church), "host": parts[0]}
-
-
-def get_church_link_state(user: str) -> dict | None:
-	"""The member's own Waiting or Linked link, with no member key."""
-	link = frappe.db.get_value(
-		LINK, {"user": user, "status": ("in", (WAITING, LINKED))}, ["site", "church", "status"], as_dict=True
-	)
-	if not link:
-		return None
-
-	return {
-		"host": link.site,
-		"site_title": frappe.db.get_value(SITE, link.site, "title") or link.site,
-		"church": link.church or None,
-		"church_title": get_church_title(link.church),
-		"status": link.status,
-	}
-
-
-def get_site_states() -> list[dict]:
-	"""Every church website, for leaders: its status, its listed churches and its last problem (a code)."""
-	churches = defaultdict(list)
-	for row in get_listed_rows():
-		churches[row.parent].append({"church": f"{row.parent}/{row.church_id}", "title": row.title})
-
-	sites = frappe.get_all(
-		SITE, fields=["name", "title", "status", "last_error", "checked_at"], order_by="name asc"
-	)
-	return [
-		{
-			"host": site.name,
-			"title": site.title or site.name,
-			"status": site.status,
-			"churches": churches[site.name],
-			"last_error": site.last_error or "",
-			"checked_at": get_datetime_str(site.checked_at) if site.checked_at else None,
-		}
-		for site in sites
-	]
 
 
 def get_listed_rows() -> list:
@@ -433,96 +283,6 @@ def split_id(value: str | None) -> tuple[str, str] | None:
 	"""(host, id there) of a church id or a record name of another site; None for one of this site."""
 	host, separator, remote = (value or "").partition("/")
 	return (host, remote) if host and separator and remote else None
-
-
-def check_contact(contact: dict) -> None:
-	"""The contact check, with Frappe's own phone and email rules, before both paths.
-
-	Raises ChurchRefused with the code contact. The message names the field, never its value.
-	"""
-	field = get_invalid_field(contact)
-	if field:
-		raise get_error("contact", field)
-
-
-def get_invalid_field(contact: dict) -> str | None:
-	"""The first key of a contact that breaks its rule. A missing key counts as null."""
-	if not isinstance(contact, dict):
-		return "contact"
-
-	unknown = next((str(key) for key in contact if key not in CONTACT_RULES), None)
-	if unknown:
-		return unknown
-
-	invalid = next((key for key, is_valid in CONTACT_RULES.items() if not is_valid(contact.get(key))), None)
-	if invalid:
-		return invalid
-
-	last_name = contact.get("last_name")
-	if last_name and len(f"{contact['first_name']} {last_name}") > DATA_LENGTH:
-		return "last_name"
-
-	return None
-
-
-def is_text(value, max_length: int, min_length: int = 0) -> bool:
-	return isinstance(value, str) and min_length <= len(value) <= max_length
-
-
-def is_optional_text(value, max_length: int) -> bool:
-	return value is None or is_text(value, max_length)
-
-
-def is_email(value) -> bool:
-	"""Null, or one plain address: Frappe's own check gives it back unchanged."""
-	if value is None or value == "":
-		return True
-
-	return is_text(value, DATA_LENGTH) and "," not in value and validate_email_address(value) == value
-
-
-def is_phone(value) -> bool:
-	"""Null, or Frappe's own phone rule. Never throw=True: that message holds the number."""
-	if value is None or value == "":
-		return True
-
-	return isinstance(value, str) and validate_phone_number(value)
-
-
-def is_datetime(value) -> bool:
-	"""Null, or an ISO date and time in a year that a church can store. get_datetime alone reads "monday" too."""
-	if value is None or value == "":
-		return True
-
-	try:
-		moment = datetime.fromisoformat(value) if isinstance(value, str) else None
-	except ValueError:
-		return False
-
-	return moment is not None and FIRST_YEAR <= moment.year < LAST_YEAR
-
-
-CONTACT_RULES = {
-	"reference": lambda value: isinstance(value, str) and bool(REFERENCE.fullmatch(value)),
-	"source_app": lambda value: is_text(value, 40),
-	"first_name": lambda value: is_text(value, DATA_LENGTH, 1),
-	"last_name": lambda value: is_optional_text(value, DATA_LENGTH),
-	"email": is_email,
-	"phone": is_phone,
-	"address": lambda value: is_optional_text(value, 500),
-	"message": lambda value: is_optional_text(value, 2000),
-	"wants": lambda value: isinstance(value, list)
-	and len(value) <= 4
-	and all(code in WANTS for code in value),
-	"how_heard": lambda value: is_optional_text(value, DATA_LENGTH),
-	"church": lambda value: is_optional_text(value, DATA_LENGTH),
-	"language": lambda value: is_optional_text(value, 10),
-	"church_news": lambda value: isinstance(value, bool),
-	"consent_method": lambda value: value in CONSENT_METHODS,
-	"consent_wording": lambda value: is_optional_text(value, 2000),
-	"consented_at": is_datetime,
-	"is_adult": lambda value: type(value) in (bool, int) and value in (0, 1),
-}
 
 
 def receive_contact(contact: dict) -> dict:

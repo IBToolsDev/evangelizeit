@@ -9,6 +9,7 @@ from frappe.rate_limiter import rate_limit
 
 from evangelizeit import connections
 from evangelizeit.church_sites import sign_in
+from evangelizeit.connection_states import get_connection_states
 from evangelizeit.jobs import church_sites
 from evangelizeit.roles import LEADER, SYSTEM_MANAGER
 
@@ -99,4 +100,4 @@ def stop_church_site(host: str) -> dict:
 
 
 def get_people() -> dict:
-	return {"people": connections.get_connection_states()["people"]}
+	return {"people": get_connection_states()["people"]}
