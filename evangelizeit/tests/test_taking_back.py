@@ -33,6 +33,7 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 
 from evangelizeit import member
 from evangelizeit.api import follow_up, guest
+from evangelizeit.evangelizeit.doctype.eit_response import eit_response
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	ADDED_DOCTYPES,
 	LOG_DOCTYPES,
@@ -455,6 +456,21 @@ class TestEveryFieldAndTable(HandOverTestCase):
 		deletes = [call.args for call in delete.mock_calls if call.args[0] in logs]
 		self.assertEqual({doctype for doctype, _filters in deletes}, logs)
 		self.assertEqual({tuple(filters) for _doctype, filters in deletes}, {("name",)})
+
+	def test_more_comments_need_no_more_searches(self):
+		"""Only the text of a deleted record names the reply, so a search reads each of them, and the friend
+		waits for it."""
+		counts = []
+		for number in (1, 5):
+			reply = make_reply()
+			for _comment in range(number):
+				reply.add_comment("Comment", WORD)
+
+			with patch.object(eit_response, "search", wraps=eit_response.search) as search:
+				withdraw(reply.name)
+			counts.append(search.call_count)
+
+		self.assertEqual(counts[0], counts[1])
 
 	def plant_rows(self, doctype: str, name: str) -> list[tuple[str, str, str]]:
 		"""(way, table, name) of a row for each way to name this record. A child row comes with its parent."""
