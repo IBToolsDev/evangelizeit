@@ -368,6 +368,23 @@ class TestWholeDatabase(HandOverTestCase):
 		self.assertEqual(set(find(*WORDS)), {"Email Queue"})
 		self.assertEqual(find(FRIEND), of_the_login)
 
+	def test_what_the_transaction_did_not_see_goes_the_next_day(self):
+		"""It reads the database as it was when it began, and others save things on the reply meanwhile."""
+		reply = make_reply(**DETAILS)
+		self.work_on(reply.name)
+		get_all, unseen = frappe.get_all, {doctype for doctype, *_fields in ADDED_DOCTYPES}
+
+		def get_old(doctype, *args, **kwargs):
+			return [] if doctype in unseen else get_all(doctype, *args, **kwargs)
+
+		with patch("frappe.get_all", get_old):
+			withdraw(reply.name)
+		self.assertIn("Communication", find(*WORDS))
+
+		run_daily()
+		sync_global_search()
+		self.assertEqual(set(find(*WORDS)), {"Email Queue"})
+
 	def test_the_save_that_blanks_a_reply_makes_no_version(self):
 		reply = make_reply(**DETAILS)
 		reply.blank()

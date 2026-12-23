@@ -870,17 +870,20 @@ class TestDailyRun(HandOverTestCase):
 			app.get_contact_status.assert_not_called()
 
 	def test_what_people_add_after_the_text_went_goes_too(self):
-		"""Somebody had the form of the reply open. The ToDo of a withdrawal that waits stays."""
+		"""Somebody had the form of the reply open. The ToDo that asks a leader to tell the church stays."""
 		with FakeChurchSite() as church:
 			church.link(MEMBER_A)
-			waiting = self.run_job(self.make_queued())
-			withdraw(waiting.name)
+			told, waiting = [self.run_job(self.make_queued()) for _number in range(2)]
+			withdraw(told.name)
 			church.refuse = "SignatureRefused"
+			self.run_job(told)
+			withdraw(waiting.name)
+			church.down = True
 			self.run_job(waiting)
 
 			withdrawn, answered, old = (make_reply(**BY_EMAIL) for _number in range(3))
 			withdraw(withdrawn.name)
-			for reply in (withdrawn, answered, old, waiting):
+			for reply in (withdrawn, answered, old, told, waiting):
 				reply.add_comment("Comment", "Maria moved to Vrimsolt Lane.")
 
 			old.reload().blank(keep_wants=True)
@@ -889,8 +892,8 @@ class TestDailyRun(HandOverTestCase):
 			hand_over.run_daily()
 
 		left = frappe.get_all("Comment", {"content": ("like", "%Vrimsolt%")}, pluck="reference_name")
-		self.assertCountEqual(left, [answered.name, waiting.name])
-		self.assertTrue(get_todos(waiting))
+		self.assertCountEqual(left, [answered.name, told.name])
+		self.assertTrue(get_todos(told))
 		self.assertEqual(old.reload().wants, "pray")
 
 

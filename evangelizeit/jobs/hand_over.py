@@ -253,15 +253,17 @@ def apply_status(reply, status: str | None) -> bool:
 
 
 def delete_late_additions() -> None:
-	"""Somebody can have the form of a reply open while its text goes, and add a comment or an email to it a
-	moment later. The ToDos of a withdrawal that waits are such rows too, and they stay."""
-	just_blanked = {
-		"first_name": ("is", "not set"),
-		"hand_over": ("!=", WITHDRAWING),
-		"modified": (">", now_datetime() - timedelta(days=2)),
-	}
+	"""Somebody can add a comment or an email to a reply in the moment when its text goes, or later with a
+	form that was open."""
+	just_blanked = {"first_name": ("is", "not set"), "modified": (">", now_datetime() - timedelta(days=2))}
 	for name in frappe.get_all(DOCTYPE, just_blanked, pluck="name"):
-		work_on(name, lambda reply: reply.blank(keep_wants=True))
+		work_on(name, blank_again)
+
+
+def blank_again(reply) -> None:
+	# The ToDos that ask the leaders to tell the church are such rows too, and they stay.
+	if reply.hand_over != WITHDRAWING or not reply.reminded_at:
+		reply.blank(keep_wants=True)
 
 
 def delete_old_downloads() -> None:

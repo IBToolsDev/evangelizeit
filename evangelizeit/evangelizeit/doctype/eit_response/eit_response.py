@@ -8,7 +8,6 @@ import frappe
 from frappe import _
 from frappe.desk.form.assign_to import close_all_assignments
 from frappe.model import optional_fields
-from frappe.model.delete_doc import delete_dynamic_links
 from frappe.model.document import Document
 from frappe.utils import (
 	add_days,
@@ -99,6 +98,16 @@ ADDED_DOCTYPES = (
 	("Automation Event Subscription", None, "run"),
 	("Webhook Request Log", "reference_doctype", "reference_document"),
 	("Error Log", "reference_doctype", "reference_name"),
+)
+# What only Frappe adds. Nothing is ever added to such a row, so one query deletes them all.
+LOG_DOCTYPES = (
+	("Version", "ref_doctype", "docname"),
+	("Notification Log", "document_type", "document_name"),
+	("Email Unsubscribe", "reference_doctype", "reference_name"),
+	("DocShare", "share_doctype", "share_name"),
+	("Document Follow", "ref_doctype", "ref_docname"),
+	("View Log", "reference_doctype", "reference_name"),
+	("Submission Queue", "ref_doctype", "ref_docname"),
 )
 
 
@@ -409,7 +418,11 @@ class EitResponse(Document):
 
 def delete_added(doctype: str, name: str, since: datetime) -> None:
 	"""Delete what people and Frappe added to this record, and to that: an answer sent from the form of an
-	email names the email, not the reply. Nothing about the reply is older than *since*."""
+	email names the email, not the reply. Nothing about the reply is older than *since*.
+
+	What others save meanwhile is not visible here. It keeps its reference, so the daily job finds it
+	(jobs/hand_over.py). Frappe's delete_dynamic_links would only unlink such an email.
+	"""
 	for added_doctype, type_field, name_field in ADDED_DOCTYPES:
 		# In its on_trash, Frappe lets nobody but Administrator delete an email that was sent.
 		options = {"ignore_on_trash": added_doctype == "Email Queue", "delete_permanently": True}
@@ -418,7 +431,8 @@ def delete_added(doctype: str, name: str, since: datetime) -> None:
 			delete_added(added_doctype, added, since)
 			frappe.delete_doc(added_doctype, added, force=True, ignore_permissions=True, **options)
 
-	delete_dynamic_links(doctype, name)
+	for log_doctype, type_field, name_field in LOG_DOCTYPES:
+		frappe.db.delete(log_doctype, {type_field: doctype, name_field: name})
 	frappe.db.delete("__global_search", {"doctype": doctype, "name": name})
 
 	# A form that failed, and what somebody deleted by hand, name this record only inside their JSON.
