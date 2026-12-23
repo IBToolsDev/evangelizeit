@@ -6,7 +6,9 @@
 from unittest.mock import patch
 
 import frappe
+import frappe.client
 from frappe.desk.form import assign_to
+from frappe.desk.form.save import savedocs
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_to_date, now_datetime
 
@@ -25,6 +27,7 @@ from evangelizeit.roles import LEADER
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import PUSHES, use_fake_people
 from evangelizeit.tests.users import (
+	DESK_LEADER_USER,
 	DESK_ROLE,
 	LEADER_USER,
 	MEMBER_A,
@@ -164,6 +167,30 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 			self.assertRaises(frappe.PermissionError, follow_up.assign, mine.name, MEMBER_B)
 			self.assertRaises(frappe.PermissionError, follow_up.retry, mine.name)
 			self.assertRaises(frappe.PermissionError, follow_up.get_team)
+
+	def test_the_link_of_the_friend_is_only_in_the_app(self):
+		"""No list, print or export has its secret, and a save in the desk, whose form has none, keeps it."""
+		self.enterContext(patch.object(frappe.local, "response", frappe._dict(docs=[])))
+		for user in (DESK_LEADER_USER, SYSTEM_MANAGER_USER):
+			with self.subTest(user), self.set_user(user):
+				reply = make_reply(from_guest_page=False, shared_by=None, **BY_EMAIL)
+				token = frappe.db.get_value("Eit Response", reply.name, "withdraw_token")
+				self.assertEqual(len(token), 32)
+				links = [row["withdraw_link"] for row in follow_up.get_follow_up()["replies"]]
+				self.assertIn(f"/g/withdraw/{token}", links)
+
+				form = frappe.client.get("Eit Response", reply.name)
+				for shown in (
+					form,
+					frappe.get_list("Eit Response", fields=["*"]),
+					frappe.get_list("Eit Response", fields=["name", "withdraw_token"]),
+					frappe.get_print("Eit Response", reply.name),
+				):
+					self.assertNotIn(token, str(shown))
+
+				savedocs(frappe.as_json({**form, "last_name": "Lopez"}), "Save")
+				kept = frappe.db.get_value("Eit Response", reply.name, ["last_name", "withdraw_token"])
+				self.assertEqual(kept, ("Lopez", token))
 
 	def test_a_to_do_that_a_member_makes_opens_no_reply(self):
 		reply = make_reply(shared_by=None)

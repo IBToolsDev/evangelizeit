@@ -50,7 +50,6 @@ LIST_FIELDS = (
 	"result_note",
 	"hand_over",
 	"hand_over_error",
-	"withdraw_token",
 	"creation",
 )
 NOT_A_MEMBER = ("Guest", "Administrator")
@@ -73,6 +72,8 @@ def get_follow_up() -> dict:
 def get_replies(rows: list) -> list[dict]:
 	"""The rows as the app shows them, with the titles and names that their ids stand for."""
 	pages = get_titles("Eit Page", "title", {row.page for row in rows})
+	# No role reads them (permission level 1), so the list has none.
+	tokens = get_titles(DOCTYPE, "withdraw_token", {row.name for row in rows})
 	helpers = get_helpers([row.name for row in rows if row.status not in OPEN_STATUSES])
 	people = {row.shared_by for row in rows} | {row.helper for row in rows} | set(helpers.values())
 	names = get_titles("User", "full_name", people)
@@ -114,7 +115,7 @@ def get_replies(rows: list) -> list[dict]:
 				"hand_over_error": (row.hand_over_error or "") if user_leads else "",
 				"is_with_church": row.hand_over == SENT and row.status == CLOSED,
 				**churches[row.church],
-				"withdraw_link": f"/g/withdraw/{row.withdraw_token}",
+				"withdraw_link": f"/g/withdraw/{tokens[row.name]}",
 			}
 		)
 

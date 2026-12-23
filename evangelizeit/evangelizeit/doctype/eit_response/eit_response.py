@@ -151,6 +151,8 @@ class EitResponse(Document):
 	def start_follow_up(self) -> None:
 		"""The server sets the state of a new reply, whatever a request sends."""
 		self.withdraw_token = frappe.generate_hash(length=32)
+		# Permission level 1: Frappe empties it in an insert by somebody who may not read it.
+		self.flags.ignore_permlevel_for_fields = ["withdraw_token"]
 		self.consented_at = now_datetime()
 		self.consent_method = self.consent_method or TOLD_A_MEMBER
 		self.status = "Assigned" if self.is_for_sharer else "Waiting"

@@ -135,10 +135,13 @@
    "label": "Church News"
   },
   {
-   "description": "Opens the page at /g/withdraw/<token> where the friend withdraws the reply.",
+   "description": "Opens the page at /g/withdraw/<token> where the friend withdraws the reply. No role has level 1, so nobody reads or prints it.",
    "fieldname": "withdraw_token",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Withdraw Token",
+   "no_copy": 1,
+   "permlevel": 1,
    "read_only": 1,
    "search_index": 1
   },
@@ -304,7 +307,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-23 01:51:01.000000",
+ "modified": "2026-12-23 02:20:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Response",
