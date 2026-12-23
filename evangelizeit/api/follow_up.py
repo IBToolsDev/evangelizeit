@@ -311,6 +311,8 @@ def close(name: str, outcome: str, note: str = "", last_name: str = "", to_churc
 
 	A phone can send this twice, when the first answer got lost. Then the second call changes nothing.
 	"""
+	# It holds the note. When the wait for the job fails, Frappe writes the form into the Error Log.
+	frappe.local.form_dict.clear()
 	if is_closed_by_user(name, outcome):
 		return
 

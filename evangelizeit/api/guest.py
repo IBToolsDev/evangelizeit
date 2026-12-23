@@ -51,10 +51,10 @@ def get_seconds_on_page(mark: str) -> int:
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=REPLIES_AN_HOUR, seconds=HOUR)
 def send_reply(
-	reference: str,
-	opened: str,
-	first_name: str,
-	wants: list[str],
+	reference: str = "",
+	opened: str = "",
+	first_name: str = "",
+	wants: list[str] | None = None,
 	page: str = "",
 	key: str = "",
 	language: str = "en",
@@ -68,7 +68,11 @@ def send_reply(
 	"""Keep one reply of a friend. The browser makes the reference, so a double submit makes one reply.
 
 	`homepage` is a honeypot: no person sees the field. A reply with no page comes from /g/yes.
+
+	When a request fails, Frappe writes its form into the Error Log, so this forgets the form first. Each
+	argument has a default, because a call that lacks one, as from an older page, would fail before that.
 	"""
+	frappe.local.form_dict.clear()
 	if homepage or get_seconds_on_page(opened) < SECONDS_ON_PAGE:
 		frappe.throw(_("Please try again later."), ReplyRefused)
 
@@ -92,7 +96,7 @@ def send_reply(
 			"contact": contact,
 			"address": address[:ADDRESS_LENGTH],
 			"message": message[:MESSAGE_LENGTH],
-			"wants": "\n".join(wants),
+			"wants": "\n".join(wants or []),
 			"language": language or None,
 			"is_adult": cint(is_adult),
 			"church_news": cint(church_news),

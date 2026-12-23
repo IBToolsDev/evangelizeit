@@ -47,6 +47,12 @@ class PrivateDocument(Document):
 
 	no_feed_on_delete = True
 
+	def check_if_latest(self):
+		"""Forget the form first. When a save fails, Frappe writes the form that came with it into the Error
+		Log. Every save begins here, and Frappe's own part can fail while it waits for the row."""
+		frappe.local.form_dict.clear()
+		super().check_if_latest()
+
 	def notify_update(self):
 		"""Send no realtime event: Frappe sends each list update, with the record and its user, to every desk."""
 

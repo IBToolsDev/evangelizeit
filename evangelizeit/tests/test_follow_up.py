@@ -10,7 +10,8 @@ import frappe.client
 from frappe.desk.form import assign_to
 from frappe.desk.form.save import savedocs
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_days, add_to_date, now_datetime
+from frappe.utils import add_days, add_to_date, now_datetime, set_request
+from frappe.utils.error import get_error_metadata
 
 from evangelizeit import connections
 from evangelizeit.api import follow_up, visits
@@ -370,6 +371,22 @@ class TestWorkingAReply(FollowUpTestCase):
 			follow_up.close(reply.name, "Reached", "Coming on Tuesday")
 			follow_up.close(reply.name, "Reached", "Coming on Tuesday")
 			self.assertRaises(frappe.ValidationError, follow_up.close, reply.name, "Reached", "Another talk")
+
+	def test_a_close_that_waits_too_long_leaves_no_note_in_the_error_log(self):
+		"""The job can hold the reply for long, and Frappe writes the form of a request that fails there."""
+		reply = make_reply(**BY_EMAIL)
+		set_request(method="POST", path="/api/method/evangelizeit.api.follow_up.close")
+		self.addCleanup(setattr, frappe.local, "request", None)
+		with (
+			self.set_user(LEADER_USER),
+			patch.object(frappe, "get_doc", side_effect=frappe.QueryTimeoutError),
+		):
+			frappe.local.form_dict = frappe._dict(name=reply.name, outcome="Reached", note="Maria has hope")
+			self.assertRaises(frappe.QueryTimeoutError, follow_up.close, **frappe.local.form_dict)
+			metadata = get_error_metadata()
+
+		self.assertIn("follow_up.close", metadata)
+		self.assertNotIn("Maria", metadata)
 
 	def test_closing_without_a_contact_ends_the_reply(self):
 		for outcome in ("No reply", "Wrong contact", "Not interested"):

@@ -24,9 +24,11 @@ from frappe.desk.form.utils import add_comment
 from frappe.desk.reportview import export_query
 from frappe.desk.reportview import get as get_report_view
 from frappe.desk.search import search_link
-from frappe.model.document import get_controller
+from frappe.model.document import Document, get_controller
 from frappe.share import add_docshare
 from frappe.tests import IntegrationTestCase
+from frappe.utils import set_request
+from frappe.utils.error import get_error_metadata
 from frappe.website.doctype.personal_data_download_request.personal_data_download_request import (
 	get_user_data,
 )
@@ -243,6 +245,32 @@ class TestPrivateRecords(IntegrationTestCase):
 				insert_friend("Marek", name=name)
 
 		self.assertEqual(frappe.db.count("Eit Friend", {"name": name}), 1)
+
+	def test_a_save_that_fails_leaves_no_form_in_the_error_log(self):
+		"""Frappe writes the form of the request there. A save first waits for the row, and that can fail."""
+		self.addCleanup(setattr, frappe.local, "request", None)
+		metadata = []
+
+		def wait_too_long(self, **options):
+			metadata.append(get_error_metadata())
+			raise frappe.QueryTimeoutError
+
+		for doc in (
+			{"doctype": "Eit Friend", "first_name": "Tomasz"},
+			{"doctype": "Eit Log", "kind": "Talked", "note": "Tomasz asked about Easter"},
+			{"doctype": "Eit Response", "first_name": "Tomasz", "contact": "tomasz@example.com"},
+		):
+			with (
+				self.subTest(doc["doctype"]),
+				self.set_user(MEMBER_A),
+				patch.object(Document, "load_doc_before_save", wait_too_long),
+				self.assertRaises(frappe.QueryTimeoutError),
+			):
+				set_request(method="POST", path="/api/method/frappe.client.insert")
+				call_with_form(lambda: frappe.client.insert(**frappe.local.form_dict), doc=doc)
+
+			self.assertIn("frappe.client.insert", metadata[-1])
+			self.assertNotIn("tomasz", metadata[-1].lower())
 
 	def test_a_log_is_never_changed(self):
 		with self.set_user(MEMBER_A), self.assertRaises(frappe.PermissionError):

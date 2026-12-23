@@ -114,6 +114,11 @@ LOG_DOCTYPES = (
 class EitResponse(Document):
 	"""A reply from a friend. The leaders of its church and the person it is assigned to follow it up."""
 
+	def check_if_latest(self):
+		"""Forget the form first, as private.PrivateDocument does: it holds what the friend wrote."""
+		frappe.local.form_dict.clear()
+		super().check_if_latest()
+
 	def before_insert(self):
 		if not self.flags.from_guest_page:
 			refuse_minor_member(frappe.session.user)

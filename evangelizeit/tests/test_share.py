@@ -11,6 +11,7 @@ from uuid import uuid4
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime, set_request
+from frappe.utils.error import get_error_metadata
 from frappe.utils.verified_command import get_signed_params
 from frappe.website.serve import get_response
 
@@ -31,18 +32,20 @@ def get_mark(seconds_ago: int = 10) -> str:
 	return get_signed_params({"opened": int(time.time()) - seconds_ago})
 
 
+def make_form(**values) -> dict:
+	return {
+		"reference": str(uuid4()),
+		"opened": get_mark(),
+		"first_name": "Maria",
+		"wants": ["pray"],
+		"page": "romans-road",
+		"key": KEY,
+		**values,
+	}
+
+
 def send(**values) -> dict:
-	return guest.send_reply(
-		**{
-			"reference": str(uuid4()),
-			"opened": get_mark(),
-			"first_name": "Maria",
-			"wants": ["pray"],
-			"page": "romans-road",
-			"key": KEY,
-			**values,
-		}
-	)
+	return guest.send_reply(**make_form(**values))
 
 
 class ShareTestCase(IntegrationTestCase):
@@ -284,6 +287,32 @@ class TestReplyForm(ShareTestCase):
 			with self.subTest(reason), self.set_user("Guest"), self.assertRaises(guest.ReplyRefused):
 				send(**values)
 		self.assertEqual(frappe.db.count("Eit Response"), 0)
+
+	def test_a_form_that_lacks_a_value_is_refused_in_words(self):
+		"""An older page can be open. A missing argument would put the whole form into the Error Log."""
+		for name, refusal in (
+			("reference", "Please try again later."),
+			("opened", "Please try again later."),
+			("first_name", "Please give a first name."),
+			("wants", "Please give a phone number"),
+		):
+			form = make_form()
+			del form[name]
+			with self.subTest(name), self.assertRaisesRegex(frappe.ValidationError, refusal):
+				guest.send_reply(**form)
+
+	def test_a_fault_leaves_no_form_in_the_error_log(self):
+		"""Frappe writes the form of the request there."""
+		set_request(method="POST", path="/api/method/evangelizeit.api.guest.send_reply")
+		self.addCleanup(setattr, frappe.local, "request", None)
+		self.addCleanup(setattr, frappe.local, "request_ip", frappe.local.request_ip)
+		frappe.local.request_ip = f"test-{uuid4()}"
+		frappe.local.form_dict = frappe._dict(make_form(contact="maria@example.com"))
+		with patch.object(guest, "get_family", side_effect=KeyError):
+			self.assertRaises(KeyError, guest.send_reply, **frappe.local.form_dict)
+
+		self.assertIn("send_reply", get_error_metadata())
+		self.assertNotIn("maria", get_error_metadata().lower())
 
 	def test_a_message_with_a_web_address_is_refused(self):
 		for message in ("See https://example.com", "www.example.com", "example.com/offer"):
