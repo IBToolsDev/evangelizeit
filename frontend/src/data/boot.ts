@@ -61,7 +61,7 @@ export interface PeopleConnection extends Connection {
 	sites: ChurchSite[];
 }
 
-/** The member's own settings, kept in user defaults on the server. */
+/** The member's own settings, and what their church said last about ages. */
 export interface MemberSettings {
 	people_per_day: number;
 	reminder_hour: number;
@@ -71,9 +71,9 @@ export interface MemberSettings {
 	share_key: string;
 	/** The member has been on the Start screen. */
 	has_started: boolean;
-	/** What the member's church knows. The app never asks: null counts as an adult. */
+	/** What the member's church said. The app never asks: null counts as an adult. */
 	age: "adult" | "minor" | null;
-	/** The age from which the member's church counts someone as an adult: 18, or what its People Settings say. */
+	/** The age from which the member's church counts someone as an adult, or 18 when no church gave one. */
 	adult_age: number;
 	/** The connect card on Follow-up stays hidden until this date (YYYY-MM-DD). */
 	connect_hidden_until: string | null;

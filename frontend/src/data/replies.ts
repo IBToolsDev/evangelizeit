@@ -65,7 +65,7 @@ export interface Reply {
 	/** What the person who made the first contact wrote. */
 	result_note: string;
 	hand_over: HandOver;
-	/** Why the church did not take the reply, for leaders. */
+	/** Why the hand-over failed, for leaders. */
 	hand_over_error: string;
 	/** The church processed the reply, so it follows up from here. */
 	is_with_church: boolean;
