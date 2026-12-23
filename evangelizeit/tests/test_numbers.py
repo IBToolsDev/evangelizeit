@@ -316,6 +316,21 @@ class TestChurchesAndTeams(NumbersTestCase):
 			with self.set_user(LEADER_USER):
 				self.assertRaises(frappe.PermissionError, get_numbers, "church:TEST-01")
 
+	def test_a_reply_that_names_no_church_of_the_app_counts_for_its_main_church(self):
+		for church, count in (("TEST-01", 1), (None, 2), ("TEST-09", 3), ("TEST-02", 5)):
+			for _reply in range(count):
+				add_reply(at(7), church=church)
+
+		with use_fake_people(leader_churches={LEADER_USER: ["TEST-01"]}):
+			for user, scope, replies in (
+				(SYSTEM_MANAGER_USER, "", 11),
+				(SYSTEM_MANAGER_USER, "church:TEST-01", 6),
+				(SYSTEM_MANAGER_USER, "church:TEST-02", 5),
+				(LEADER_USER, "", 6),
+			):
+				with self.subTest(user=user, scope=scope):
+					self.assertEqual(by_title(self.get_answer(user, scope)["totals"])["Replies"], replies)
+
 	def test_the_church_of_each_owner_is_asked_once_in_a_request(self):
 		add_logs(M1, "Prayed", 2, at(7))
 		add_logs(M1, "Talked", 2, at(6))

@@ -18,6 +18,7 @@ from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
 )
 from evangelizeit.jobs.follow_up import blank_closed_replies, get_leaders, send_follow_up_reminders
 from evangelizeit.roles import LEADER
+from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import PUSHES, use_fake_people
 from evangelizeit.tests.users import (
 	DESK_ROLE,
@@ -76,12 +77,9 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 		with use_fake_people(**state):
 			south = make_reply()
 			north = make_reply(shared_by=MEMBER_B)
-			nowhere = make_reply(shared_by=None)
 			self.assertEqual(self.list_names(LEADER_USER), [south.name])
 			self.assertEqual(self.list_names(NORTH_LEADER), [north.name])
-			self.assertCountEqual(
-				self.list_names(SYSTEM_MANAGER_USER), [south.name, north.name, nowhere.name]
-			)
+			self.assertCountEqual(self.list_names(SYSTEM_MANAGER_USER), [south.name, north.name])
 			self.assertEqual(self.list_names(DESK_USER), [])
 
 			with self.set_user(NORTH_LEADER):
@@ -97,6 +95,43 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 
 		with use_fake_people():
 			self.assertEqual(self.list_names(LEADER_USER), [])
+
+	def test_the_main_church_has_every_reply_that_names_no_church_of_the_app(self):
+		with use_fake_people(leader_churches={LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-02"]}):
+			south, north, *others = self.make_replies_of(
+				"TEST-01", "TEST-02", None, "TEST-09", "grace.example.com/CHR-01"
+			)
+			self.assert_works(LEADER_USER, [south, *others], not_these=[north])
+			self.assert_works(NORTH_LEADER, [north], not_these=[south, *others])
+			with self.set_user(LEADER_USER):
+				titles = {reply["church_title"] for reply in follow_up.get_follow_up()["replies"]}
+			self.assertEqual(titles, {"Test Church"})
+
+	def test_no_church_on_a_church_website_is_the_main_one(self):
+		"""So a reply of no church, or of one that is not listed any more, waits for the System Managers."""
+		self.enterContext(self.patch_hooks({"ibt_people_provider": []}))
+		with FakeChurchSite(churches=[("CHR-01", "Grace Church"), ("CHR-02", "Grace North")]) as church:
+			church.link(LEADER_USER, leader_churches=["CHR-01"])
+			unlisted = {"parent": church.host, "church_id": "CHR-02"}
+			frappe.db.set_value("Eit Church Site Church", unlisted, "is_listed", 0)
+			grace, *others = self.make_replies_of(church.id("CHR-01"), church.id("CHR-02"), None, "TEST-01")
+			self.assert_works(LEADER_USER, [grace], not_these=others)
+			self.assert_works(SYSTEM_MANAGER_USER, [grace, *others])
+
+	def make_replies_of(self, *churches: str | None) -> list[str]:
+		names = []
+		for church in churches:
+			reply = make_reply(shared_by=None)
+			reply.db_set("church", church)
+			names.append(reply.name)
+		return names
+
+	def assert_works(self, user: str, names: list[str], not_these: list[str] = ()) -> None:
+		"""The list and the check of a single reply agree."""
+		self.assertCountEqual(self.list_names(user), names)
+		for name in (*names, *not_these):
+			may_work = frappe.has_permission("Eit Response", "write", name, user=user)
+			self.assertEqual(may_work, name in names)
 
 	def test_an_assignee_sees_only_their_own_reply(self):
 		mine = make_reply()
@@ -228,11 +263,16 @@ class TestWorkingAReply(FollowUpTestCase):
 		}
 		with use_fake_people(**state):
 			reply = make_reply(shared_by=None)
-			reply.db_set("church", "TEST-01")
 			with self.set_user(LEADER_USER):
-				for user in (MEMBER_A, MEMBER_B, "Guest", "nobody@example.com"):
-					with self.subTest(user), self.assertRaises(frappe.ValidationError):
-						follow_up.assign(reply.name, user)
+				# Without a church it belongs to the main church.
+				for church in ("TEST-01", None):
+					reply.db_set("church", church)
+					for user in (MEMBER_A, MEMBER_B, "Guest", "nobody@example.com"):
+						with (
+							self.subTest(church=church, user=user),
+							self.assertRaises(frappe.ValidationError),
+						):
+							follow_up.assign(reply.name, user)
 				team = [user["value"] for user in follow_up.get_team()]
 			self.assertIn(LEADER_USER, team)
 			self.assertNotIn(MEMBER_B, team)
@@ -420,7 +460,8 @@ class TestJobs(FollowUpTestCase):
 	def test_a_church_with_no_leader_has_the_system_managers(self):
 		with use_fake_people(leader_churches={LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-01"]}):
 			frappe.db.delete("Has Role", {"role": LEADER, "parent": ("not in", (LEADER_USER, NORTH_LEADER))})
-			self.assertCountEqual(get_leaders("TEST-01"), [LEADER_USER, NORTH_LEADER])
+			for church in ("TEST-01", None, "TEST-09"):
+				self.assertCountEqual(get_leaders(church), [LEADER_USER, NORTH_LEADER])
 			self.assertIn(SYSTEM_MANAGER_USER, get_leaders("TEST-02"))
 
 	def test_a_closed_reply_has_no_details_after_30_days(self):

@@ -4,7 +4,7 @@
 """IBTools connections: the other IBTools apps on this site. No other module here asks one."""
 
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any, NamedTuple
 
 import frappe
@@ -435,17 +435,24 @@ def get_listed_rows() -> list:
 	)
 
 
+def get_church_ids() -> list[str]:
+	"""The churches that the app on this site names, its main church first. Empty while it cannot say, and
+	while church websites answer for this site: none of them is its main church."""
+	return [] if uses_church_sites() else [row["church"] for row in get_app_churches() or []]
+
+
 def get_home_church(church: str | None) -> str | None:
 	"""The church that a reply belongs to. For the app on this site: the one that the reply names, else its
 	main church, also when the app no longer names that one. While the app cannot say, and with church
 	websites, the church stays as the reply names it.
 	"""
-	churches = None if uses_church_sites() else get_app_churches()
-	if not churches:
-		return church
+	return get_home_churches([church])[church]
 
-	ids = [row["church"] for row in churches]
-	return church if church in ids else ids[0]
+
+def get_home_churches(churches: Iterable[str | None]) -> dict[str | None, str | None]:
+	"""The same for many replies, by the church that each one names. It asks the app once."""
+	ids = get_church_ids()
+	return {church: church if church in ids or not ids else ids[0] for church in churches}
 
 
 def get_church_title(church: str | None) -> str | None:

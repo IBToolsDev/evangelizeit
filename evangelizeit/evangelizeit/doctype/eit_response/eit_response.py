@@ -251,7 +251,7 @@ class EitResponse(Document):
 		self.update({"hand_over": QUEUED, "queued_at": now_datetime(), "hand_over_error": None})
 
 	def get_contact(self) -> dict:
-		"""The reply as a church takes it: the contact keys of the people provider, with None for what is empty."""
+		"""The reply as a church takes it, with None for what is empty (evangelizeit.contact)."""
 		is_email = "@" in (self.contact or "")
 		source = frappe.db.get_value("Eit Page", self.page, "title") if self.page else self.source
 		return {
@@ -401,12 +401,13 @@ def forget_sharer(user, method=None) -> None:
 
 
 def can_lead(user: str, church: str | None) -> bool:
-	"""The user leads this church. A reply with no church is for leaders of every church."""
+	"""The user leads the church that the reply belongs to. A reply that belongs to no church is for leaders
+	of every church."""
 	if not is_leader(user):
 		return False
 
 	churches = connections.get_leader_churches(user)
-	return churches is None or church in churches
+	return churches is None or connections.get_home_church(church) in churches
 
 
 def has_permission(doc, ptype=None, user=None) -> bool:
@@ -444,5 +445,14 @@ def get_permission_query_conditions(user: str | None = None, doctype: str | None
 	if not churches:
 		return assigned
 
-	names = ", ".join(frappe.db.escape(church) for church in churches)
-	return f"({table}.church in ({names}) or {assigned})"
+	options = [assigned, f"{table}.church in ({escape_all(churches)})"]
+	ids = connections.get_church_ids()
+	if ids and ids[0] in churches:
+		# The main church also has the replies that name no church of the app.
+		options.append(f"ifnull({table}.church, '') not in ({escape_all(ids)})")
+
+	return f"({' or '.join(options)})"
+
+
+def escape_all(values: list[str]) -> str:
+	return ", ".join(frappe.db.escape(value) for value in values)

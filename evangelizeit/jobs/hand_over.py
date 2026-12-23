@@ -321,7 +321,7 @@ def get_code(error: Exception) -> str:
 
 
 def get_church_name(reply) -> str:
-	return connections.get_church_title(reply.church) or _("the church")
+	return connections.get_church_title(connections.get_home_church(reply.church)) or _("the church")
 
 
 def is_past(time: datetime | None, limit: timedelta) -> bool:

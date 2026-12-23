@@ -178,14 +178,16 @@ class TestSameSite(HandOverTestCase):
 			self.assertEqual(fake_people.RECORDS, {})
 
 	def test_a_reply_that_waits_for_a_day_at_the_church_failed_and_can_still_end_by_itself(self):
-		with use_church_app():
+		# The member has no church, so the reply went to the main church.
+		with use_fake_people(connect=True):
 			reply = self.run_job(self.make_queued())
 			reply.db_set("handed_over_at", add_to_date(now_datetime(), hours=-23))
 			self.assertEqual(self.run_job(reply).hand_over, "Sent")
 			reply.db_set("handed_over_at", add_to_date(now_datetime(), hours=-25))
 			self.run_job(reply)
 			self.assertEqual(reply.hand_over, "Failed")
-			self.assertIn("has not added it to its records yet", reply.hand_over_error)
+			reason = "Test Church has the reply, but has not added it to its records yet."
+			self.assertEqual(reply.hand_over_error, reason)
 
 			fake_people.process(reply.name)
 			self.run_job(reply)

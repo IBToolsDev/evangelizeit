@@ -78,7 +78,7 @@ def get_replies(rows: list) -> list[dict]:
 	names = get_titles("User", "full_name", people)
 	churches = {
 		church: {
-			"church_title": connections.get_church_title(church) or "",
+			"church_title": connections.get_church_title(connections.get_home_church(church)) or "",
 			"can_hand_over": connections.can_hand_over(church),
 			"adult_age": connections.get_adult_age(church),
 		}
@@ -263,6 +263,7 @@ def check_helper(user: str, church: str | None) -> None:
 	if connections.get_age_status(user) == MINOR:
 		frappe.throw(_("Choose someone who is {0} or older.").format(connections.get_adult_age(church)))
 
+	church = connections.get_home_church(church)
 	if church and not is_in_church(user, church):
 		frappe.throw(_("Choose someone from the church that this reply belongs to."))
 

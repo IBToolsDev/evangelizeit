@@ -119,6 +119,7 @@ class TestNextToAnApp(ChurchSiteTestCase):
 		self.assertEqual(connections.get_member_church(MEMBER_A), north)
 		self.assertEqual(connections.get_member_church(None), self.church.id("CHR-01"))
 		self.assertEqual(connections.get_leader_churches(LEADER_USER), [north])
+		self.assertIsNone(connections.get_home_church(None))
 		self.assertEqual([row["site"] for row in connections.get_churches()], [host, host])
 		self.assertTrue(get_connection_states()["people"]["other_sites"])
 		self.assertEqual(connections.get_recipient(north), host)
