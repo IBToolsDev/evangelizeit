@@ -500,6 +500,10 @@ def withdraw(name: str) -> bool:
 		reply.hand_over = NOT_NEEDED
 
 	reply.save(ignore_permissions=True)
+	# The list of the member who asked for help says that the team has the name, as long as this is set.
+	for friend in frappe.get_all("Eit Friend", {"response_id": name}, pluck="name"):
+		frappe.db.set_value("Eit Friend", friend, "response_id", None, update_modified=False)
+
 	return is_at_church
 
 
