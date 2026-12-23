@@ -210,13 +210,14 @@ def apply_status(reply, status: str | None) -> bool:
 	elif status == connections.UNKNOWN:
 		# It never came, or the church restored an older backup. Its text is still here, so a person decides.
 		reply.status = CONTACTED if reply.status == CLOSED else reply.status
-		fail(reply, _("{0} has no record of this reply.").format(get_church_name(reply)), status)
+		reason = _("{0} has no record of this reply.")
+		fail(reply, reason.format(get_church_name(reply) or _("The church")), status)
 	elif reply.status != CLOSED and is_past(reply.handed_over_at, SILENT_FOR):
 		reason = _("{0} has not answered for a day.")
 		if status == connections.WAITS:
 			reason = _("{0} has the reply, but has not added it to its records yet.")
 
-		fail(reply, reason.format(get_church_name(reply)), status or "no answer")
+		fail(reply, reason.format(get_church_name(reply) or _("The church")), status or "no answer")
 	else:
 		return False
 
@@ -280,7 +281,7 @@ def get_withdrawal_lines(reply) -> list[str]:
 	lines = [
 		_(
 			"A friend withdrew a reply that went to {0}. The app could not tell the church. Tell the church office, and give them this reply ID: {1}."
-		).format(get_church_name(reply), reply.name)
+		).format(get_church_name(reply) or _("the church"), reply.name)
 	]
 	if contact_line := connections.get_contact_line(reply.church):
 		lines.append(_("Contact: {0}").format(contact_line))
@@ -320,8 +321,9 @@ def get_code(error: Exception) -> str:
 	return getattr(error, "code", None) or type(error).__name__
 
 
-def get_church_name(reply) -> str:
-	return connections.get_church_title(connections.get_home_church(reply.church)) or _("the church")
+def get_church_name(reply) -> str | None:
+	"""None for no church, and while its app cannot say."""
+	return connections.get_church_title(connections.get_home_church(reply.church))
 
 
 def is_past(time: datetime | None, limit: timedelta) -> bool:

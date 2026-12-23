@@ -228,7 +228,7 @@ class TestSameSite(HandOverTestCase):
 			with self.patch_hooks(no_app):
 				self.run_job(reply)
 			self.assertEqual((reply.hand_over, reply.is_blank), ("Failed", False))
-			self.assertIn("has not answered for a day", reply.hand_over_error)
+			self.assertEqual(reply.hand_over_error, "The church has not answered for a day.")
 
 	def test_a_card_that_is_gone_blanks_the_reply(self):
 		for is_processed in (False, True):
@@ -261,7 +261,7 @@ class TestSameSite(HandOverTestCase):
 				self.assertEqual((reply.hand_over, get_todos(reply)), ("Withdrawing", []))
 				reply.db_set("withdraw_asked_at", add_days(now_datetime(), -8))
 				self.assertEqual(self.run_job(reply).hand_over, "Withdrawing")
-				self.assertTrue(get_todos(reply))
+				self.assertIn("a reply that went to the church. ", get_todos(reply)[0].description)
 
 			reply.db_set("reminded_at", add_days(now_datetime(), -2))
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
