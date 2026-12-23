@@ -396,5 +396,8 @@ def lock_open_reply(name: str, leaders_only: bool = False):
 
 
 def check_open(reply) -> None:
+	if reply.is_blank:
+		frappe.throw(_("This friend's details are deleted, so there is nothing more to do here."))
+
 	if reply.status not in OPEN_STATUSES:
 		frappe.throw(_("Someone already made the first contact with this friend."))

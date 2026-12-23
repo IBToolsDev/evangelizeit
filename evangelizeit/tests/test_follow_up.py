@@ -16,7 +16,7 @@ from frappe.utils.error import get_error_metadata
 from evangelizeit import connections
 from evangelizeit.api import follow_up, visits
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
-from evangelizeit.evangelizeit.doctype.eit_response.eit_response import forget_sharer
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import forget_sharer, withdraw
 from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
 	BY_EMAIL,
 	get_open_todos,
@@ -433,6 +433,15 @@ class TestWorkingAReply(FollowUpTestCase):
 				others.assert_called_once()
 				self.assert_blank(reply.name)
 				self.assertEqual(frappe.db.get_value("Eit Response", reply.name, "outcome"), "Withdrawn")
+
+	def test_a_leader_with_an_old_screen_hears_that_the_details_are_gone(self):
+		reply = make_reply(**BY_EMAIL)
+		withdraw(reply.name)
+		with (
+			self.set_user(LEADER_USER),
+			self.assertRaisesRegex(frappe.ValidationError, "details are deleted"),
+		):
+			follow_up.close(reply.name, "Reached", "Coming on Tuesday")
 
 	def test_no_role_deletes_a_reply(self):
 		"""The church would never hear that it was taken back. Administrator can, and leaves no copy."""
