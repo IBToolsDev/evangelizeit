@@ -63,6 +63,11 @@ def run_daily() -> None:
 	"""On the long queue, because a call to a church website can take 20 seconds. So these calls come last."""
 	delete_late_additions()
 	delete_old_downloads()
+	has_church_site = frappe.db.exists(connections.SITE, {"status": connections.CONNECTED})
+	if not (has_church_site or connections.is_on() or connections.is_available("people")):
+		# A restore without the church app calls no hook.
+		connections.forget_church()
+
 	frappe.db.commit()  # No lock while a church website takes its time.
 	check_withdrawn()
 

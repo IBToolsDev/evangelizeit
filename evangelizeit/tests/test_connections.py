@@ -23,11 +23,13 @@ from evangelizeit.api import follow_up, guest, numbers, pages, visits
 from evangelizeit.api.boot import get_boot
 from evangelizeit.api.settings import set_connection
 from evangelizeit.connection_states import get_connection_states
+from evangelizeit.jobs import hand_over
 from evangelizeit.tests import fake_people
-from evangelizeit.tests.fake_church_site import make_contact
+from evangelizeit.tests.fake_church_site import FakeChurchSite, make_contact
 from evangelizeit.tests.fake_people import APP, use_app, use_fake_people
 from evangelizeit.tests.people_contract import FUNCTIONS, get_problems
 from evangelizeit.tests.test_share import KEY, ShareTestCase, send
+from evangelizeit.tests.transactions import use_savepoints
 from evangelizeit.tests.users import (
 	LEADER_USER,
 	MEMBER_A,
@@ -419,9 +421,27 @@ class TestAges(ConnectionsTestCase):
 					):
 						self.assertEqual(self.get_ages(), ("minor", 21))
 
-			connections.forget_church()
-			with patch_hooks(NO_APPS):
-				self.assertEqual(self.get_ages(), (None, 18))
+	def test_the_ages_end_when_nobody_could_end_a_minor_any_more(self):
+		"""The daily job looks, because a restore without the church app calls no hook."""
+		for hooks, is_on, has_church_site, ages in (
+			(ALL_APPS, False, False, ("minor", 21)),
+			(NO_APPS, True, False, ("minor", 21)),
+			(NO_APPS, False, True, ("minor", 21)),
+			(NO_APPS, False, False, (None, 18)),
+		):
+			with (
+				self.subTest(ages=ages, is_on=is_on, has_church_site=has_church_site),
+				use_people(),
+				FakeChurchSite() as church,
+			):
+				self.assertEqual(self.get_ages(), ("minor", 21))
+				fake_people.set_switch(is_on)
+				status = connections.CONNECTED if has_church_site else connections.STOPPED_BY_THE_CHURCH
+				frappe.db.set_value(connections.SITE, church.host, "status", status)
+				fake_people.AGES.clear()
+				with patch_hooks(hooks), use_savepoints():
+					hand_over.run_daily()
+					self.assertEqual(self.get_ages(), ages)
 
 	def test_a_login_cannot_change_them(self):
 		"""Frappe lets each login write its own defaults."""
