@@ -32,7 +32,7 @@ When a friend filled in a card by hand, tap **Add a paper card**. Type the name,
 
 ## A friend under 18
 
-Someone younger than 18 can answer too. Their reply always waits for a leader, and it says so in an orange notice: talk with a parent or guardian first. If you send the friend to the church office, the office sees the same notice. A member who is under 18 in Churchit can't make a first contact, so you can't give them a reply. [The Adult Age](../connections/the-adult-age.md) tells how your church can choose another age.
+Someone younger than 18 can answer too. Their reply always waits for a leader. A notice on it says that they're under 18, and that it's a good idea to talk with a parent or guardian first. If you send the friend to the church office, the office sees the same notice. A member who is under 18 in Churchit can't make a first contact, so you can't give them a reply. [The Adult Age](../connections/the-adult-age.md) tells how your church can choose another age.
 
 ## The emails you get
 

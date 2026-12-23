@@ -4,9 +4,9 @@
 			<Alert
 				v-if="!reply.is_adult"
 				class="mb-4"
-				theme="amber"
+				theme="gray"
 				:title="__('{0} is under {1}', [reply.first_name, reply.adult_age])"
-				:description="__('Talk with a parent or guardian before you contact {0}.', [reply.first_name])"
+				:description="__('It\'s a good idea to talk with a parent or guardian first.')"
 			/>
 			<p class="text-2xl-semibold text-ink-gray-9">{{ reply.wants.map((want) => WANTS[want]).join(". ") }}</p>
 			<blockquote

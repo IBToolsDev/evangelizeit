@@ -9,9 +9,9 @@
 			<UnderAge v-model="card.is_minor" class="-my-3" />
 			<Alert
 				v-if="card.is_minor"
-				theme="amber"
-				:title="__('Talk with a parent or guardian first')"
-				:description="__('The church can help at any age. It sees a notice that this person is under {0}.', [boot.member.adult_age])"
+				theme="gray"
+				:title="__('The church can help at any age')"
+				:description="__('It\'s a good idea to talk with a parent or guardian first.')"
 			/>
 			<TextInput v-model="card.contact" size="lg" :maxlength="140" :label="__('Phone or email')" />
 			<p v-if="isWrongContact" class="-mt-2 text-p-base text-ink-red-7" role="alert">{{ __("Please check the phone number or the email address.") }}</p>
@@ -34,7 +34,6 @@
 import { Alert, Button, Checkbox, TextInput, Textarea } from "frappe-ui";
 import { computed, reactive, ref, watch } from "vue";
 
-import { boot } from "@/data/boot";
 import { type PaperCard, WANTS, type Want, addPaperCard } from "@/data/replies";
 import { __ } from "@/data/translate";
 import Chip from "@/parts/Chip.vue";

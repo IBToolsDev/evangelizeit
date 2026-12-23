@@ -21,7 +21,7 @@ The last step asks **Would you like to tell us?** Your friend can choose more th
 
 They type a first name. A question or a visit also needs a phone number or an email address, and for a visit the page asks for an address. They can write a message, and an adult who gives a phone number or an email address can ask for news from the church.
 
-Someone younger than 18 can tap **Under 18?**. The page then asks them to talk with a parent or guardian before they send it. They can give their parent's number instead of their own.
+Someone younger than 18 can tap **Under 18?**. The page then suggests that they talk with a parent or guardian first. They can give their parent's number instead of their own.
 
 The text above **Send** says who will read the answer. You can change it under **Consent Text** in [Settings](settings.md).
 

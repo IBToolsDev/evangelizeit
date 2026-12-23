@@ -3,18 +3,18 @@ title: The Adult Age
 emoji: 🧒
 sidebar_position: 4
 ---
-Someone younger than 18 can answer a page like anyone else. Their card then carries a notice, so that a parent or guardian knows before anyone gets in touch. The app never asks its own users how old they are.
+Someone younger than 18 can answer a page like anyone else. Their card then carries a small notice, which suggests talking with a parent or guardian first. The app never asks its own users how old they are.
 
 ## A friend under 18
 
 At the end of a page, and when you add a paper card, there is a small gray choice: **Under 18?**. Your friend taps it when they answer, or you tick it when it's on the paper card. Everyone else counts as an adult.
 
-- The reply always goes to a leader first. It shows a notice to talk with a parent or guardian before anyone contacts your friend, and the church office sees the same notice.
+- The reply always goes to a leader first. The leader sees the notice, and so does the church office.
 
 - Your friend can't ask for news from the church.
 
 :::note[When nobody taps it]
-If you find out later that a friend is under 18, tell a leader, and talk with a parent or guardian before you go on.
+If you find out later that a friend is under 18, tell a leader. It's a good idea to talk with a parent or guardian before you go on.
 :::
 
 ## A member under 18
