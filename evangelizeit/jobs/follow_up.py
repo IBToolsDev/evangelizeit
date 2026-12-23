@@ -60,7 +60,7 @@ def send_follow_up_reminders() -> None:
 	replies = frappe.get_all(
 		DOCTYPE,
 		or_filters={"status": ("in", OPEN_STATUSES), "hand_over": FAILED},
-		fields=["name", "status", "church", "helper", "creation", "due_at", "reminded_at"],
+		fields=["name", "status", "church", "helper", "creation", "due_at", "closed_at", "reminded_at"],
 	)
 	leaders = get_leaders({reply.church for reply in replies})
 	for reply in replies:
@@ -95,8 +95,9 @@ def send_follow_up_reminders() -> None:
 def get_due_reminder(reply, now: datetime) -> str | None:
 	"""The latest reminder whose time has come and that has not gone out: reminded_at is empty or older."""
 	if reply.status not in OPEN_STATUSES:
-		# It failed after the first contact. The job empties reminded_at each time (jobs/hand_over.py).
-		return None if reply.reminded_at else NOT_SENT
+		# It failed. The job empties reminded_at each time (jobs/hand_over.py), and a reminder from before the
+		# close was about the first contact.
+		return None if reply.reminded_at and reply.reminded_at > reply.closed_at else NOT_SENT
 
 	times = []
 	if reply.due_at:

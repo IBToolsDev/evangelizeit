@@ -214,6 +214,27 @@ class TestSameSite(HandOverTestCase):
 				send_notice.reset_mock()
 				follow_up.retry(reply.name)
 
+	def test_leaders_hear_of_a_reply_that_failed_before_its_first_contact(self):
+		"""The assignee was reminded meanwhile, and closed it without the church."""
+		frappe.db.set_single_value("Eit Settings", "hand_over_at_once", 1)
+		with (
+			use_church_app(receive_contact=refuse),
+			patch.object(follow_up_jobs, "send_notice") as send_notice,
+		):
+			reply = self.run_job(make_reply(**BY_EMAIL))
+			send_follow_up_reminders()
+			self.assertEqual([call.args[0].email for call in send_notice.call_args_list], [MEMBER_A])
+			with self.set_user(MEMBER_A):
+				follow_up.close(reply.name, "Reached")
+
+			send_notice.reset_mock()
+			for _hour in range(2):
+				send_follow_up_reminders()
+
+		notices = {call.args[0].email: call.args[2] for call in send_notice.call_args_list}
+		self.assertEqual(notices[LEADER_USER], ["1 reply did not go to the church."])
+		self.assertEqual(send_notice.call_count, len(notices))
+
 	def test_a_church_app_that_breaks_is_tried_for_a_day(self):
 		with use_church_app(receive_contact=break_down) as app:
 			reply = self.run_job(self.make_queued())
