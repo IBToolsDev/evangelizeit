@@ -20,6 +20,7 @@ from evangelizeit import connections, member, sharing
 from evangelizeit.api import guest, pages
 from evangelizeit.api.boot import get_member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import EitResponse
 from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import CONSENT_TEXT
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
@@ -269,6 +270,28 @@ class TestReplyForm(ShareTestCase):
 			send(key="")
 			send(key="")
 		self.assertEqual(frappe.db.count("Eit Response", {"source": "Church link", "status": "Waiting"}), 2)
+
+	def test_two_taps_at_the_same_moment(self):
+		"""Newer versions of MariaDB call the second insert a deadlock."""
+		reference = str(uuid4())
+		first = send(reference=reference)
+		for fault in (EitResponse.db_insert, frappe.QueryDeadlockError):
+			with (
+				self.subTest(fault=fault),
+				patch.object(EitResponse, "db_insert", autospec=True, side_effect=fault),
+				patch.object(frappe.db, "rollback", side_effect=frappe.db.rollback) as roll_back,
+			):
+				self.assertEqual(send(reference=reference), first)
+				# All of it: a rollback to a savepoint would keep the lock on the first reply.
+				roll_back.assert_called_once_with()
+				self.assertEqual(frappe.get_message_log(), [])
+
+		self.assertEqual(frappe.db.count("Eit Response"), 1)
+
+	def test_a_deadlock_of_the_first_tap_is_no_thank_you(self):
+		with patch.object(EitResponse, "db_insert", side_effect=frappe.QueryDeadlockError):
+			self.assertRaises(frappe.QueryDeadlockError, send)
+		self.assertEqual(frappe.db.count("Eit Response"), 0)
 
 	def test_a_reply_is_saved_before_anything_is_asked(self):
 		"""The leaders have it, whatever happens after that. The friend sees nothing of a fault."""

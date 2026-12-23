@@ -136,9 +136,13 @@ def keep_once(reply) -> str:
 	"""Save the reply and return its withdraw token. A second submit gets the token of the first one."""
 	try:
 		reply.insert(ignore_permissions=True)
-	except frappe.DuplicateEntryError:
-		# All of it, because the failed insert left a lock on the reply that the first submit still changes.
+	except (frappe.DuplicateEntryError, frappe.QueryDeadlockError):
+		# A second submit, which MariaDB 11.6.2 and later call a deadlock. All of it goes back, because the
+		# failed insert left a lock on the reply that the first submit still changes.
 		frappe.db.rollback()
+		if not frappe.db.exists("Eit Response", reply.name):
+			raise
+
 		frappe.clear_messages()
 		return frappe.db.get_value("Eit Response", reply.name, "withdraw_token")
 
