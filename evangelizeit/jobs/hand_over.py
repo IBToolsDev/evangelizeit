@@ -16,6 +16,7 @@ from functools import partial
 import frappe
 from frappe import _
 from frappe.utils import escape_html, now_datetime, strip_html
+from rq.timeouts import JobTimeoutException
 
 from evangelizeit import connections
 from evangelizeit.church_sites import errors
@@ -34,7 +35,8 @@ from evangelizeit.jobs.follow_up import get_leaders, send_notice
 DOCTYPE = "Eit Response"
 # The most replies of each kind in one run.
 LIMIT = 100
-SAVEPOINT = "eit_hand_over"
+# A query of the church app that takes longer counts as no answer.
+QUERY_SECONDS = 30
 # How long a church may stay silent, or leave a reply waiting, before the hand-over counts as failed.
 SILENT_FOR = timedelta(hours=24)
 # How long the app tries to send a withdrawal alone. After that, leaders tell the church and it tries daily.
@@ -43,54 +45,68 @@ TRY_AGAIN_AFTER = timedelta(days=1)
 
 
 def run() -> None:
-	"""Every 5 minutes: send withdrawals, hand over Queued replies, and check the replies that went."""
-	for name in get_withdrawals():
-		work_on(name, send_withdrawal)
+	"""Every 5 minutes, in this order, because a reply at which the church app hangs ends the run."""
+	for row in get_rows({"hand_over": QUEUED}):
+		work_on(row.name, hand_over)
 
-	for name in get_names({"hand_over": QUEUED}):
-		work_on(name, hand_over)
+	check_replies({"hand_over": SENT, "status": ("!=", CLOSED)})
+	for row in get_withdrawals():
+		work_on(row.name, send_withdrawal)
 
-	check_records()
+	# Nobody waits for these: the church processed them, or a person looks at them.
+	check_replies({"hand_over": ("in", (SENT, FAILED))}, {"hand_over": FAILED, "status": CLOSED})
 
 
-def get_names(filters: dict, or_filters: dict | None = None) -> list[str]:
+def get_rows(filters: dict, or_filters: dict | list | None = None) -> list:
 	"""The replies that nobody touched for the longest time first, so one silent church never blocks the others."""
 	return frappe.get_all(
-		DOCTYPE, filters, or_filters=or_filters, pluck="name", order_by="modified asc", limit=LIMIT
-	)
-
-
-def get_withdrawals() -> list[str]:
-	"""Every waiting withdrawal, but only once a day after its leaders got a ToDo (reminded_at)."""
-	return frappe.get_all(
 		DOCTYPE,
-		{"hand_over": WITHDRAWING},
-		or_filters=[["reminded_at", "is", "not set"], ["reminded_at", "<", now_datetime() - TRY_AGAIN_AFTER]],
-		pluck="name",
+		filters,
+		["name", "record_app"],
+		or_filters=or_filters,
 		order_by="modified asc",
 		limit=LIMIT,
 	)
 
 
+def get_withdrawals() -> list:
+	"""Every waiting withdrawal, but only once a day after its leaders got a ToDo (reminded_at)."""
+	is_due = [["reminded_at", "is", "not set"], ["reminded_at", "<", now_datetime() - TRY_AGAIN_AFTER]]
+	return get_rows({"hand_over": WITHDRAWING}, is_due)
+
+
 def work_on(name: str, step: Callable) -> None:
 	"""Run one step on a reply, with its row locked until the commit. A fault of one reply stops no other."""
 	try:
+		frappe.db.set_execution_timeout(QUERY_SECONDS)  # The time limit of a job cannot end a query.
 		step(frappe.get_doc(DOCTYPE, name, for_update=True))
+		frappe.db.commit()  # In the try, because what the church app left for the commit can fail too.
 	except Exception as error:
+		is_out_of_time = isinstance(error, JobTimeoutException)
+		if is_out_of_time:
+			frappe.db.close()  # After a limit in the middle of a query, this connection takes no other.
+
 		frappe.db.rollback()
-		log(name, type(error).__name__)
+		connections.log_fault(f"{DOCTYPE} {name}", error)
+		if is_out_of_time:
+			put_last(name)
+			# RQ raises it once: a job that catches it runs on with no limit. Its frames hold the reply, and
+			# Frappe logs what they hold on a developer site.
+			raise error.with_traceback(None) from None
+
+
+def put_last(name: str) -> None:
+	"""The church app hangs at this reply, so the next run comes to it last. A person sees one that was on its
+	way, but not a withdrawal, which goes on waiting."""
+	frappe.db.set_value(DOCTYPE, name, "modified", now_datetime(), update_modified=False)
+	reason = _("The church did not answer in time.")
+	for state in ({"hand_over": QUEUED}, {"hand_over": SENT, "status": ("!=", CLOSED)}):
+		# Since the rollback, the friend can have taken it back.
+		unchanged = {"name": name, **state}
+		failed = {"hand_over": FAILED, "hand_over_error": reason}
+		frappe.db.set_value(DOCTYPE, unchanged, failed, update_modified=False)
 
 	frappe.db.commit()
-
-
-def call_church(call: Callable, *args):
-	"""Call the connection layer. After an error, nothing that the call wrote on this site stays."""
-	frappe.db.savepoint(SAVEPOINT)
-	try:
-		return call(*args)
-	except Exception:
-		frappe.db.rollback(save_point=SAVEPOINT)
-		raise
 
 
 def hand_over(reply) -> None:
@@ -108,7 +124,7 @@ def hand_over(reply) -> None:
 			if reply.hand_over != QUEUED:
 				return
 
-		call_church(connections.send_contact, reply.get_contact(), recipient)
+		connections.send_contact(reply.get_contact(), recipient)
 	except connections.NotHere:
 		# No yes now, or one for another party than the one that may have the reply. Our own people follow up.
 		reply.update({"hand_over": NOT_NEEDED, "hand_over_error": None})
@@ -117,11 +133,11 @@ def hand_over(reply) -> None:
 		wait(reply, _("{0} cannot answer now.").format(app), get_code(error))
 	except errors.ChurchUnreachable as error:
 		wait(reply, str(error), error.code)
-	except Exception as error:
-		if is_first_try and isinstance(error, frappe.ValidationError):
+	except frappe.ValidationError as error:
+		if is_first_try:
 			reply.record_app = None  # A church that refuses the first try has nothing of the reply.
 
-		fail(reply, get_reason(error), get_code(error))
+		fail(reply, strip_html(str(error)), get_code(error))
 	else:
 		reply.update(
 			{
@@ -135,28 +151,18 @@ def hand_over(reply) -> None:
 	reply.save(ignore_permissions=True)
 
 
-def check_records() -> None:
-	"""Ask the churches about the replies that went, those that are not processed yet first.
+def check_replies(filters: dict, or_filters: dict | None = None) -> None:
+	"""Ask the churches about these replies that went.
 
 	A processed reply is asked about until it is blanked, because the church can erase the person.
 	"""
-	at_church = {
-		"hand_over": ("in", (SENT, FAILED)),
-		"record_app": ("is", "set"),
-		"first_name": ("is", "set"),
-	}
-	waiting = get_names({**at_church, "status": ("!=", CLOSED)})
-	done = get_names({**at_church, "status": CLOSED})
-	names = waiting + done
-	rows = frappe.get_all(DOCTYPE, {"name": ("in", names)}, ["name", "record_app"])
-	if not rows:
-		return
-
+	at_church = {"record_app": ("is", "set"), "first_name": ("is", "set")}
+	rows = get_rows({**filters, **at_church}, or_filters)
 	statuses = get_site_statuses(rows)
-	if LIMIT in (len(waiting), len(done)):
+	if len(rows) == LIMIT:
 		# There can be more: every reply takes its turn, also when its church did not answer. Fewer replies
 		# keep their time, which would else stop a leader who edits one in the desk.
-		checked = {"name": ("in", names)}
+		checked = {"name": ("in", [row.name for row in rows])}
 		frappe.db.set_value(DOCTYPE, checked, "modified", now_datetime(), update_modified=False)
 		frappe.db.commit()
 
@@ -229,11 +235,11 @@ def send_withdrawal(reply) -> None:
 		return
 
 	try:
-		call_church(connections.withdraw_contact, reply.record_app, reply.name)
+		connections.withdraw_contact(reply.record_app, reply.name)
 	except (connections.NoAnswer, errors.ChurchUnreachable) as error:
 		if is_past(reply.withdraw_asked_at, WITHDRAWS_ALONE_FOR):
 			tell_leaders(reply, get_code(error))
-	except Exception as error:
+	except frappe.ValidationError as error:
 		tell_leaders(reply, get_code(error))
 	else:
 		reply.update({"hand_over": WITHDRAWN, "reminded_at": None})
@@ -305,16 +311,6 @@ def wait(reply, reason: str, code: str) -> None:
 def fail(reply, reason: str, code: str) -> None:
 	reply.update({"hand_over": FAILED, "hand_over_error": reason})
 	log(reply.name, code)
-
-
-def get_reason(error: Exception) -> str:
-	"""The words of the church app when it refused the reply. A fault in its code gives no words to show."""
-	if isinstance(error, frappe.ValidationError) and str(error):
-		return strip_html(str(error))
-
-	return _(
-		"The church app could not take the reply. Try again, or ask the people who look after this site."
-	)
 
 
 def get_code(error: Exception) -> str:

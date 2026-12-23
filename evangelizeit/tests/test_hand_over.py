@@ -3,11 +3,12 @@
 
 """The hand-over of replies to a church on this site and on another one."""
 
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_to_date, now_datetime
+from rq.timeouts import JobTimeoutException
 
 from evangelizeit import connections
 from evangelizeit.api import follow_up
@@ -19,9 +20,11 @@ from evangelizeit.jobs.follow_up import blank_closed_replies
 from evangelizeit.tests import fake_people
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import APP, use_fake_people
+from evangelizeit.tests.transactions import use_savepoints
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, make_test_users
 
 REASON = "The church is closed today."
+OUT_OF_TIME = "The church did not answer in time."
 NO_ANSWER = "Fake Church App cannot answer now."
 SWITCHES_OFF = {"connect_people": 0, "people_app": None, "connect_church_sites": 0}
 
@@ -32,6 +35,17 @@ def refuse(contact):
 
 def break_down(contact):
 	raise TypeError(f"{contact['first_name']} broke it")
+
+
+def hang_at(references: set[str], function):
+	"""At these replies the church app does not answer before the job has to end."""
+
+	def answer(contact):
+		if (contact if isinstance(contact, str) else contact["reference"]) in references:
+			raise JobTimeoutException
+		return function(contact)
+
+	return answer
 
 
 def use_church_app(**functions):
@@ -51,13 +65,16 @@ class HandOverTestCase(IntegrationTestCase):
 		frappe.db.delete("Eit Response")
 		frappe.db.set_single_value("System Settings", "disable_document_sharing", 0)
 		frappe.db.set_single_value("Eit Settings", {"hand_over_at_once": 0, **SWITCHES_OFF})
-		# The job commits after each reply. Here everything rolls back with the test.
-		self.enterContext(patch.object(frappe.db, "commit"))
+		# The job commits after each reply.
+		self.enterContext(use_savepoints())
+		self.log = self.enterContext(patch("frappe.deferred_insert.deferred_insert"))
+		frappe.cache.delete_keys("ibt_fault:")
 
 	def make_queued(self, **values):
 		reply = make_reply(**{"message": "Call me", "wants": "question\nvisit", **BY_EMAIL, **values})
 		with self.set_user(MEMBER_A):
 			follow_up.close(reply.name, "Reached", last_name="Lopez", to_church=True)
+		frappe.db.commit()
 		return reply.reload()
 
 	def run_job(self, reply):
@@ -149,16 +166,13 @@ class TestSameSite(HandOverTestCase):
 			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Sent", None))
 
 	def test_a_church_app_that_breaks_is_tried_for_a_day(self):
-		with (
-			use_church_app(receive_contact=break_down) as app,
-			patch("frappe.deferred_insert.deferred_insert") as faults,
-		):
+		with use_church_app(receive_contact=break_down) as app:
 			reply = self.run_job(self.make_queued())
 			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Queued", NO_ANSWER))
 			reply.db_set("queued_at", add_to_date(now_datetime(), hours=-25))
 			self.run_job(reply)
 			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Failed", NO_ANSWER))
-			self.assertNotIn("Maria", f"{faults.call_args_list} {get_logs()}")
+			self.assertNotIn("Maria", f"{self.log.call_args_list} {get_logs()}")
 
 			app.receive_contact = fake_people.receive_contact
 			with self.set_user(LEADER_USER):
@@ -282,6 +296,89 @@ class TestSameSite(HandOverTestCase):
 			self.assertEqual((reply.hand_over, reply.record_app), ("Sent", APP))
 
 
+class TestRun(HandOverTestCase):
+	def test_a_church_app_that_hangs_at_one_reply_stops_no_other(self):
+		"""The time limit of the job ends the run there. The next run comes to that reply last."""
+		with use_church_app() as app:
+			sent = [self.run_job(self.make_queued()) for _ in range(2)]
+			withdrawn = [self.run_job(self.make_queued()) for _ in range(2)]
+			for reply in withdrawn:
+				withdraw(reply.name)
+			queued = [self.make_queued() for _ in range(2)]
+			fake_people.process(sent[1].name)
+
+			hangs = {replies[0].name for replies in (queued, sent, withdrawn)}
+			for name in ("receive_contact", "get_contact_status", "withdraw_contact"):
+				setattr(app, name, hang_at(hangs, getattr(app, name)))
+			for _run in range(4):
+				self.assertRaises(JobTimeoutException, hand_over.run)
+
+			states = [
+				(reply.reload().hand_over, reply.status, reply.hand_over_error)
+				for reply in (*queued, *sent, *withdrawn)
+			]
+			self.assertEqual(
+				states,
+				[
+					("Failed", "Contacted", OUT_OF_TIME),
+					("Sent", "Contacted", None),
+					("Failed", "Contacted", OUT_OF_TIME),
+					("Sent", "Closed", None),
+					("Withdrawing", "Closed", None),
+					("Withdrawn", "Closed", None),
+				],
+			)
+
+			# A late answer still counts.
+			hangs.clear()
+			fake_people.process(sent[0].name)
+			self.run_job(sent[0])
+			self.assertEqual((sent[0].hand_over, sent[0].hand_over_error), ("Sent", None))
+			self.assertEqual(withdrawn[0].reload().hand_over, "Withdrawn")
+
+	def test_a_friend_who_takes_a_reply_back_while_it_hangs(self):
+		"""The lock is gone as soon as the job lets go of its connection."""
+		with use_church_app(receive_contact=Mock(side_effect=JobTimeoutException)):
+			reply = self.make_queued()
+
+			def withdraw_now():
+				withdraw(reply.name)
+				frappe.db.commit()
+
+			with patch.object(frappe.db, "close", withdraw_now):
+				self.assertRaises(JobTimeoutException, hand_over.run)
+			reply.reload()
+			self.assertEqual((reply.outcome, reply.hand_over), ("Withdrawn", "Not needed"))
+			self.assertFalse(reply.hand_over_error)
+
+	def test_a_query_that_hangs_is_no_answer(self):
+		self.addCleanup(frappe.db.set_execution_timeout, 0)
+		with (
+			use_church_app(receive_contact=lambda contact: frappe.db.sql("select sleep(5)")),
+			patch.object(hand_over, "QUERY_SECONDS", 1),
+		):
+			reply = self.run_job(self.make_queued())
+			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Queued", NO_ANSWER))
+
+	def test_a_fault_at_the_commit_stops_no_other_reply(self):
+		"""What the church app left for the commit can fail too."""
+		faults = [KeyError("Maria")]
+		commit = frappe.db.commit
+
+		def fail_once():
+			if faults:
+				raise faults.pop()
+			commit()
+
+		with use_church_app():
+			replies = [self.make_queued() for _ in range(2)]
+			with patch.object(frappe.db, "commit", fail_once):
+				hand_over.run()
+			self.assertEqual([reply.reload().hand_over for reply in replies], ["Queued", "Sent"])
+			self.log.assert_called_once()
+			self.assertNotIn("Maria", str(self.log.call_args_list))
+
+
 class TestAnotherSite(HandOverTestCase):
 	def test_a_reply_goes_to_a_church_on_another_site(self):
 		with FakeChurchSite() as church:
@@ -386,8 +483,8 @@ class TestAnotherSite(HandOverTestCase):
 
 			with patch.object(frappe.db, "commit", withdraw_now):
 				self.run_job(reply)
-			self.assertEqual((reply.hand_over, church.cards), ("Withdrawing", {}))
-			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
+			self.assertEqual((reply.hand_over, church.cards), ("Withdrawn", {}))
+			self.assertNotIn("ibt_people.receive_contact", church.calls)
 
 	def test_a_reply_that_the_church_website_does_not_speak_about_stays_as_it_is(self):
 		with FakeChurchSite() as church:
