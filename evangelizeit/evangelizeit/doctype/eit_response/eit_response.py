@@ -395,6 +395,9 @@ def is_contact(value: str) -> bool:
 def withdraw(name: str) -> bool:
 	"""The friend takes the reply back: blank it and close it. Safe to call twice.
 
+	Lock the reply and commit before this, because the job can hold the reply for long. Only a new
+	transaction shows what people added meanwhile, and that has to go too.
+
 	True when the church can have the reply already. The hand-over job then tells the church, so this
 	function never calls another app.
 	"""

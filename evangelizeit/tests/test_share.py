@@ -5,7 +5,7 @@
 
 import re
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import frappe
@@ -342,6 +342,16 @@ class TestReplyForm(ShareTestCase):
 		self.assertFalse(frappe.get_last_doc("Eit Response").contact)
 		self.assertIn("Your answer is deleted", self.open(link))
 		self.assertIn("Your answer is deleted", self.open("/g/withdraw/no-such-token"))
+
+	def test_what_people_add_while_the_friend_waits_goes_too(self):
+		"""The job can hold the reply for long. Only a new transaction shows what others saved meanwhile."""
+		token = send()["withdraw_link"].split("/")[-1]
+		reply = frappe.get_last_doc("Eit Response")
+		others = Mock(side_effect=lambda: reply.add_comment("Comment", "Maria is kind"))
+		with patch.object(frappe.db, "commit", others), self.set_user("Guest"):
+			guest.withdraw_reply(token)
+		others.assert_called_once()
+		self.assertFalse(frappe.db.exists("Comment", {"reference_name": reply.name}))
 
 	def test_the_withdraw_page_says_that_the_church_will_hear(self):
 		with use_fake_people(member_churches={MEMBER_A: "TEST-01"}):

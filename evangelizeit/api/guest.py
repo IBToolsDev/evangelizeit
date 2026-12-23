@@ -153,6 +153,8 @@ def ask_church(reply) -> None:
 def withdraw_reply(token: str) -> None:
 	"""The friend deletes the reply. An unknown token does nothing, because the reply is gone already."""
 	if name := get_reply_name(token):
+		frappe.db.get_value("Eit Response", name, for_update=True)
+		frappe.db.commit()  # withdraw has to come first in a transaction, after the wait for the job.
 		withdraw(name)
 
 

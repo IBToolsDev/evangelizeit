@@ -3,7 +3,7 @@
 
 """Follow-up: who may work a reply, what each person can do with it, and what the jobs do on their own."""
 
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import frappe
 import frappe.client
@@ -373,11 +373,12 @@ class TestWorkingAReply(FollowUpTestCase):
 			with self.subTest(user):
 				reply = make_reply(message="hope", **BY_EMAIL)
 				with self.set_user(LEADER_USER):
-					doc = frappe.get_doc("Eit Response", reply.name)
-					doc.add_comment("Comment", "Maria is kind")
-					doc.add_tag("Call Maria")
-				with self.set_user(user):
+					frappe.get_doc("Eit Response", reply.name).add_tag("Call Maria")
+				# What others save while it waits for the reply shows up in the next transaction.
+				others = Mock(side_effect=lambda: reply.add_comment("Comment", "Maria is kind"))
+				with self.set_user(user), patch.object(frappe.db, "commit", others):
 					self.assertFalse(follow_up.withdraw_reply(reply.name))
+				others.assert_called_once()
 				self.assert_blank(reply.name)
 				self.assertEqual(frappe.db.get_value("Eit Response", reply.name, "outcome"), "Withdrawn")
 

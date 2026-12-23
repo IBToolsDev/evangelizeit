@@ -333,6 +333,7 @@ def is_closed_by_user(name: str, outcome: str) -> bool:
 def withdraw_reply(name: str) -> bool:
 	"""The friend asked the assignee or a leader to withdraw. True when the church is told too."""
 	lock_reply(name)
+	frappe.db.commit()  # withdraw has to come first in a transaction, after the wait for the job.
 	return withdraw(name)
 
 
