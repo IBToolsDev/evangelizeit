@@ -163,7 +163,7 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 			for fieldname, value in (
 				("is_adult", 1),
 				("hand_over", "Queued"),
-				("record", "TC-1"),
+				("record_app", "testchurch"),
 				("helper", MEMBER_B),
 				("outcome", "Withdrawn"),
 			):

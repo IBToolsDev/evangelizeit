@@ -47,7 +47,7 @@ class IntegrationTestEitChurchSite(IntegrationTestCase):
 		with FakeChurchSite() as church:
 			uses = [
 				("Eit Response", "church", church.id("CHR-01")),
-				("Eit Response", "record", church.record("CONN-00001")),
+				("Eit Response", "record_app", church.host),
 				("Eit Area", "church", church.id("CHR-01")),
 			]
 			for doctype, fieldname, value in uses:

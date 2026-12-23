@@ -293,7 +293,7 @@ class TestReplyForm(ShareTestCase):
 			member_churches={MEMBER_A: "TEST-01"}, contact_lines={"TEST-01": "church@example.com"}
 		):
 			link = send(contact="maria@example.com")["withdraw_link"]
-			frappe.get_last_doc("Eit Response").db_set("hand_over", "Sent")
+			frappe.get_last_doc("Eit Response").db_set({"hand_over": "Sent", "record_app": "testchurch"})
 			guest.withdraw_reply(link.split("/")[-1])
 			html = self.open(link)
 		self.assertIn("We will tell Test Church.", html)

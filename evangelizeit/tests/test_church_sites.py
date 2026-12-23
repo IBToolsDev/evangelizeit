@@ -20,7 +20,7 @@ from evangelizeit.contact import check_contact
 from evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link import forget_user
 from evangelizeit.jobs import church_sites
 from evangelizeit.tests import fake_church_site, fake_people_provider
-from evangelizeit.tests.fake_church_site import CARD, CHURCH_TEXT, FakeChurchSite, make_contact
+from evangelizeit.tests.fake_church_site import CHURCH_TEXT, FakeChurchSite, make_contact
 from evangelizeit.tests.fake_people_provider import use_fake_provider
 from evangelizeit.tests.users import (
 	LEADER_USER,
@@ -36,6 +36,8 @@ TWO_CHURCHES = (("CHR-01", "Grace Church"), ("CHR-02", "Grace North"))
 FRIEND_DATA = ("Theophilus", "Testwell", "theophilus.testwell@example.com", "555 0142")
 FRIEND_TEXT = " ".join(FRIEND_DATA)
 DELETED_MEMBER = "eit-member-deleted@example.com"
+# A reply that no church ever got.
+REFERENCE = "0b9f7a52-3f7e-4c1e-9d55-7d7f1f9b0c11"
 
 
 class ChurchSiteTestCase(IntegrationTestCase):
@@ -78,31 +80,23 @@ class TestAlone(ChurchSiteTestCase):
 	def test_nothing_goes_to_a_church(self):
 		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
 		with self.assertRaises(errors.ChurchRefused) as context:
-			connections.receive_contact(make_contact())
+			connections.get_recipient(None)
 
 		self.assertEqual(context.exception.code, "not_connected")
-		self.assertEqual(connections.get_contact_statuses([("Test Card", "TC-0001")]), {"TC-0001": "gone"})
-		self.assertIsNone(connections.withdraw_contact("Test Card", "TC-0001"))
-		self.assertIsNone(connections.withdraw_contact_by_reference(None, make_contact()["reference"]))
 
-	def test_an_id_of_an_unknown_church_website_is_refused(self):
+	def test_an_app_that_took_a_reply_and_left_can_come_back(self):
+		self.assertIsNone(connections.get_contact_status("testchurch", REFERENCE))
+		with self.assertRaises(errors.ChurchUnreachable):
+			connections.withdraw_contact("testchurch", REFERENCE)
+
+	def test_a_church_of_an_unknown_church_website_is_refused(self):
 		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
-		church, record = "unknown.example.org/CHR-01", "unknown.example.org/CONN-00001"
-		calls = {
-			"receive_contact": lambda: connections.receive_contact(make_contact(church)),
-			"withdraw_contact": lambda: connections.withdraw_contact(CARD, record),
-			"withdraw_contact_by_reference": lambda: connections.withdraw_contact_by_reference(
-				church, "reference"
-			),
-		}
-		for name, call in calls.items():
-			with self.subTest(function=name), self.assertRaises(errors.ChurchRefused) as context:
-				call()
+		church = "unknown.example.org/CHR-01"
+		with self.assertRaises(errors.ChurchRefused) as context:
+			connections.get_recipient(church)
 
-			self.assertEqual(context.exception.code, "no_church")
-
+		self.assertEqual(context.exception.code, "no_church")
 		self.assertFalse(connections.can_hand_over(church))
-		self.assertEqual(connections.get_contact_statuses([(CARD, record)]), {record: "gone"})
 
 	def test_the_boot_and_the_desk_show_no_church_website(self):
 		with self.set_user(LEADER_USER):
@@ -157,46 +151,41 @@ class TestSameSite(ChurchSiteTestCase):
 			self.assertFalse(connections.can_hand_over("TEST-01"))
 			self.assertFalse(connections.send_push(MEMBER_A, "2 replies", "Open the app", "/evangelize"))
 			with self.assertRaises(errors.ChurchRefused) as context:
-				connections.receive_contact(contact)
+				connections.get_recipient("TEST-01")
 
 			self.assertEqual(context.exception.code, "not_connected")
-			self.assertEqual(provider.CARDS, {})
 
 			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
 			self.assertTrue(connections.can_hand_over("TEST-01"))
 			self.assertTrue(connections.can_hand_over(None))
-			record = connections.receive_contact(contact)
-			self.assertEqual(record, {"doctype": "Test Card", "name": "TC-0001"})
-			self.assertEqual(connections.receive_contact(contact), record)
+			for _attempt in range(2):
+				send_reply(contact)
+			self.assertEqual(list(provider.RECORDS), [contact["reference"]])
 			self.assertTrue(connections.send_push(MEMBER_A, "2 replies", "Open the app", "/evangelize"))
 			self.assertEqual(provider.PUSHES, [(MEMBER_A, "2 replies", "Open the app", "/evangelize")])
 
 	def test_statuses_and_withdrawals_go_whatever_the_switch_says(self):
 		with use_fake_provider() as provider:
 			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
-			waiting = connections.receive_contact(make_contact("TEST-01"))["name"]
-			done = connections.receive_contact(make_contact("TEST-01"))["name"]
-			provider.process(done)
+			contact = make_contact("TEST-01")
+			app, reference = send_reply(contact), contact["reference"]
 			frappe.db.set_single_value("Eit Settings", "connect_people", 0)
 
-			pairs = [("Test Card", waiting), ("Test Card", done), ("Test Card", "TC-0099")]
-			statuses = connections.get_contact_statuses(pairs)
-			self.assertEqual(statuses, {waiting: "waiting", done: "done", "TC-0099": "gone"})
+			self.assertEqual(connections.get_contact_status(app, reference), "waiting")
+			provider.process(reference)
+			self.assertEqual(connections.get_contact_status(app, reference), "done")
+			self.assertEqual(connections.get_contact_status(app, REFERENCE), "unknown")
 
-			connections.withdraw_contact("Test Card", waiting)
-			connections.withdraw_contact("Test Card", done)
-			self.assertEqual(provider.CARDS[waiting]["status"], "gone")
-			self.assertTrue(provider.CARDS[done]["withdrawn"])
-
-			connections.withdraw_contact_by_reference("TEST-01", "reference")
-			connections.withdraw_contact_by_reference(None, "reference")
-			self.assertEqual(len(provider.CARDS), 2)
+			connections.withdraw_contact(app, reference)
+			connections.withdraw_contact(app, REFERENCE)
+			self.assertEqual(connections.get_contact_status(app, reference), "gone")
+			self.assertEqual(len(provider.RECORDS), 1)
 
 	def test_the_providers_own_error_passes_through(self):
 		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
 		with use_fake_provider(refuse="The test people app refused this reply."):
 			with self.assertRaises(frappe.ValidationError) as context:
-				connections.receive_contact(make_contact())
+				send_reply(make_contact())
 
 		self.assertNotIsInstance(context.exception, errors.ChurchError)
 		self.assertEqual(str(context.exception), "The test people app refused this reply.")
@@ -271,11 +260,11 @@ class TestAnotherSite(ChurchSiteTestCase):
 	def test_a_reply_goes_with_the_church_id_of_the_church_website(self):
 		with FakeChurchSite(churches=TWO_CHURCHES) as church:
 			contact = make_contact(church.id("CHR-02"))
-			record = connections.receive_contact(contact)
-			self.assertEqual(record, {"doctype": CARD, "name": church.record("CONN-00001")})
-			self.assertEqual(connections.receive_contact(contact), record)
-			self.assertEqual(list(church.cards), ["CONN-00001"])
-			self.assertEqual(church.cards["CONN-00001"]["contact"], {**contact, "church": "CHR-02"})
+			for _attempt in range(2):
+				self.assertEqual(send_reply(contact), church.host)
+
+			[card] = church.cards.values()
+			self.assertEqual(card["contact"], {**contact, "church": "CHR-02"})
 			self.assertEqual(church.calls, ["ibt_people.receive_contact"] * 2)
 			self.assertFalse(connections.send_push(MEMBER_A, "2 replies", "Open the app", "/evangelize"))
 
@@ -294,7 +283,7 @@ class TestAnotherSite(ChurchSiteTestCase):
 					setattr(church, key, value)
 
 				with self.assertRaises(error_class) as context:
-					connections.receive_contact(make_contact(church.id("CHR-01")))
+					send_reply(make_contact(church.id("CHR-01")))
 
 				self.assertEqual(context.exception.code, code)
 				self.assertIn("Grace Church", str(context.exception))
@@ -304,70 +293,50 @@ class TestAnotherSite(ChurchSiteTestCase):
 	def test_the_daily_cap_keeps_the_reply_for_later(self):
 		with FakeChurchSite(cards_per_day=1) as church:
 			contact = make_contact(church.id("CHR-01"))
-			record = connections.receive_contact(contact)
+			send_reply(contact)
 			# A repeat finds its card before the church website counts.
-			self.assertEqual(connections.receive_contact(contact), record)
+			send_reply(contact)
 			with self.assertRaises(errors.ChurchUnreachable) as context:
-				connections.receive_contact(make_contact(church.id("CHR-01")))
+				send_reply(make_contact(church.id("CHR-01")))
 
 		self.assertEqual(context.exception.code, "DailyCapReached")
 
-	def test_statuses_go_in_one_call_for_each_host_and_100_records(self):
-		with (
-			FakeChurchSite("grace.example.org") as grace,
-			FakeChurchSite("hope.example.org", churches=[("CHR-01", "Hope Church")]) as hope,
-		):
-			for number in range(1, 151):
-				add_card(grace, f"CONN-{number:05d}")
+	def test_statuses_go_in_one_call_for_100_replies(self):
+		with FakeChurchSite() as church:
+			references = [add_card(church) for _number in range(150)]
+			church.process(references[0])
+			church.remove(references[149])
+			church.left_out = {references[1]}
 
-			add_card(hope, "CONN-00001", status="done")
-			grace.remove("CONN-00003")
-			records = [(CARD, grace.record(name)) for name in grace.cards]
-			missing = grace.record("CONN-09999")
-			statuses = connections.get_contact_statuses(
-				[*records, (CARD, hope.record("CONN-00001")), (CARD, missing)]
+			statuses = connections.get_site_statuses(church.host, [*references, REFERENCE])
+			self.assertEqual(church.calls, ["ibt_people.get_contact_statuses"] * 2)
+			self.assertEqual(len(statuses), 150)
+			self.assertNotIn(references[1], statuses)
+			self.assertEqual(
+				[
+					statuses[reference]
+					for reference in (references[0], references[2], references[149], REFERENCE)
+				],
+				["done", "waiting", "gone", "unknown"],
 			)
-
-			self.assertEqual(grace.calls, ["ibt_people.get_contact_statuses"] * 2)
-			self.assertEqual(hope.calls, ["ibt_people.get_contact_statuses"])
-			self.assertEqual(len(statuses), 152)
-			self.assertEqual(statuses[grace.record("CONN-00001")], "waiting")
-			self.assertEqual(statuses[grace.record("CONN-00003")], "gone")
-			self.assertEqual(statuses[hope.record("CONN-00001")], "done")
-			self.assertEqual(statuses[missing], "gone")
-
-	def test_a_site_problem_leaves_its_records_out_and_is_noted_on_the_site(self):
-		with (
-			FakeChurchSite("grace.example.org") as grace,
-			FakeChurchSite("hope.example.org", churches=[("CHR-01", "Hope Church")]) as hope,
-		):
-			add_card(grace, "CONN-00001")
-			add_card(hope, "CONN-00001")
-			grace.down = True
-			hope.refuse = "UnknownSite"
-			pairs = [(CARD, grace.record("CONN-00001")), (CARD, hope.record("CONN-00001"))]
-
-			self.assertEqual(connections.get_contact_statuses(pairs), {})
-			self.assertEqual(frappe.db.get_value(connections.SITE, grace.host, "last_error"), "unreachable")
-			self.assertEqual(frappe.db.get_value(connections.SITE, hope.host, "last_error"), "UnknownSite")
 
 	def test_withdrawal_after_unlink_and_with_the_switches_off(self):
 		with FakeChurchSite() as church:
 			link = church.link(MEMBER_A)
-			waiting = connections.receive_contact(make_contact(church.id("CHR-01")))["name"]
-			done = connections.receive_contact(make_contact(church.id("CHR-01")))["name"]
-			church.process("CONN-00002")
+			waiting, done = make_contact(church.id("CHR-01")), make_contact(church.id("CHR-01"))
+			send_reply(waiting)
+			send_reply(done)
+			church.process(done["reference"])
 			link.unlink()
 			church.accepts = False
 			frappe.db.set_single_value("Eit Settings", "connect_people", 0)
 
-			connections.withdraw_contact(CARD, waiting)
-			connections.withdraw_contact(CARD, done)
-			connections.withdraw_contact(CARD, church.record("CONN-00099"))
+			references = [waiting["reference"], done["reference"]]
+			for reference in (*references, REFERENCE):
+				connections.withdraw_contact(church.host, reference)
 
-			self.assertEqual(church.cards["CONN-00001"]["status"], "gone")
-			self.assertTrue(church.cards["CONN-00002"]["withdrawn"])
-			self.assertEqual(connections.get_contact_statuses([(CARD, waiting)]), {waiting: "gone"})
+			statuses = connections.get_site_statuses(church.host, references)
+			self.assertEqual(statuses, dict.fromkeys(references, "gone"))
 
 	def test_a_registration_that_was_never_approved_takes_no_withdrawal(self):
 		with FakeChurchSite() as church:
@@ -379,7 +348,7 @@ class TestAnotherSite(ChurchSiteTestCase):
 			}.items():
 				church.status = status
 				with self.subTest(status=status), self.assertRaises(errors.ChurchRefused) as context:
-					connections.withdraw_contact(CARD, church.record("CONN-00001"))
+					connections.withdraw_contact(church.host, REFERENCE)
 
 				self.assertEqual(context.exception.code, code)
 
@@ -387,35 +356,34 @@ class TestAnotherSite(ChurchSiteTestCase):
 		with FakeChurchSite() as church:
 			frappe.db.delete("__Auth", {"doctype": connections.SITE, "name": church.host})
 			with self.assertRaises(errors.ChurchRefused) as context:
-				connections.withdraw_contact(CARD, church.record("CONN-00001"))
+				connections.withdraw_contact(church.host, REFERENCE)
 
 			self.assertEqual(context.exception.code, "SignatureRefused")
 			self.assertEqual(church.calls, [])
 
-	def test_a_withdrawal_by_reference_after_a_lost_answer_leaves_no_card(self):
+	def test_a_withdrawal_after_a_lost_answer_leaves_no_card(self):
 		with FakeChurchSite() as church:
 			contact = make_contact(church.id("CHR-01"))
 			church.lose_answers = True
 			with self.assertRaises(errors.ChurchUnreachable):
-				connections.receive_contact(contact)
+				send_reply(contact)
 
+			self.assertEqual(church.cards[contact["reference"]]["status"], "waiting")
 			church.lose_answers = False
 			church.status = "Stopped"
-			connections.withdraw_contact_by_reference(contact["church"], contact["reference"])
-			connections.withdraw_contact_by_reference(contact["church"], make_contact()["reference"])
-
-			self.assertEqual(church.cards["CONN-00001"]["status"], "gone")
+			connections.withdraw_contact(church.host, contact["reference"])
+			self.assertEqual(church.cards[contact["reference"]]["status"], "gone")
 
 	def test_failed_calls_log_no_friend_data(self):
 		with FakeChurchSite() as church:
 			before = frappe.db.count("Error Log")
 			church.refuse = "ContactRefused"
 			with self.assertRaises(errors.ChurchRefused):
-				connections.receive_contact(make_contact(church.id("CHR-01")))
+				send_reply(make_contact(church.id("CHR-01")))
 
 			church.down = True
 			with self.assertRaises(errors.ChurchUnreachable):
-				connections.receive_contact(make_contact(church.id("CHR-01")))
+				send_reply(make_contact(church.id("CHR-01")))
 
 		logs = frappe.get_all("Error Log", fields=["method", "error"], order_by="creation desc", limit=2)
 		self.assertEqual(frappe.db.count("Error Log"), before + 2)
@@ -443,7 +411,7 @@ class TestAnotherSite(ChurchSiteTestCase):
 		with FakeChurchSite(churches=TWO_CHURCHES, contact_lines=lines) as church:
 			unlist(church, "CHR-02")
 			with self.assertRaises(errors.ChurchRefused) as context:
-				connections.receive_contact(make_contact(church.id("CHR-02")))
+				connections.get_recipient(church.id("CHR-02"))
 
 			self.assertEqual(context.exception.code, "not_connected")
 			self.assertEqual(church.calls, [])
@@ -458,33 +426,24 @@ class TestAnotherSite(ChurchSiteTestCase):
 		]
 		for site_status, field, value in cases:
 			with self.subTest(site_status=site_status, field=field), FakeChurchSite() as church:
-				sent = connections.receive_contact(make_contact(church.id("CHR-01")))["name"]
-				lost = make_contact(church.id("CHR-01"))
-				church.lose_answers = True
-				with self.assertRaises(errors.ChurchUnreachable):
-					connections.receive_contact(lost)
-
-				church.lose_answers = False
+				contact = make_contact(church.id("CHR-01"))
+				send_reply(contact)
 				setattr(church, field, value)
 				frappe.db.set_value(connections.SITE, church.host, "status", site_status)
 				church.calls.clear()
 				with self.assertRaises(errors.ChurchRefused) as context:
-					connections.receive_contact(make_contact(church.id("CHR-01")))
+					connections.get_recipient(church.id("CHR-01"))
 
 				self.assertEqual(context.exception.code, "not_connected")
 				frappe.db.set_single_value("Eit Settings", "connect_people", 0)
-				self.assertEqual(connections.get_contact_statuses([(CARD, sent)]), {sent: "waiting"})
-				connections.withdraw_contact(CARD, sent)
-				connections.withdraw_contact_by_reference(lost["church"], lost["reference"])
-
-				self.assertEqual([card["status"] for card in church.cards.values()], ["gone", "gone"])
+				reference = contact["reference"]
 				self.assertEqual(
-					church.calls,
-					[
-						"ibt_people.get_contact_statuses",
-						"ibt_people.withdraw_contact",
-						"ibt_people.withdraw_contact",
-					],
+					connections.get_site_statuses(church.host, [reference]), {reference: "waiting"}
+				)
+				connections.withdraw_contact(church.host, reference)
+				self.assertEqual(church.cards[reference]["status"], "gone")
+				self.assertEqual(
+					church.calls, ["ibt_people.get_contact_statuses", "ibt_people.withdraw_contact"]
 				)
 
 	def test_a_host_that_lost_an_answer_is_skipped_for_the_rest_of_the_job(self):
@@ -492,11 +451,11 @@ class TestAnotherSite(ChurchSiteTestCase):
 			contact = make_contact(church.id("CHR-01"))
 			church.lose_answers = True
 			with self.assertRaises(errors.ChurchUnreachable):
-				connections.receive_contact(contact)
+				send_reply(contact)
 
-			self.assertEqual(connections.get_contact_statuses([(CARD, church.record("CONN-00001"))]), {})
+			self.assertEqual(connections.get_site_statuses(church.host, [contact["reference"]]), {})
 			with self.assertRaises(errors.ChurchUnreachable) as context:
-				connections.withdraw_contact_by_reference(contact["church"], contact["reference"])
+				connections.withdraw_contact(church.host, contact["reference"])
 
 			self.assertEqual(context.exception.code, "unreachable")
 			self.assertEqual(church.calls, ["ibt_people.receive_contact"])
@@ -517,7 +476,7 @@ class TestAnotherSite(ChurchSiteTestCase):
 				church.refuse = exc_type
 				before = frappe.db.count("Error Log")
 				with self.assertRaises(errors.ChurchRefused) as context:
-					connections.receive_contact(make_contact(church.id("CHR-01")))
+					send_reply(make_contact(church.id("CHR-01")))
 
 				self.assertEqual(context.exception.code, code)
 				self.assertEqual(frappe.db.count("Error Log"), before + 1)
@@ -547,64 +506,42 @@ class TestAnotherSite(ChurchSiteTestCase):
 				}
 
 			with patch.object(web, "send", send_with_messages):
-				record = connections.receive_contact(make_contact(church.id("CHR-01")))
+				send_reply(make_contact(church.id("CHR-01")))
 
-			self.assertEqual(record, {"doctype": CARD, "name": church.record("CONN-00001")})
+			self.assertEqual(len(church.cards), 1)
 			for value in FRIEND_DATA:
 				self.assertNotIn(value, frappe.as_json(frappe.local.message_log))
 
-	def test_a_record_with_markup_or_another_host_in_its_name_is_refused(self):
-		answers = [
-			{"doctype": CARD, "name": "<img src=x onerror=alert(1)>"},
-			{"doctype": "<b>Card</b>", "name": "CONN-00001"},
-			{"doctype": CARD, "name": "other.example.org/CONN-00001"},
-			{"doctype": CARD, "name": "C" * 40},
-			{"doctype": "", "name": "CONN-00001"},
-			["CONN-00001"],
-		]
-		for answer in answers:
-			with self.subTest(answer=answer), FakeChurchSite() as church:
-				church.receive_contact = lambda data, answer=answer: answer
-				before = frappe.db.count("Error Log")
-				with self.assertRaises(errors.ChurchRefused) as context:
-					connections.receive_contact(make_contact(church.id("CHR-01")))
-
-				self.assertEqual(context.exception.code, "answer")
-				self.assertEqual(frappe.db.count("Error Log"), before + 1)
-
 	def test_a_status_problem_is_noted_on_the_site_and_logged_once(self):
-		markup = {"statuses": {"CONN-00001": "<b>done</b>"}}
 		cases = {
 			"unreachable": ("down", True),
 			"SiteStopped": ("refuse", "SiteStopped"),
-			"answer": ("get_contact_statuses", lambda data: markup),
+			"answer": ("get_contact_statuses", lambda data: {"statuses": "<b>done</b>"}),
 		}
 		for code, (field, value) in cases.items():
 			with self.subTest(code=code), FakeChurchSite() as church:
-				add_card(church, "CONN-00001")
+				reference = add_card(church)
 				setattr(church, field, value)
 				before = frappe.db.count("Error Log")
 
-				self.assertEqual(connections.get_contact_statuses([(CARD, church.record("CONN-00001"))]), {})
+				self.assertEqual(connections.get_site_statuses(church.host, [reference]), {})
 				self.assertEqual(frappe.db.get_value(connections.SITE, church.host, "last_error"), code)
 				self.assertEqual(frappe.db.count("Error Log"), before + 1)
 
-	def test_statuses_of_records_that_were_not_asked_are_left_out(self):
+	def test_only_the_four_words_about_replies_that_were_asked_count(self):
 		with FakeChurchSite() as church:
-			church.get_contact_statuses = lambda data: {
-				"statuses": {"CONN-00001": "done", "CONN-00002": "done"}
-			}
-			record = church.record("CONN-00001")
-			self.assertEqual(connections.get_contact_statuses([(CARD, record)]), {record: "done"})
+			words = ("done", "<b>done</b>", None, ["done"], "on its way")
+			references = [add_card(church) for _word in words]
+			answers = {**dict(zip(references, words, strict=True)), REFERENCE: "gone"}
+			church.get_contact_statuses = lambda data: {"statuses": answers}
+			self.assertEqual(connections.get_site_statuses(church.host, references), {references[0]: "done"})
 
 	def test_a_reply_with_letters_outside_ascii_goes_as_it_was_signed(self):
 		with FakeChurchSite() as church:
 			contact = make_contact(church.id("CHR-01"), first_name="Zoë", message="Молитесь → 감사합니다")
-			record = connections.receive_contact(contact)
-
-			self.assertEqual(record["name"], church.record("CONN-00001"))
-			self.assertEqual(church.cards["CONN-00001"]["contact"]["first_name"], "Zoë")
-			self.assertEqual(church.cards["CONN-00001"]["contact"]["message"], "Молитесь → 감사합니다")
+			send_reply(contact)
+			sent = church.cards[contact["reference"]]["contact"]
+			self.assertEqual((sent["first_name"], sent["message"]), ("Zoë", "Молитесь → 감사합니다"))
 
 
 class TestContactCheck(ChurchSiteTestCase):
@@ -676,12 +613,12 @@ class TestContactCheck(ChurchSiteTestCase):
 	def test_the_check_runs_before_any_call_on_both_paths(self):
 		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
 		with use_fake_provider() as provider, self.assertRaises(errors.ChurchRefused):
-			connections.receive_contact(make_contact("TEST-01", phone="1" * 21))
+			send_reply(make_contact("TEST-01", phone="1" * 21))
 
-		self.assertEqual(provider.CARDS, {})
+		self.assertEqual(provider.RECORDS, {})
 		with FakeChurchSite() as church:
 			with self.assertRaises(errors.ChurchRefused):
-				connections.receive_contact(make_contact(church.id("CHR-01"), is_adult=None))
+				send_reply(make_contact(church.id("CHR-01"), is_adult=None))
 
 			self.assertEqual(church.calls, [])
 
@@ -964,7 +901,7 @@ class TestFakes(ChurchSiteTestCase):
 
 	def test_the_fake_church_site_refuses_a_wrong_signature(self):
 		path = "/api/method/ibt_people.get_contact_statuses"
-		body = b'{"names":["CONN-00001"]}'
+		body = json.dumps({"references": [REFERENCE]}).encode()
 		with FakeChurchSite() as church:
 			cases = {
 				"wrong key": (sign(church.site_id, "another-key", path, body), body, 401, "SignatureRefused"),
@@ -976,7 +913,7 @@ class TestFakes(ChurchSiteTestCase):
 				),
 				"other body": (
 					sign(church.site_id, church.key, path, body),
-					b'{"names":[]}',
+					b'{"references":[]}',
 					401,
 					"SignatureRefused",
 				),
@@ -990,7 +927,7 @@ class TestFakes(ChurchSiteTestCase):
 			headers = sign(church.site_id, church.key, path, body)
 			self.assertEqual(
 				web.send(church.host, "POST", path, body, headers),
-				(200, {"message": {"statuses": {"CONN-00001": "gone"}}}),
+				(200, {"message": {"statuses": {REFERENCE: "unknown"}}}),
 			)
 			self.assertEqual(
 				web.send(church.host, "POST", path, body, headers)[1]["exc_type"], "SignatureRefused"
@@ -998,13 +935,13 @@ class TestFakes(ChurchSiteTestCase):
 
 			set_encrypted_password(connections.SITE, church.host, "another-key", "site_key")
 			with self.assertRaises(errors.ChurchRefused) as context:
-				connections.withdraw_contact(CARD, church.record("CONN-00001"))
+				connections.withdraw_contact(church.host, REFERENCE)
 
 			self.assertEqual(context.exception.code, "SignatureRefused")
 
 	def test_the_fake_church_site_refuses_each_other_wrong_signature(self):
 		path = "/api/method/ibt_people.get_contact_statuses"
-		body = b'{"names":["CONN-00001"]}'
+		body = json.dumps({"references": [REFERENCE]}).encode()
 		with FakeChurchSite() as church:
 			good = sign(church.site_id, church.key, path, body)
 			signed_as_get = client.sign(church.site_id, church.key, "GET", path, "", body)
@@ -1015,7 +952,7 @@ class TestFakes(ChurchSiteTestCase):
 					sign(church.site_id, church.key, path.replace("statuses", "status"), body),
 				),
 				"another method": (path, {**good, **signed_as_get}),
-				"an added query": (f"{path}?names=CONN-00002", good),
+				"an added query": (f"{path}?references={REFERENCE}", good),
 				"a time in the future": (path, sign(church.site_id, church.key, path, body, 301)),
 				"a short nonce": (path, {**good, "X-Ibt-Nonce": "short"}),
 				"no signature": (
@@ -1088,27 +1025,6 @@ class TestChurchPaths(IntegrationTestCase):
 			church.link(MEMBER_A, church="CHR-02", age="adult", leader_churches=["CHR-02"])
 			self.assertEqual(connections.get_member_church(MEMBER_A), church.id("CHR-02"))
 
-			record = connections.receive_contact(make_contact(church.id("CHR-02")))
-			self.assertEqual(record, {"doctype": "Cit Connection Card", "name": church.record("CONN-00001")})
-
-			church.process("CONN-00001")
-			pairs = [(record["doctype"], record["name"])]
-			self.assertEqual(connections.get_contact_statuses(pairs), {record["name"]: "done"})
-
-			church.down = True
-			self.assertEqual(connections.get_contact_statuses(pairs), {})
-
-	def test_withdrawal_after_a_lost_answer(self):
-		with FakeChurchSite() as church:
-			contact = make_contact(church.id("CHR-01"))
-			church.lose_answers = True
-			with self.assertRaises(errors.ChurchUnreachable):
-				connections.receive_contact(contact)
-
-			church.lose_answers = False
-			connections.withdraw_contact_by_reference(contact["church"], contact["reference"])
-			self.assertEqual(church.cards["CONN-00001"]["status"], "gone")
-
 
 def save_site_church(church: str | None) -> None:
 	"""Save the site church as a REST write does: Frappe applies every field that it gets, read only or not."""
@@ -1124,8 +1040,22 @@ def unlist(church: FakeChurchSite, church_id: str) -> None:
 	)
 
 
-def add_card(church: FakeChurchSite, name: str, status: str = "waiting") -> None:
-	church.cards[name] = {"contact": {}, "reference": name, "status": status, "withdrawn": False}
+def add_card(church: FakeChurchSite) -> str:
+	"""A card that waits there, by its reference."""
+	reference = str(uuid.uuid4())
+	church.cards[reference] = {
+		"name": f"CONN-{len(church.cards) + 1:05d}",
+		"contact": {},
+		"status": "waiting",
+	}
+	return reference
+
+
+def send_reply(contact: dict) -> str:
+	"""Hand a contact over as the job does, and give who has it."""
+	recipient = connections.get_recipient(contact["church"])
+	connections.send_contact(contact, recipient)
+	return recipient
 
 
 def sign(site_id: str, key: str, path: str, body: bytes, seconds: int = 0) -> dict:

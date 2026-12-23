@@ -54,8 +54,6 @@ FRIEND_FIELDS = (
 	"result_note",
 	"hand_over_error",
 )
-# The church can have a record of the reply. Failed counts too: an answer of the church can get lost.
-MAYBE_AT_CHURCH = (QUEUED, SENT, FAILED, WITHDRAWING)
 # What only the app sets. A save by a person, in the desk or through REST, cannot change these.
 APP_FIELDS = (
 	"church",
@@ -69,8 +67,7 @@ APP_FIELDS = (
 	"helper",
 	"is_adult",
 	"queued_at",
-	"record",
-	"record_type",
+	"record_app",
 	"reminded_at",
 	"shared_by",
 	"withdraw_asked_at",
@@ -170,8 +167,7 @@ class EitResponse(Document):
 			"queued_at",
 			"handed_over_at",
 			"withdraw_asked_at",
-			"record_type",
-			"record",
+			"record_app",
 			"hand_over_error",
 		):
 			self.set(fieldname, None)
@@ -366,7 +362,7 @@ def withdraw(name: str) -> bool:
 	function never calls another app.
 	"""
 	reply = frappe.get_doc("Eit Response", name, for_update=True)
-	is_at_church = reply.hand_over in MAYBE_AT_CHURCH and not reply.never_went
+	is_at_church = bool(reply.record_app) and reply.hand_over != WITHDRAWN
 	if reply.outcome == WITHDRAWN:
 		return is_at_church
 

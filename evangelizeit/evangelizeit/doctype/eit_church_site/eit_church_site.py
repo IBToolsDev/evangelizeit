@@ -9,8 +9,8 @@ from frappe.utils import now_datetime
 from evangelizeit import connections
 from evangelizeit.church_sites import client, errors
 
-# The fields that hold a church id or a record name, which can start with "<host>/".
-ID_FIELDS = (("Eit Response", "church"), ("Eit Response", "record"), ("Eit Area", "church"))
+# The fields that hold a church id, which can start with "<host>/".
+ID_FIELDS = (("Eit Response", "church"), ("Eit Area", "church"))
 # The status here for each status of the registration on the church website. An Approved one that takes no
 # replies now counts as stopped by the church.
 APPROVED = "Approved"
@@ -107,7 +107,7 @@ class EitChurchSite(Document):
 		prefix = f"{self.name}/"
 		is_used = any(
 			frappe.db.exists(doctype, {fieldname: ("like", f"{prefix}%")}) for doctype, fieldname in ID_FIELDS
-		)
+		) or frappe.db.exists("Eit Response", {"record_app": self.name})
 		if is_used or (connections.get_site_church() or "").startswith(prefix):
 			frappe.throw(
 				_("You cannot delete {0}. Replies, areas or the church of this site still use it.").format(

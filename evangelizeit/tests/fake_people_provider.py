@@ -23,38 +23,29 @@ MEMBER_CHURCHES: dict[str, str | None] = {}
 LEADER_CHURCHES: dict[str, list[str] | None] = {}
 CHURCHES: list[dict] = [dict(church) for church in DEFAULT_CHURCHES]
 CONTACT_LINES: dict[str, str] = {}
-CARDS: dict[str, dict] = {}
+# By reference. A record that was taken back stays, with the status "gone" and no contact.
+RECORDS: dict[str, dict] = {}
 PUSHES: list[tuple[str, str, str, str]] = []
 ADULT_AGE = 18
 REFUSE: str | None = None
 
 
 def receive_contact(contact: dict) -> dict:
-	"""A Test Card for the contact, TC-0001 upward. The same reference gives the same card."""
+	"""The same reference makes no second record."""
 	if REFUSE:
 		raise frappe.ValidationError(REFUSE)
 
-	reference = contact.get("reference")
-	name = next((name for name, card in CARDS.items() if card["contact"].get("reference") == reference), None)
-	if not name:
-		name = f"TC-{len(CARDS) + 1:04d}"
-		CARDS[name] = {"contact": dict(contact), "status": "waiting", "withdrawn": False}
-
-	return {"doctype": CARD, "name": name}
+	new = {"name": f"TC-{len(RECORDS) + 1:04d}", "contact": dict(contact), "status": "waiting"}
+	return {"doctype": CARD, "name": RECORDS.setdefault(contact["reference"], new)["name"]}
 
 
-def get_contact_status(doctype: str, name: str) -> str:
-	card = CARDS.get(name)
-	return card["status"] if card else "gone"
+def get_contact_status(reference: str) -> str:
+	return RECORDS[reference]["status"] if reference in RECORDS else "unknown"
 
 
-def withdraw_contact(doctype: str, name: str) -> None:
-	"""A waiting card goes; a done card keeps only that the friend withdrew."""
-	card = CARDS.get(name)
-	if card and card["status"] == "waiting":
-		card["status"] = "gone"
-	elif card and card["status"] == "done":
-		card["withdrawn"] = True
+def withdraw_contact(reference: str) -> None:
+	if reference in RECORDS:
+		RECORDS[reference].update({"contact": None, "status": "gone"})
 
 
 def send_push(user: str, title: str, body: str, url: str) -> bool:
@@ -94,12 +85,12 @@ def get_nearby_churches(latitude: float, longitude: float, limit: int = 5) -> li
 	return [{"name": "test-church", "title": "Test Church", "distance_km": 1.5}][:limit]
 
 
-def process(name: str) -> None:
-	CARDS[name]["status"] = "done"
+def process(reference: str) -> None:
+	RECORDS[reference]["status"] = "done"
 
 
-def remove(name: str) -> None:
-	CARDS[name]["status"] = "gone"
+def remove(reference: str) -> None:
+	RECORDS[reference]["status"] = "gone"
 
 
 def reset(
@@ -113,7 +104,7 @@ def reset(
 ) -> None:
 	"""Clear all state, then set the given keys."""
 	global ADULT_AGE, REFUSE
-	for state in (AGES, MEMBER_CHURCHES, LEADER_CHURCHES, CONTACT_LINES, CARDS):
+	for state in (AGES, MEMBER_CHURCHES, LEADER_CHURCHES, CONTACT_LINES, RECORDS):
 		state.clear()
 
 	PUSHES.clear()

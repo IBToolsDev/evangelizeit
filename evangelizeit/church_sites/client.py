@@ -23,7 +23,7 @@ from urllib.parse import urlencode
 import frappe
 from frappe import _
 
-from evangelizeit import connections, member
+from evangelizeit import member
 from evangelizeit.church_sites import errors, web
 
 PATH = "/api/method/ibt_people.{0}"
@@ -198,7 +198,7 @@ def is_plain_text(value, max_length: int, optional: bool = False) -> bool:
 
 
 def is_remote_id(value) -> bool:
-	"""An id or a record name of the church website: plain text, ID_LENGTH characters or fewer, no "/"."""
+	"""A church id of the church website: plain text, ID_LENGTH characters or fewer, no "/"."""
 	return is_plain_text(value, ID_LENGTH) and bool(value) and "/" not in value
 
 
@@ -323,41 +323,28 @@ def unlink_member(site, member_key: str) -> None:
 	)
 
 
-def receive_contact(site, contact: dict) -> dict:
-	"""Send one contact, whose church is the church website's own id. Returns its record {"doctype", "name"}."""
-	answer = call(site, "receive_contact", {"contact": contact}, is_valid=is_record)
-	return {"doctype": answer["doctype"], "name": answer["name"]}
+def receive_contact(site, contact: dict) -> None:
+	"""Send one contact, whose church is the church website's own id. Its reference is the only key to it."""
+	call(site, "receive_contact", {"contact": contact})
 
 
-def is_record(answer) -> bool:
-	return (
-		isinstance(answer, dict)
-		and bool(answer.get("doctype"))
-		and is_plain_text(answer.get("doctype"), 140)
-		and is_remote_id(answer.get("name"))
-	)
+def get_contact_statuses(site, references: list[str]) -> dict[str, str]:
+	"""What the church website says about up to 100 contacts, by reference. It can leave one out."""
+	statuses = call(
+		site,
+		"get_contact_statuses",
+		{"references": references},
+		is_valid=lambda answer: isinstance(answer, dict) and isinstance(answer.get("statuses"), dict),
+	)["statuses"]
+	return {reference: statuses[reference] for reference in references if reference in statuses}
 
 
-def get_contact_statuses(site, names: list[str]) -> dict[str, str]:
-	"""The statuses of up to 100 records of the church website, by their names there. Other names are left out."""
-	statuses = call(site, "get_contact_statuses", {"names": names}, is_valid=has_statuses)["statuses"]
-	return {name: statuses[name] for name in names if name in statuses}
-
-
-def has_statuses(answer) -> bool:
-	statuses = answer.get("statuses") if isinstance(answer, dict) else None
-	return isinstance(statuses, dict) and all(
-		status in connections.CONTACT_STATUSES for status in statuses.values()
-	)
-
-
-def withdraw_contact(site, name: str | None = None, reference: str | None = None) -> None:
-	"""Withdraw one record by its name there, or by the reference of its reply. Taken in every status."""
-	payload = {"name": name} if name else {"reference": reference}
+def withdraw_contact(site, reference: str) -> None:
+	"""Withdraw one contact. Taken in every status, and safe to repeat."""
 	call(
 		site,
 		"withdraw_contact",
-		payload,
+		{"reference": reference},
 		is_valid=lambda answer: isinstance(answer, dict) and answer.get("withdrawn") is True,
 	)
 

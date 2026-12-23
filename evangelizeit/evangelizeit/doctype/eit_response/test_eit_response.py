@@ -159,14 +159,14 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 				shared_by=MEMBER_B,
 				status="Closed",
 				hand_over="Sent",
-				record="CARD-1",
+				record_app="testchurch",
 				church="other.example.org/CHR-01",
 				withdraw_token="mine",
 			)
 		self.assertEqual(
 			(reply.shared_by, reply.status, reply.hand_over), (MEMBER_A, "Assigned", "Not needed")
 		)
-		self.assertFalse(reply.record)
+		self.assertFalse(reply.record_app)
 		self.assertFalse(reply.church)
 		self.assertNotEqual(reply.withdraw_token, "mine")
 		with self.set_user("Guest"), self.assertRaises(frappe.PermissionError):
@@ -190,22 +190,25 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 
 	def test_a_withdrawal_after_the_hand_over_leaves_the_church_to_the_job(self):
 		for hand_over in ("Queued", "Sent", "Failed"):
-			with self.subTest(hand_over=hand_over), use_fake_provider() as provider:
+			with self.subTest(hand_over=hand_over):
 				reply = make_reply(**BY_EMAIL)
-				went = {"queued_at": now_datetime(), "record_type": "Test Card", "record": "TC-0001"}
-				reply.db_set({"hand_over": hand_over, **went})
-				provider.CARDS["TC-0001"] = {"contact": {}, "status": "waiting", "withdrawn": False}
+				reply.db_set({"hand_over": hand_over, "record_app": "testchurch"})
 				self.assertTrue(withdraw(reply.name))
 				self.assertTrue(withdraw(reply.name))
 				reply.reload()
-				self.assertEqual((reply.hand_over, reply.record), ("Withdrawing", "TC-0001"))
+				self.assertEqual((reply.hand_over, reply.record_app), ("Withdrawing", "testchurch"))
 				self.assertTrue(reply.withdraw_asked_at)
 				self.assertFalse(reply.contact)
-				self.assertEqual(provider.CARDS["TC-0001"]["status"], "waiting")
 
 				reply.db_set("hand_over", "Withdrawn")
 				self.assertFalse(withdraw(reply.name))
 				self.assertEqual(reply.reload().hand_over, "Withdrawn")
+
+	def test_a_queued_reply_that_nobody_got_is_withdrawn_at_once(self):
+		reply = make_reply(**BY_EMAIL)
+		reply.db_set({"hand_over": "Queued", "queued_at": now_datetime()})
+		self.assertFalse(withdraw(reply.name))
+		self.assertEqual((reply.reload().hand_over, reply.outcome), ("Not needed", "Withdrawn"))
 
 	def test_the_status_of_a_reply_is_one_word(self):
 		for status, hand_over, word in (

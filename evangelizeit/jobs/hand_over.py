@@ -8,8 +8,10 @@ and commits after each one, so a run that stops halfway loses nothing. Only evan
 whether a church is on this site or on another one.
 """
 
+from collections import defaultdict
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from functools import partial
 
 import frappe
 from frappe import _
@@ -19,6 +21,7 @@ from evangelizeit import connections
 from evangelizeit.church_sites import errors
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	CLOSED,
+	CONTACTED,
 	FAILED,
 	QUEUED,
 	SENT,
@@ -31,10 +34,8 @@ DOCTYPE = "Eit Response"
 # The most replies of each kind in one run.
 LIMIT = 100
 SAVEPOINT = "eit_hand_over"
-# How long a church may stay silent before the hand-over counts as failed.
+# How long a church may stay silent, or leave a reply waiting, before the hand-over counts as failed.
 SILENT_FOR = timedelta(hours=24)
-# How long a church may take to process its record.
-PROCESSED_WITHIN = timedelta(hours=1)
 # How long the app tries to send a withdrawal alone. After that, leaders tell the church and it tries daily.
 WITHDRAWS_ALONE_FOR = timedelta(days=7)
 TRY_AGAIN_AFTER = timedelta(days=1)
@@ -96,22 +97,33 @@ def hand_over(reply) -> None:
 	if reply.hand_over != QUEUED:
 		return
 
+	is_first_try = not reply.record_app
 	try:
-		record = call_church(connections.receive_contact, reply.get_contact())
+		recipient = connections.get_recipient(reply.church)
+		if is_first_try and connections.is_church_site(recipient):
+			# A church website can keep the reply while its answer gets lost, so its name goes first.
+			reply.db_set("record_app", recipient, update_modified=False, commit=True)
+			reply = frappe.get_doc(DOCTYPE, reply.name, for_update=True)
+			if reply.hand_over != QUEUED:
+				return
+
+		call_church(connections.send_contact, reply.get_contact(), recipient)
 	except errors.ChurchUnreachable as error:
 		if is_past(reply.queued_at, SILENT_FOR):
 			fail(reply, str(error), error.code)
 		else:
 			reply.hand_over_error = str(error)
 	except Exception as error:
+		if is_first_try and isinstance(error, frappe.ValidationError):
+			reply.record_app = None  # A church that refuses the first try has nothing of the reply.
+
 		fail(reply, get_reason(error), get_code(error))
 	else:
 		reply.update(
 			{
 				"hand_over": SENT,
 				"handed_over_at": now_datetime(),
-				"record_type": record["doctype"],
-				"record": record["name"],
+				"record_app": recipient,
 				"hand_over_error": None,
 			}
 		)
@@ -124,15 +136,19 @@ def check_records() -> None:
 
 	A processed reply is asked about until it is blanked, because the church can erase the person.
 	"""
-	at_church = {"hand_over": ("in", (SENT, FAILED)), "record": ("is", "set"), "first_name": ("is", "set")}
+	at_church = {
+		"hand_over": ("in", (SENT, FAILED)),
+		"record_app": ("is", "set"),
+		"first_name": ("is", "set"),
+	}
 	waiting = get_names({**at_church, "status": ("!=", CLOSED)})
 	done = get_names({**at_church, "status": CLOSED})
 	names = waiting + done
-	rows = frappe.get_all(DOCTYPE, {"name": ("in", names)}, ["name", "record_type", "record"])
+	rows = frappe.get_all(DOCTYPE, {"name": ("in", names)}, ["name", "record_app"])
 	if not rows:
 		return
 
-	statuses = connections.get_contact_statuses([(row.record_type, row.record) for row in rows])
+	statuses = get_site_statuses(rows)
 	if LIMIT in (len(waiting), len(done)):
 		# There can be more: every reply takes its turn, also when its church did not answer. Fewer replies
 		# keep their time, which would else stop a leader who edits one in the desk.
@@ -141,29 +157,66 @@ def check_records() -> None:
 		frappe.db.commit()
 
 	for row in rows:
-		if status := statuses.get(row.record):
-			work_on(row.name, lambda reply, status=status: apply_status(reply, status))
+		work_on(row.name, partial(check, status=statuses.get(row.name)))
 
 
-def apply_status(reply, status: str) -> None:
-	"""Keep what the church says about its record: "waiting", "done" or "gone"."""
-	if reply.hand_over not in (SENT, FAILED) or not reply.record:
+def get_site_statuses(rows: list) -> dict[str, str]:
+	"""What the church websites say. Asked before any row is locked, because a call can take 20 seconds."""
+	references = defaultdict(list)
+	for row in rows:
+		references[row.record_app].append(row.name)
+
+	statuses = {}
+	for record_app, names in references.items():
+		if connections.is_church_site(record_app):
+			statuses |= connections.get_site_statuses(record_app, names)
+
+	return statuses
+
+
+def check(reply, status: str | None) -> None:
+	"""Follow a reply that went. status is what its church website said. An app on this site is asked now."""
+	if reply.hand_over not in (SENT, FAILED) or not reply.record_app:
 		return
 
+	if not connections.is_church_site(reply.record_app):
+		status = connections.get_contact_status(reply.record_app, reply.name)
+
+	if apply_status(reply, status):
+		reply.save(ignore_permissions=True)
+
+
+def apply_status(reply, status: str | None) -> bool:
+	"""Keep what the church says, or that it said nothing (None) for a day. True when that changes the reply.
+
+	A Failed reply is still asked about, so it can end by itself.
+	"""
 	if status == connections.GONE:
 		reply.blank()
 		reply.update({"hand_over": SENT, "status": CLOSED})
-	elif status == "done":
+	elif status == connections.DONE:
 		if reply.hand_over == SENT and reply.status == CLOSED:
-			return
-		reply.update({"hand_over": SENT, "status": CLOSED, "hand_over_error": None})
-	elif reply.hand_over == SENT and is_past(reply.handed_over_at, PROCESSED_WITHIN):
-		church = get_church_name(reply)
-		fail(reply, _("{0} has the reply, but has not added it to its records yet.").format(church), status)
-	else:
-		return
+			return False
 
-	reply.save(ignore_permissions=True)
+		reply.update({"hand_over": SENT, "status": CLOSED, "hand_over_error": None})
+		# A Failed one whose first answer got lost has no time yet, and its 30 days start now.
+		reply.handed_over_at = reply.handed_over_at or now_datetime()
+	elif reply.hand_over == FAILED:
+		return False
+	elif status == connections.UNKNOWN:
+		# It never came, or the church restored an older backup. Its text is still here, so a person decides.
+		reply.status = CONTACTED if reply.status == CLOSED else reply.status
+		fail(reply, _("{0} has no record of this reply.").format(get_church_name(reply)), status)
+	elif reply.status != CLOSED and is_past(reply.handed_over_at, SILENT_FOR):
+		reason = _("{0} has not answered for a day.")
+		if status == connections.WAITS:
+			reason = _("{0} has the reply, but has not added it to its records yet.")
+
+		fail(reply, reason.format(get_church_name(reply)), status or "no answer")
+	else:
+		return False
+
+	return True
 
 
 def send_withdrawal(reply) -> None:
@@ -171,10 +224,7 @@ def send_withdrawal(reply) -> None:
 		return
 
 	try:
-		if reply.record:
-			call_church(connections.withdraw_contact, reply.record_type, reply.record)
-		else:
-			call_church(connections.withdraw_contact_by_reference, reply.church, reply.name)
+		call_church(connections.withdraw_contact, reply.record_app, reply.name)
 	except errors.ChurchUnreachable as error:
 		if is_past(reply.withdraw_asked_at, WITHDRAWS_ALONE_FOR):
 			tell_leaders(reply, error.code)
@@ -228,9 +278,6 @@ def get_withdrawal_lines(reply) -> list[str]:
 			"A friend withdrew a reply that went to {0}. The app could not tell the church. Tell the church office, and give them this reply ID: {1}."
 		).format(get_church_name(reply), reply.name)
 	]
-	if reply.record:
-		lines.append(_("The record at the church: {0}.").format(reply.record))
-
 	if contact_line := connections.get_contact_line(reply.church):
 		lines.append(_("Contact: {0}").format(contact_line))
 

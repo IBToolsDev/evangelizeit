@@ -10,11 +10,10 @@ EvangelizeIT works with no other app. Data moves to a church only while a leader
 Settings. A lookup that only protects or decorates (the age, the church of a member, the palette)
 answers whenever its source exists, connected or not.
 
-A church id or a record name is opaque text: empty (no church), "CHR-01" (the people provider of this
-site) or "<host>/CHR-01" (a church website). Only this module reads its parts.
+A church id is opaque text: empty (no church), "CHR-01" (the people provider of this site) or
+"<host>/CHR-01" (a church website). Only this module reads its parts.
 """
 
-from collections import defaultdict
 from typing import NamedTuple
 
 import frappe
@@ -44,8 +43,8 @@ REMOVED_BY_THE_CHURCH = "Removed by the church"
 LINKED = "Linked"
 UNLINKING = "Unlinking"
 
-CONTACT_STATUSES = ("waiting", "done", "gone")
-GONE = "gone"
+# What a church says about a reply that went there
+STATUSES = WAITS, DONE, GONE, UNKNOWN = ("waiting", "done", "gone", "unknown")
 STATUS_BATCH = 100
 
 
@@ -75,6 +74,12 @@ def get_people_provider():
 
 	provider = frappe.get_module(paths[-1])
 	return provider if getattr(provider, "INTERFACE", None) == PEOPLE_INTERFACE else None
+
+
+def get_people_app() -> str | None:
+	"""The app that gives people on this site."""
+	paths = frappe.get_hooks("ibt_people_provider")
+	return paths[-1].split(".")[0] if paths else None
 
 
 def is_available(name: str) -> bool:
@@ -280,96 +285,81 @@ def send_push(user: str, title: str, body: str, url: str) -> bool:
 
 
 def split_id(value: str | None) -> tuple[str, str] | None:
-	"""(host, id there) of a church id or a record name of another site; None for one of this site."""
+	"""(host, id there) of a church id of another site; None for one of this site."""
 	host, separator, remote = (value or "").partition("/")
 	return (host, remote) if host and separator and remote else None
 
 
-def receive_contact(contact: dict) -> dict:
-	"""Hand one reply to its church: {"doctype", "name"}, a record of another site named "<host>/<record>".
-
-	The contact check runs first on both paths, and the same reference gives the same record. A church
-	website can keep the card even when this raises ChurchUnreachable. Job only: a call can take 20 seconds.
+def get_recipient(church: str | None) -> str:
+	"""Who takes a reply of this church now: the host of its church website, or the app on this site that
+	gives people. ChurchRefused when it can go to neither.
 	"""
-	check_contact(contact)
-	church = contact.get("church") or None
 	parts = split_id(church)
 	site = get_site(parts[0]) if parts else None
 	if not can_hand_over(church):
 		raise get_error("not_connected", (site.title or site.name) if site else get_people_title())
 
-	if not site:
-		return get_people_provider().receive_contact(contact)
-
-	record = client.receive_contact(site, {**contact, "church": parts[1]})
-	return {"doctype": record["doctype"], "name": f"{site.name}/{record['name']}"}
+	return site.name if site else get_people_app()
 
 
-def get_contact_statuses(records: list[tuple[str, str]]) -> dict[str, str]:
-	"""{record: "waiting" | "done" | "gone"} for (record_type, record) pairs. Job only.
+def is_church_site(record_app: str) -> bool:
+	"""The reply is at a church website, not at an app on this site."""
+	return bool(frappe.db.exists(SITE, record_app))
 
-	The records of another site go in one call for each host and 100 records. A record with no answer this
-	time is missing: ask again on the next run. A site problem is noted on the site, never raised.
+
+def send_contact(contact: dict, record_app: str) -> None:
+	"""Hand one reply to the party that get_recipient named. Job only: a call can take 20 seconds.
+
+	The contact check runs first on both paths, and the same reference makes no second record. A church
+	website can keep the reply even when this raises ChurchUnreachable.
 	"""
+	check_contact(contact)
+	if is_church_site(record_app):
+		_host, church = split_id(contact["church"])
+		client.receive_contact(get_site(record_app), {**contact, "church": church})
+	else:
+		get_people_provider().receive_contact(contact)
+
+
+def get_contact_status(app: str, reference: str) -> str | None:
+	"""What an app on this site says about a reply that it took: one of STATUSES, or None when it cannot say
+	now. Job only."""
+	provider = get_people_provider() if app == get_people_app() else None
+	status = provider.get_contact_status(reference) if provider else None
+	return status if status in STATUSES else None
+
+
+def get_site_statuses(host: str, references: list[str]) -> dict[str, str]:
+	"""The same for the replies that one church website took, by reference. Job only.
+
+	A reply that it does not speak about is left out. The first problem is noted on the site and ends the
+	calls to it this time: ask again on the next run.
+	"""
+	site = get_site(host)
 	statuses = {}
-	remote = defaultdict(list)
-	provider = get_people_provider()
-	for record_type, record in records:
-		parts = split_id(record)
-		if parts:
-			remote[parts[0]].append(parts[1])
-		else:
-			statuses[record] = provider.get_contact_status(record_type, record) if provider else GONE
-
-	for host, names in remote.items():
-		statuses.update(get_site_statuses(host, names))
-
-	return statuses
-
-
-def get_site_statuses(host: str, names: list[str]) -> dict[str, str]:
-	"""The statuses of the records of one church website. The first problem stops the calls to it this time."""
-	if not frappe.db.exists(SITE, host):
-		return {f"{host}/{name}": GONE for name in names}
-
-	site = frappe.get_doc(SITE, host)
-	statuses = {}
-	for start in range(0, len(names), STATUS_BATCH):
+	for start in range(0, len(references), STATUS_BATCH):
 		try:
-			answer = client.get_contact_statuses(site, names[start : start + STATUS_BATCH])
+			statuses |= client.get_contact_statuses(site, references[start : start + STATUS_BATCH])
 		except ChurchError as error:
 			frappe.db.set_value(SITE, host, "last_error", error.code, update_modified=False)
 			break
 
-		statuses.update({f"{host}/{name}": status for name, status in answer.items()})
-
-	return statuses
+	return {reference: status for reference, status in statuses.items() if status in STATUSES}
 
 
-def withdraw_contact(record_type: str, record: str) -> None:
-	"""Tell the church that the friend withdrew, by the record name, whatever the switch says. Job only.
+def withdraw_contact(record_app: str, reference: str) -> None:
+	"""Take a reply back from the party that has it, whatever the switch says. Job only, and safe to repeat.
 
-	Same site: the provider; with no provider the record left with the app. Another site: a signed call
-	that the church website takes in every status. Safe to repeat.
+	A church website takes this call in every status, also for a reply that it never got.
 	"""
-	parts = split_id(record)
-	if parts:
-		client.withdraw_contact(get_site(parts[0]), name=parts[1])
+	if is_church_site(record_app):
+		client.withdraw_contact(get_site(record_app), reference)
 		return
 
-	provider = get_people_provider()
-	if provider:
-		provider.withdraw_contact(record_type, record)
+	if record_app != get_people_app():
+		raise get_error("unreachable", record_app)
 
-
-def withdraw_contact_by_reference(church: str | None, reference: str) -> None:
-	"""Withdraw the card of a reply whose hand-over got no answer, by the reply's reference. Job only.
-
-	Same site or no church: nothing to do, because the provider wrote in the job's own transaction.
-	"""
-	parts = split_id(church)
-	if parts:
-		client.withdraw_contact(get_site(parts[0]), reference=reference)
+	get_people_provider().withdraw_contact(reference)
 
 
 def get_site(host: str):

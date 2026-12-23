@@ -24,7 +24,7 @@ from frappe.utils.password import delete_all_passwords_for
 
 from evangelizeit import connections
 from evangelizeit.church_sites import client, errors, sign_in, web
-from evangelizeit.contact import get_invalid_field
+from evangelizeit.contact import REFERENCE, get_invalid_field
 
 CARD = "Cit Connection Card"
 PATH = "/api/method/ibt_people."
@@ -124,7 +124,10 @@ class FakeChurchSite:
 		self.lose_answers = False
 		# The registration was approved at least once. Only then can it have sent a card.
 		self.was_approved = True
+		# By reference. A card that was taken back stays, with the status "gone" and no contact.
 		self.cards: dict[str, dict] = {}
+		# The church website does not speak about these references, such as those of another registration.
+		self.left_out: set[str] = set()
 		self.calls: list[str] = []
 		self.members: dict[str, dict | None] = {}
 		self.tokens: dict[str, dict] = {}
@@ -183,9 +186,6 @@ class FakeChurchSite:
 	def id(self, church_id: str) -> str:
 		return f"{self.host}/{church_id}"
 
-	def record(self, name: str) -> str:
-		return f"{self.host}/{name}"
-
 	def link(self, user: str, church: str | None = "CHR-01", age: str | None = "adult", leader_churches=()):
 		"""A Linked Eit Church Link for the user with these facts. church=None and age=None are allowed."""
 		member_key = secrets.token_urlsafe(24)
@@ -238,11 +238,11 @@ class FakeChurchSite:
 		}
 		return {"code": code, "state": values["state"]}
 
-	def process(self, name: str) -> None:
-		self.cards[name]["status"] = "done"
+	def process(self, reference: str) -> None:
+		self.cards[reference]["status"] = "done"
 
-	def remove(self, name: str) -> None:
-		self.cards[name]["status"] = "gone"
+	def remove(self, reference: str) -> None:
+		self.cards[reference]["status"] = "gone"
 
 	def resolve(self, host: str) -> str:
 		if host != self.host:
@@ -438,41 +438,35 @@ class FakeChurchSite:
 		if contact.get("church") not in {church for church, _title in self.churches}:
 			raise Refusal("ChurchNotInConnection")
 
-		name = self.find_card(reference=contact["reference"])
-		if not name:
+		reference = contact["reference"]
+		if reference not in self.cards:
 			if len(self.cards) >= self.cards_per_day:
 				raise Refusal("DailyCapReached")
 
 			name = f"CONN-{len(self.cards) + 1:05d}"
-			self.cards[name] = {
-				"contact": contact,
-				"reference": contact["reference"],
-				"status": "waiting",
-				"withdrawn": False,
-			}
+			self.cards[reference] = {"name": name, "contact": contact, "status": "waiting"}
 
-		return {"doctype": CARD, "name": name}
+		return {"doctype": CARD, "name": self.cards[reference]["name"]}
 
 	def get_contact_statuses(self, data: dict) -> dict:
-		names = get_names(data, "names")
 		return {
-			"statuses": {name: self.cards[name]["status"] if name in self.cards else "gone" for name in names}
+			"statuses": {
+				reference: self.cards[reference]["status"] if reference in self.cards else "unknown"
+				for reference in get_names(data, "references")
+				if reference not in self.left_out
+			}
 		}
 
 	def withdraw_contact(self, data: dict) -> dict:
-		"""By the card name or by the reference of its reply, never both. No card still answers withdrawn."""
-		name, reference = data.get("name"), data.get("reference")
-		if bool(name) == bool(reference):
+		"""A reference that never came still answers withdrawn."""
+		if not REFERENCE.fullmatch(str(data.get("reference") or "")):
 			raise Refusal("InvalidCall")
 
 		if not self.was_approved:
 			raise Refusal(CLOSED_STATUSES[self.status])
 
-		card = self.cards.get(name or self.find_card(reference=reference))
-		if card and card["status"] == "waiting":
-			card["status"] = "gone"
-		elif card and card["status"] == "done":
-			card["withdrawn"] = True
+		if card := self.cards.get(data["reference"]):
+			card.update({"contact": None, "status": "gone"})
 
 		return {"withdrawn": True}
 
@@ -485,9 +479,6 @@ class FakeChurchSite:
 			self.status = "Stopped by the app"
 
 		return {"status": self.status}
-
-	def find_card(self, reference: str) -> str | None:
-		return next((name for name, card in self.cards.items() if card["reference"] == reference), None)
 
 
 def is_signature_shape(moment: str, nonce: str, signature: str) -> bool:

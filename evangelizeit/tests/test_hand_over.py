@@ -21,6 +21,8 @@ from evangelizeit.tests.fake_people_provider import use_fake_provider
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, make_test_users
 
 REASON = "The test people app is closed today."
+# The fake provider is a module of this app.
+PEOPLE_APP = "evangelizeit"
 
 
 class HandOverTestCase(IntegrationTestCase):
@@ -55,24 +57,24 @@ class TestSameSite(HandOverTestCase):
 		with use_fake_provider(member_churches={MEMBER_A: "TEST-02"}) as app:
 			reply = make_reply(wants="question", church_news=1, **BY_EMAIL)
 			self.assertEqual(self.run_job(reply).hand_over, "Waiting")
-			self.assertEqual(app.CARDS, {})
+			self.assertEqual(app.RECORDS, {})
 
 			reply = self.make_queued()
 			self.assertEqual((reply.status, reply.hand_over), ("Contacted", "Queued"))
 			self.run_job(reply)
-			self.assertEqual((reply.hand_over, reply.record), ("Sent", "TC-0001"))
+			self.assertEqual((reply.hand_over, reply.record_app), ("Sent", PEOPLE_APP))
 			self.assertEqual(get_status_word(reply.as_dict()), "Contacted")
-			contact = app.CARDS["TC-0001"]["contact"]
+			contact = app.RECORDS[reply.name]["contact"]
 			self.assertEqual(
 				(contact["reference"], contact["last_name"], contact["wants"], contact["church"]),
 				(reply.name, "Lopez", ["question", "visit"], "TEST-02"),
 			)
 			self.assertEqual(contact["how_heard"], "EvangelizeIT: The Romans Road")
 
-			app.process("TC-0001")
+			app.process(reply.name)
 			self.run_job(reply)
 			self.assertEqual((reply.status, get_status_word(reply.as_dict())), ("Closed", "With the church"))
-			self.assertEqual(len(app.CARDS), 1)
+			self.assertEqual(len(app.RECORDS), 1)
 
 	def test_at_once_skips_the_first_contact(self):
 		frappe.db.set_single_value("Eit Settings", "hand_over_at_once", 1)
@@ -80,7 +82,7 @@ class TestSameSite(HandOverTestCase):
 			reply = make_reply(**BY_EMAIL)
 			self.assertEqual((reply.status, reply.hand_over), ("Assigned", "Queued"))
 			self.run_job(reply)
-			app.process("TC-0001")
+			app.process(reply.name)
 			self.run_job(reply)
 			self.assertEqual((reply.status, reply.helper), ("Closed", None))
 			self.assertFalse(reply.contacted_at)
@@ -91,7 +93,7 @@ class TestSameSite(HandOverTestCase):
 			with self.set_user(LEADER_USER):
 				follow_up.close(reply.name, "Reached", last_name="Lopez", to_church=True)
 			self.assertEqual(self.run_job(reply).hand_over, "Sent")
-			contact = app.CARDS["TC-0001"]["contact"]
+			contact = app.RECORDS[reply.name]["contact"]
 			self.assertEqual(
 				(contact["is_adult"], contact["last_name"], contact["email"]),
 				(False, "Lopez", "maria@example.com"),
@@ -106,7 +108,7 @@ class TestSameSite(HandOverTestCase):
 						follow_up.close(reply.name, outcome, to_church=to_church)
 					self.assertEqual(self.run_job(reply).hand_over, "Not needed")
 
-			self.assertEqual(app.CARDS, {})
+			self.assertEqual(app.RECORDS, {})
 
 			frappe.db.set_single_value("Eit Settings", "connect_people", 0)
 			self.assertEqual(self.make_queued().hand_over, "Not needed")
@@ -144,28 +146,65 @@ class TestSameSite(HandOverTestCase):
 		new_logs = get_logs()[len(logs) :]
 		self.assertEqual(new_logs, [f"{reply.name} TypeError"])
 
-	def test_a_record_that_is_not_processed_within_an_hour_failed(self):
+	def test_a_reply_that_waits_for_a_day_at_the_church_failed_and_can_still_end_by_itself(self):
 		with use_fake_provider() as app:
 			reply = self.run_job(self.make_queued())
+			reply.db_set("handed_over_at", add_to_date(now_datetime(), hours=-23))
 			self.assertEqual(self.run_job(reply).hand_over, "Sent")
-			reply.db_set("handed_over_at", add_to_date(now_datetime(), minutes=-61))
+			reply.db_set("handed_over_at", add_to_date(now_datetime(), hours=-25))
 			self.run_job(reply)
 			self.assertEqual(reply.hand_over, "Failed")
-			self.assertTrue(reply.hand_over_error)
-			with self.set_user(LEADER_USER):
-				follow_up.retry(reply.name)
-			app.process("TC-0001")
+			self.assertIn("has not added it to its records yet", reply.hand_over_error)
+
+			app.process(reply.name)
 			self.run_job(reply)
-			self.assertEqual((reply.hand_over, reply.status, len(app.CARDS)), ("Sent", "Closed", 1))
+			self.assertEqual((reply.hand_over, reply.status, reply.hand_over_error), ("Sent", "Closed", None))
+
+	def test_a_church_that_lost_the_reply_leaves_it_to_a_person(self):
+		"""It restored an older backup. The text is still here, and Retry sends it again."""
+		for is_processed, status in ((False, "Contacted"), (True, "Closed")):
+			with self.subTest(status=status), use_fake_provider() as app:
+				reply = self.run_job(self.make_queued())
+				if is_processed:
+					app.process(reply.name)
+				self.assertEqual(self.run_job(reply).status, status)
+
+				app.RECORDS.clear()
+				self.run_job(reply)
+				self.assertEqual((reply.hand_over, reply.status), ("Failed", "Contacted"))
+				self.assertIn("has no record of this reply", reply.hand_over_error)
+				self.assertEqual((reply.first_name, reply.message), ("Maria", "Call me"))
+
+				with self.set_user(LEADER_USER):
+					follow_up.retry(reply.name)
+				self.assertEqual(self.run_job(reply).hand_over, "Sent")
+				self.assertIn(reply.name, app.RECORDS)
+
+	def test_an_app_that_cannot_say_or_says_a_new_word_changes_nothing_for_a_day(self):
+		with use_fake_provider() as app:
+			reply = self.run_job(self.make_queued())
+			before = reply.modified
+			no_app = {"ibt_people_provider": []}
+			with patch.object(app, "get_contact_status", return_value="on its way"):
+				self.run_job(reply)
+			with self.patch_hooks(no_app):
+				self.run_job(reply)
+			self.assertEqual((reply.hand_over, reply.modified), ("Sent", before))
+
+			reply.db_set("handed_over_at", add_to_date(now_datetime(), hours=-25))
+			with self.patch_hooks(no_app):
+				self.run_job(reply)
+			self.assertEqual((reply.hand_over, reply.is_blank), ("Failed", False))
+			self.assertIn("has not answered for a day", reply.hand_over_error)
 
 	def test_a_card_that_is_gone_blanks_the_reply(self):
 		for is_processed in (False, True):
 			with self.subTest(is_processed=is_processed), use_fake_provider() as app:
 				reply = self.run_job(self.make_queued())
 				if is_processed:
-					app.process(reply.record)
+					app.process(reply.name)
 					self.run_job(reply)
-				app.remove(reply.record)
+				app.remove(reply.name)
 				self.run_job(reply)
 				self.assertTrue(reply.is_blank)
 				self.assertFalse(reply.contact or reply.message or reply.last_name)
@@ -174,16 +213,16 @@ class TestSameSite(HandOverTestCase):
 	def test_a_withdrawal_after_the_hand_over_reaches_the_church(self):
 		with use_fake_provider() as app:
 			reply = self.run_job(self.make_queued())
-			app.process(reply.record)
+			app.process(reply.name)
 			self.assertTrue(withdraw(reply.name))
 			frappe.db.set_single_value("Eit Settings", "connect_people", 0)
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
-			self.assertTrue(app.CARDS[reply.record]["withdrawn"])
+			self.assertEqual(app.RECORDS[reply.name]["status"], "gone")
 
 	def test_a_handed_over_reply_is_blanked_after_30_days(self):
 		with use_fake_provider() as app:
 			reply = self.run_job(self.make_queued())
-			app.process(reply.record)
+			app.process(reply.name)
 			self.run_job(reply)
 			reply.db_set({"closed_at": add_days(now_datetime(), -31)})
 			blank_closed_replies()
@@ -192,7 +231,7 @@ class TestSameSite(HandOverTestCase):
 			blank_closed_replies()
 			reply.reload()
 			self.assertTrue(reply.is_blank)
-			self.assertEqual((reply.hand_over, reply.record), ("Sent", "TC-0001"))
+			self.assertEqual((reply.hand_over, reply.record_app), ("Sent", PEOPLE_APP))
 
 
 class TestAnotherSite(HandOverTestCase):
@@ -205,10 +244,10 @@ class TestAnotherSite(HandOverTestCase):
 		with FakeChurchSite() as church:
 			church.link(MEMBER_A)
 			reply = self.run_job(self.make_queued())
-			self.assertEqual((reply.hand_over, reply.record), ("Sent", church.record("CONN-00001")))
-			church.process("CONN-00001")
+			self.assertEqual((reply.hand_over, reply.record_app), ("Sent", church.host))
+			church.process(reply.name)
 			self.assertEqual(get_status_word(self.run_job(reply).as_dict()), "With the church")
-			church.remove("CONN-00001")
+			church.remove(reply.name)
 			self.assertTrue(self.run_job(reply).is_blank)
 
 	def test_a_silent_church_is_tried_for_a_day(self):
@@ -230,6 +269,27 @@ class TestAnotherSite(HandOverTestCase):
 			self.run_job(reply)
 			self.assertEqual(reply.hand_over, "Failed")
 			self.assertIn("stopped the connection", reply.hand_over_error)
+			# The church has nothing, so a withdrawal has nobody to tell.
+			self.assertFalse(withdraw(reply.name))
+
+	def test_a_church_that_refuses_a_second_try_can_have_the_reply_from_the_first(self):
+		with FakeChurchSite() as church:
+			church.link(MEMBER_A)
+			reply = self.make_queued()
+			church.lose_answers = True
+			self.run_job(reply)
+			church.refuse = "SiteStopped"
+			self.assertEqual(self.run_job(reply).hand_over, "Failed")
+
+			church.refuse = None
+			church.process(reply.name)
+			self.run_job(reply)
+			self.assertEqual((reply.hand_over, reply.status), ("Sent", "Closed"))
+			self.assertTrue(reply.handed_over_at)
+
+			self.assertTrue(withdraw(reply.name))
+			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
+			self.assertEqual(church.cards[reply.name]["status"], "gone")
 
 	def test_a_lost_answer_and_a_withdrawal_leave_no_card(self):
 		with FakeChurchSite() as church:
@@ -237,13 +297,40 @@ class TestAnotherSite(HandOverTestCase):
 			reply = self.make_queued()
 			church.lose_answers = True
 			self.run_job(reply)
-			self.assertEqual((reply.hand_over, reply.record), ("Queued", None))
-			self.assertEqual(church.cards["CONN-00001"]["status"], "waiting")
+			self.assertEqual((reply.hand_over, reply.record_app), ("Queued", church.host))
+			self.assertEqual(church.cards[reply.name]["status"], "waiting")
 
 			church.lose_answers = False
 			self.assertTrue(withdraw(reply.name))
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
-			self.assertEqual(church.cards["CONN-00001"]["status"], "gone")
+			self.assertEqual(church.cards[reply.name]["status"], "gone")
+
+	def test_a_withdrawal_just_before_the_call_stops_it(self):
+		"""The job lets go of the row for a moment, after it wrote down where the reply goes."""
+		with FakeChurchSite() as church:
+			church.link(MEMBER_A)
+			reply = self.make_queued()
+
+			def withdraw_now():
+				if frappe.db.get_value("Eit Response", reply.name, ["hand_over", "record_app"]) == (
+					"Queued",
+					church.host,
+				):
+					withdraw(reply.name)
+
+			with patch.object(frappe.db, "commit", withdraw_now):
+				self.run_job(reply)
+			self.assertEqual((reply.hand_over, church.cards), ("Withdrawing", {}))
+			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
+
+	def test_a_reply_that_the_church_website_does_not_speak_about_stays_as_it_is(self):
+		with FakeChurchSite() as church:
+			church.link(MEMBER_A)
+			reply = self.run_job(self.make_queued())
+			church.left_out = {reply.name}
+			before = reply.modified
+			self.run_job(reply)
+			self.assertEqual((reply.hand_over, reply.modified), ("Sent", before))
 
 	def test_the_withdrawal_of_a_reply_that_never_went_calls_nobody(self):
 		with FakeChurchSite() as church:
@@ -273,7 +360,7 @@ class TestAnotherSite(HandOverTestCase):
 			replies = [self.make_queued() for _ in range(3)]
 			for reply in replies:
 				self.run_job(reply)
-				church.process(reply.record.split("/")[1])
+				church.process(reply.name)
 			self.run_job(replies[0])
 			before = [reply.reload().modified for reply in replies]
 			self.run_job(replies[0])
@@ -295,7 +382,7 @@ class TestAnotherSite(HandOverTestCase):
 			reply.db_set("withdraw_asked_at", add_days(now_datetime(), -8))
 			self.run_job(reply)
 			todo = get_todos(reply)[0]
-			for text in (reply.name, reply.record, "Pat &amp; Kim 555-0100", "Grace Church"):
+			for text in (reply.name, "Pat &amp; Kim 555-0100", "Grace Church"):
 				self.assertIn(text, todo.description)
 			count = len(get_todos(reply))
 			with self.set_user(LEADER_USER):
@@ -330,7 +417,7 @@ class TestStandalone(HandOverTestCase):
 			self.skipTest("This site has a people provider.")
 
 		with (
-			patch.object(connections, "receive_contact") as receive,
+			patch.object(connections, "send_contact") as send_contact,
 			patch.object(connections, "withdraw_contact") as withdraw_contact,
 		):
 			reply = self.run_job(self.make_queued())
@@ -338,7 +425,7 @@ class TestStandalone(HandOverTestCase):
 			self.assertFalse(withdraw(reply.name))
 			self.run_job(reply)
 			self.assertEqual(reply.hand_over, "Not needed")
-			receive.assert_not_called()
+			send_contact.assert_not_called()
 			withdraw_contact.assert_not_called()
 
 

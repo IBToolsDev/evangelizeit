@@ -13,7 +13,12 @@ from evangelizeit import connections, member
 from evangelizeit.jobs import church_sites
 from evangelizeit.jobs.church_sites import refresh
 from evangelizeit.tests.fake_church_site import FakeChurchSite, make_contact, remove_site
-from evangelizeit.tests.test_church_sites import FRIEND_DATA, TWO_CHURCHES, ChurchSiteTestCase
+from evangelizeit.tests.test_church_sites import (
+	FRIEND_DATA,
+	TWO_CHURCHES,
+	ChurchSiteTestCase,
+	send_reply,
+)
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B
 
 GET_CONNECTION = "ibt_people.get_connection"
@@ -296,7 +301,7 @@ class TestMembers(ChurchSiteTestCase):
 		with FakeChurchSite() as church:
 			link = church.link(MEMBER_A)
 			link.db_set("checked_at", None)
-			connections.receive_contact(make_contact(church.id("CHR-01")))
+			send_reply(make_contact(church.id("CHR-01")))
 			before = frappe.get_all("Error Log", pluck="name")
 			church.refuse = "SignatureRefused"
 			refresh()
