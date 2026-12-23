@@ -30,7 +30,7 @@ NAMELESS = "eit-no-name@example.com"
 # Some sign-in services give the address as the name.
 NAMED_BY_ADDRESS = "eit-address@example.com"
 GONE = "eit-gone@example.com"
-IN_WORDS = "Someone without a name"
+IN_WORDS = "(no name)"
 NAMES = {MEMBER_A: "Anna", MEMBER_B: "Ben", NAMELESS: IN_WORDS, NAMED_BY_ADDRESS: IN_WORDS}
 TEAM = "_Test Eit Team of Names"
 FOR_LEADERS = {

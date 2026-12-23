@@ -142,7 +142,7 @@ def get_names(users: Iterable[str | None]) -> dict[str, str]:
 	users = [*filter(None, users)]
 	rows = frappe.get_all("User", {"name": ("in", users)}, ["name", "full_name"], as_list=True)
 	names = {user: name for user, name in rows if name and "@" not in name}
-	return {user: names.get(user) or _("Someone without a name") for user in users}
+	return {user: names.get(user) or _("(no name)") for user in users}
 
 
 def forget_member(user, method=None) -> None:
