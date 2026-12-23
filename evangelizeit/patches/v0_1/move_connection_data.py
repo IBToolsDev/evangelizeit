@@ -1,7 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A reply keeps who has it (record_app), and no more the name of the record there.
+"""Each party that takes replies has a yes of its own, and a reply keeps who has it (record_app) in place of
+the name of the record there.
 
 Safe to run twice. Frappe keeps the column of a field that is gone, so the old values are still here. A site
 that began after the change never had these columns.
@@ -22,7 +23,20 @@ DOCTYPE = "Eit Response"
 
 
 def execute() -> None:
+	split_the_yes()
 	fill_record_app()
+
+
+def split_the_yes() -> None:
+	"""One switch was the yes for the app on this site that gives people and for every church website."""
+	settings = frappe.db.get_singles_dict("Eit Settings", cast=True)
+	if not settings.connect_people or settings.people_app:
+		return
+
+	if people := connections.get_people_state():
+		frappe.db.set_single_value("Eit Settings", "people_app", people["app"])
+	else:
+		frappe.db.set_single_value("Eit Settings", {"connect_people": 0, "connect_church_sites": 1})
 
 
 def fill_record_app() -> None:
@@ -48,7 +62,7 @@ def fill_record_app() -> None:
 def get_record_app(row) -> str | None:
 	if row.record:
 		parts = connections.split_id(row.record)
-		return parts[0] if parts else connections.get_people_app()
+		return parts[0] if parts else (connections.get_people_state() or {}).get("app")
 
 	# A church website can have kept a reply while its answer got lost. One that was never queued never went.
 	went = row.queued_at and row.hand_over in (QUEUED, FAILED, WITHDRAWING)

@@ -10,7 +10,7 @@ from frappe.utils import add_to_date, get_datetime, now_datetime
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import get_status_word, withdraw
 from evangelizeit.private import PrivateRecordError
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
 
 BY_EMAIL = {"contact": "maria@example.com"}
@@ -27,6 +27,7 @@ def make_reply(from_guest_page: bool = True, **values):
 			"page": "romans-road",
 			"shared_by": MEMBER_A,
 			"consent_method": "On the page",
+			"consent_wording": "The church may contact me.",
 			**values,
 		}
 	)
@@ -87,7 +88,7 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 		self.assertEqual(make_reply().status, "Waiting")
 
 	def test_a_member_under_18_sends_no_friend_and_gets_no_reply_to_answer(self):
-		with use_fake_provider(ages={MEMBER_A: "minor"}):
+		with use_fake_people(ages={MEMBER_A: "minor"}):
 			reply = make_reply(**BY_EMAIL)
 			self.assertEqual((reply.shared_by, reply.status), (MEMBER_A, "Waiting"))
 			self.assertEqual(get_open_todos(reply), [])
@@ -122,7 +123,7 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 		self.assertEqual(get_open_todos(reply), [LEADER_USER])
 
 	def test_the_church_comes_from_the_sharer(self):
-		with use_fake_provider(member_churches={MEMBER_A: "TEST-02"}):
+		with use_fake_people(member_churches={MEMBER_A: "TEST-02"}):
 			self.assertEqual(make_reply().church, "TEST-02")
 			self.assertIsNone(make_reply(shared_by=None).church)
 

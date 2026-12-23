@@ -24,7 +24,6 @@ from evangelizeit.church_sites import client, errors, web
 from evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link import link_member
 from evangelizeit.roles import is_leader
 
-INTERFACE = 1
 CALLBACK = "/evangelize/church-connected"
 MEMBER_SCOPE = "ibt.member"
 CHURCH_SCOPE = "ibt.member ibt.church"
@@ -58,20 +57,13 @@ def find(user: str, address: str) -> dict:
 
 	status is the status of this site there as far as this site knows, None when it is new.
 	"""
-	check_no_provider()
+	check_not_connected_here()
 	if not is_leader(user):
 		check_member_can_connect()
 
 	host = web.check_address(address)
 	with shown_refusals(host):
 		info = client.get_site_info(host)
-
-	if info["interface"] != INTERFACE:
-		frappe.throw(
-			_(
-				"This church website uses another version of the connection. Ask the church office to update it."
-			)
-		)
 
 	return {
 		"host": host,
@@ -87,7 +79,7 @@ def start(user: str, host: str, for_site: bool = False) -> str:
 	for_site: a leader connects the church of this site and asks the church website to approve it. Without
 	it, a member only links their own account.
 	"""
-	check_no_provider()
+	check_not_connected_here()
 	host = web.check_address(host)
 	if not for_site:
 		check_member_can_connect(host)
@@ -171,17 +163,21 @@ def get_challenge(verifier: str) -> str:
 	return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
 
 
-def check_no_provider() -> None:
-	provider = connections.get_people_provider()
-	if provider:
-		frappe.throw(_("{0} is on this site already, so it needs no church website.").format(provider.TITLE))
+def check_not_connected_here() -> None:
+	"""While an app on this site has the yes, it answers and no church website does."""
+	if connections.is_on():
+		frappe.throw(
+			_("This site is connected to {0} already, so it needs no church website.").format(
+				connections.get_people_state()["title"]
+			)
+		)
 
 
 def check_member_can_connect(host: str | None = None) -> None:
 	"""A member connects only after a leader turned the connection on, and only to the church of this site
 	when there is one. host None: before the member chose a church website.
 	"""
-	if not frappe.db.get_single_value("Eit Settings", "connect_people"):
+	if not connections.is_switch_on("church_sites"):
 		frappe.throw(
 			_("This site does not connect to a church website now. Ask a leader."), frappe.PermissionError
 		)
@@ -244,7 +240,7 @@ def check_new_sites_today() -> None:
 def use_for_this_site(site) -> None:
 	"""A leader's sign-in turns the hand-over on, and gives this site its church when there is only one."""
 	settings = frappe.get_doc("Eit Settings")
-	settings.connect_people = 1
+	settings.connect_church_sites = 1
 	churches = [row.church_id for row in site.churches if row.is_listed]
 	if site.status == connections.CONNECTED and len(churches) == 1 and not settings.site_church:
 		settings.site_church = f"{site.name}/{churches[0]}"

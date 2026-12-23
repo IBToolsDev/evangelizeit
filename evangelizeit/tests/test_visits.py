@@ -15,7 +15,7 @@ from evangelizeit.api import follow_up, visits
 from evangelizeit.evangelizeit.doctype.eit_area.eit_area import get_door_key, get_team_members
 from evangelizeit.evangelizeit.doctype.eit_do_not_visit.eit_do_not_visit import get_door_record_name
 from evangelizeit.roles import LEADER
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import (
 	LEADER_USER,
 	MEMBER_A,
@@ -339,7 +339,7 @@ class TestSeveralChurches(VisitsCase):
 		super().setUp()
 		people = {LEADER_USER: "TEST-01", MEMBER_A: "TEST-01", NORTH_LEADER: "TEST-02", MEMBER_B: "TEST-02"}
 		leaders = {LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-02"]}
-		self.enterContext(use_fake_provider(member_churches=people, leader_churches=leaders))
+		self.enterContext(use_fake_people(member_churches=people, leader_churches=leaders))
 
 	def test_a_leader_works_the_areas_of_their_own_church(self):
 		street = "Test Cedar Street"

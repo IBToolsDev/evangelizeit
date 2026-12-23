@@ -53,8 +53,6 @@ after_migrate = [
 
 before_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
 
-extend_bootinfo = ["evangelizeit.connections.extend_bootinfo"]
-
 # Permissions
 # -----------
 # Private records (Eit Friend, Eit Log): the owner only. The others: stubs of the phase that owns them.

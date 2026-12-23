@@ -23,6 +23,7 @@ from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	CLOSED,
 	CONTACTED,
 	FAILED,
+	NOT_NEEDED,
 	QUEUED,
 	SENT,
 	WITHDRAWING,
@@ -99,7 +100,7 @@ def hand_over(reply) -> None:
 
 	is_first_try = not reply.record_app
 	try:
-		recipient = connections.get_recipient(reply.church)
+		recipient = reply.record_app or connections.get_recipient(reply.church)
 		if is_first_try and connections.is_church_site(recipient):
 			# A church website can keep the reply while its answer gets lost, so its name goes first.
 			reply.db_set("record_app", recipient, update_modified=False, commit=True)
@@ -108,11 +109,14 @@ def hand_over(reply) -> None:
 				return
 
 		call_church(connections.send_contact, reply.get_contact(), recipient)
+	except connections.NotHere:
+		# No yes now, or one for another party than the one that may have the reply. Our own people follow up.
+		reply.update({"hand_over": NOT_NEEDED, "hand_over_error": None})
+	except connections.NoAnswer as error:
+		app = connections.get_people_state()["title"]
+		wait(reply, _("{0} cannot answer now.").format(app), get_code(error))
 	except errors.ChurchUnreachable as error:
-		if is_past(reply.queued_at, SILENT_FOR):
-			fail(reply, str(error), error.code)
-		else:
-			reply.hand_over_error = str(error)
+		wait(reply, str(error), error.code)
 	except Exception as error:
 		if is_first_try and isinstance(error, frappe.ValidationError):
 			reply.record_app = None  # A church that refuses the first try has nothing of the reply.
@@ -225,9 +229,9 @@ def send_withdrawal(reply) -> None:
 
 	try:
 		call_church(connections.withdraw_contact, reply.record_app, reply.name)
-	except errors.ChurchUnreachable as error:
+	except (connections.NoAnswer, errors.ChurchUnreachable) as error:
 		if is_past(reply.withdraw_asked_at, WITHDRAWS_ALONE_FOR):
-			tell_leaders(reply, error.code)
+			tell_leaders(reply, get_code(error))
 	except Exception as error:
 		tell_leaders(reply, get_code(error))
 	else:
@@ -287,6 +291,14 @@ def get_withdrawal_lines(reply) -> list[str]:
 def get_todo_filters(reply) -> dict:
 	"""The ToDos of a withdrawal. The withdrawal deleted all older ones (EitResponse.blank)."""
 	return {"reference_type": DOCTYPE, "reference_name": reply.name}
+
+
+def wait(reply, reason: str, code: str) -> None:
+	"""No answer now: the reply stays Queued for a day, so the next runs try again. Then a person decides."""
+	if is_past(reply.queued_at, SILENT_FOR):
+		fail(reply, reason, code)
+	else:
+		reply.hand_over_error = reason
 
 
 def fail(reply, reason: str, code: str) -> None:

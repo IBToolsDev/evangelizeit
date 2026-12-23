@@ -55,7 +55,10 @@ def has_app_permission() -> bool:
 	if not is_website_user():
 		return True
 
-	return not (frappe.get_hooks("ibt_people_provider") or has_home_page())
+	# Imported here: evangelizeit.connections imports this module.
+	from evangelizeit.connections import is_available
+
+	return not (is_available("people") or has_home_page())
 
 
 def has_home_page() -> bool:

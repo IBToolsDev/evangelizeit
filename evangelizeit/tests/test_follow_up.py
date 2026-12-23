@@ -18,7 +18,7 @@ from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
 )
 from evangelizeit.jobs.follow_up import blank_closed_replies, get_leaders, send_follow_up_reminders
 from evangelizeit.roles import LEADER
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import PUSHES, use_fake_people
 from evangelizeit.tests.users import (
 	DESK_ROLE,
 	LEADER_USER,
@@ -47,9 +47,7 @@ class FollowUpTestCase(IntegrationTestCase):
 		self.started_at = now_datetime()
 		frappe.db.delete("Eit Response")
 		frappe.db.set_single_value("System Settings", "disable_document_sharing", 0)
-		frappe.db.set_single_value(
-			"Eit Settings", {"first_contact_hours": 48, "hand_over_at_once": 0, "connect_people": 0}
-		)
+		frappe.db.set_single_value("Eit Settings", {"first_contact_hours": 48, "hand_over_at_once": 0})
 
 	def list_names(self, user: str) -> list[str]:
 		with self.set_user(user):
@@ -75,7 +73,7 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 			"member_churches": {MEMBER_A: "TEST-01", MEMBER_B: "TEST-02"},
 			"leader_churches": {LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-02"]},
 		}
-		with use_fake_provider(**state):
+		with use_fake_people(**state):
 			south = make_reply()
 			north = make_reply(shared_by=MEMBER_B)
 			nowhere = make_reply(shared_by=None)
@@ -97,8 +95,8 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 				reply.church = "TEST-02"
 				self.assertRaises(frappe.PermissionError, reply.save)
 
-			with use_fake_provider(leader_churches={LEADER_USER: []}):
-				self.assertEqual(self.list_names(LEADER_USER), [])
+		with use_fake_people():
+			self.assertEqual(self.list_names(LEADER_USER), [])
 
 	def test_an_assignee_sees_only_their_own_reply(self):
 		mine = make_reply()
@@ -151,9 +149,9 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 		self.assertCountEqual(self.list_names(LEADER_USER), names)
 
 	def test_the_list_says_who_is_under_the_adult_age_of_the_church(self):
-		with use_fake_provider(adult_age=21):
+		with use_fake_people(get_adult_age=lambda: 21):
 			make_reply(is_adult=0)
-			with self.set_user(LEADER_USER):
+			with self.set_user(SYSTEM_MANAGER_USER):
 				reply = follow_up.get_follow_up()["replies"][0]
 		self.assertEqual((reply["is_adult"], reply["adult_age"]), (False, 21))
 
@@ -228,7 +226,7 @@ class TestWorkingAReply(FollowUpTestCase):
 			"member_churches": {MEMBER_B: "TEST-02"},
 			"leader_churches": {LEADER_USER: ["TEST-01"]},
 		}
-		with use_fake_provider(**state):
+		with use_fake_people(**state):
 			reply = make_reply(shared_by=None)
 			reply.db_set("church", "TEST-01")
 			with self.set_user(LEADER_USER):
@@ -274,11 +272,10 @@ class TestWorkingAReply(FollowUpTestCase):
 				self.assertEqual(reply.reload().status, "Closed")
 
 	def test_the_desk_form_closes_a_reply_the_same_way(self):
-		with use_fake_provider():
-			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
+		with use_fake_people(connect=True):
 			reply = make_reply(**BY_EMAIL)
 			self.assertEqual(reply.hand_over, "Waiting")
-			with self.set_user(LEADER_USER):
+			with self.set_user(SYSTEM_MANAGER_USER):
 				doc = frappe.get_doc("Eit Response", reply.name)
 				doc.update({"status": "Contacted", "outcome": "Reached"})
 				doc.save()
@@ -346,8 +343,8 @@ class TestJobs(FollowUpTestCase):
 		return recipients
 
 	def test_an_overdue_first_contact_is_mailed_once_with_counts_only(self):
-		with use_fake_provider(leader_churches={NORTH_LEADER: ["TEST-02"], LEADER_USER: ["TEST-01"]}) as app:
-			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
+		leads = {NORTH_LEADER: ["TEST-02"], LEADER_USER: ["TEST-01"]}
+		with use_fake_people(connect=True, leader_churches=leads):
 			reply = make_reply(message="hope", **BY_EMAIL)
 			reply.db_set("church", "TEST-01")
 			self.get_recipients()
@@ -368,19 +365,19 @@ class TestJobs(FollowUpTestCase):
 			self.assertEqual(self.get_recipients(), [])
 
 			reply.db_set("due_at", add_to_date(now_datetime(), minutes=-61))
-			app.PUSHES.clear()
+			PUSHES.clear()
 			send_follow_up_reminders()
 			recipients = self.get_recipients()
 			self.assertIn(MEMBER_A, recipients)
 			self.assertIn(LEADER_USER, recipients)
 			self.assertNotIn(NORTH_LEADER, recipients)
-			self.assertEqual([push[0] for push in app.PUSHES], [MEMBER_A])
+			self.assertEqual([push[0] for push in PUSHES], [MEMBER_A])
 			for word in FRIEND_WORDS:
-				self.assertNotIn(word, str(app.PUSHES))
+				self.assertNotIn(word, str(PUSHES))
 
 			send_follow_up_reminders()
 			self.assertEqual(self.get_recipients(), [])
-			self.assertEqual(len(app.PUSHES), 1)
+			self.assertEqual(len(PUSHES), 1)
 
 	def test_leaders_hear_of_a_reply_that_nobody_takes_for_a_day(self):
 		reply = make_reply(shared_by=None)
@@ -421,7 +418,7 @@ class TestJobs(FollowUpTestCase):
 		self.assertEqual(self.get_recipients(), [MEMBER_B])
 
 	def test_a_church_with_no_leader_has_the_system_managers(self):
-		with use_fake_provider(leader_churches={LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-01"]}):
+		with use_fake_people(leader_churches={LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-01"]}):
 			frappe.db.delete("Has Role", {"role": LEADER, "parent": ("not in", (LEADER_USER, NORTH_LEADER))})
 			self.assertCountEqual(get_leaders("TEST-01"), [LEADER_USER, NORTH_LEADER])
 			self.assertIn(SYSTEM_MANAGER_USER, get_leaders("TEST-02"))

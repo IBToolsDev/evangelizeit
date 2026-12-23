@@ -1,121 +1,453 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Connections to other IBTools apps: found only through ibt_* hooks, off until a leader turns them on."""
+"""Each state of another app on this site: absent, gone, too old, broken, refusing, slow and well.
+EvangelizeIT works in all of them, nothing is lost, and nothing about a friend goes out without a yes."""
 
-from unittest.mock import patch
+import re
+from contextlib import contextmanager
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 import frappe
+from frappe.desk.form.load import run_onload
 from frappe.tests import IntegrationTestCase
+from frappe.tests.classes.context_managers import patch_hooks
+from rq.timeouts import JobTimeoutException
 
 from evangelizeit import connections, member
+from evangelizeit.api import guest
 from evangelizeit.api.settings import set_connection
 from evangelizeit.connection_states import get_connection_states
-from evangelizeit.tests import fake_people_provider
+from evangelizeit.tests import fake_people
+from evangelizeit.tests.fake_church_site import make_contact
+from evangelizeit.tests.fake_people import APP, use_app, use_fake_people
+from evangelizeit.tests.people_contract import FUNCTIONS, get_problems
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, SYSTEM_MANAGER_USER, make_test_users
 
-PROVIDER = "evangelizeit.tests.fake_people_provider"
-NO_APPS = {
-	"ibt_people_provider": [],
-	"ibt_outreach_page": [],
-	"ibt_church_finder": [],
-	"ibt_palette_style": [],
-}
 ALL_APPS = {
-	"ibt_people_provider": [PROVIDER],
+	**fake_people.HOOKS,
+	"ibt_church_finder": [f"{APP}.get_nearby_churches"],
 	"ibt_outreach_page": ["/desk/outreach"],
-	"ibt_church_finder": [f"{PROVIDER}.get_nearby_churches"],
-	"ibt_palette_style": [f"{PROVIDER}.get_palette_style"],
 }
-SWITCHES_OFF = {"connect_people": 0, "connect_outreach": 0, "connect_church_finder": 0}
+NO_APPS = {hook: [] for hook in ALL_APPS}
+SWITCHES_OFF = {**dict.fromkeys(connections.SWITCHES.values(), 0), "people_app": None}
+REFERENCE = "0b9f7a52-3f7e-4c1e-9d55-7d7f1f9b0c11"
+REFUSAL = "We take no replies this week."
+CHURCHES = [
+	{"church": "TEST-01", "title": "Test Church", "site": None},
+	{"church": "TEST-02", "title": "Test North", "site": None},
+]
+PUSH = (MEMBER_A, "2 replies", "Open the app", "/evangelize")
+
+# Every question that shows something: the question, the answer of the fake, and the one while nobody can say.
+SHOWN = {
+	"churches": (connections.get_churches, CHURCHES, []),
+	"churches of a leader": (lambda: connections.get_churches(LEADER_USER), CHURCHES[1:], []),
+	"what a leader leads": (lambda: connections.get_leader_churches(LEADER_USER), ["TEST-02"], []),
+	"church of a member": (lambda: connections.get_member_church(MEMBER_A), "TEST-02", None),
+	"church of a reply": (lambda: connections.get_home_church("TEST-09"), "TEST-01", "TEST-09"),
+	"title of a church": (lambda: connections.get_church_title("TEST-02"), "Test North", None),
+	"contact line": (lambda: connections.get_contact_line(None), "Test Church, 555 0100", None),
+	"adult age": (lambda: connections.get_adult_age(None), 21, 18),
+	"age of a member": (lambda: connections.get_age_status(MEMBER_A), "minor", None),
+	"status of a reply": (lambda: connections.get_contact_status(APP, REFERENCE), "unknown", None),
+	"colors": (connections.get_palette_style, fake_people.get_palette_style(), ""),
+	"push": (lambda: connections.send_push(*PUSH), True, False),
+}
+# Every question that moves something, or for which a person pressed a button.
+MOVING = {
+	"reply": lambda: connections.send_contact(make_contact("TEST-01"), APP),
+	"withdrawal": lambda: connections.withdraw_contact(APP, REFERENCE),
+	"church finder": lambda: connections.get_nearby_churches(51.5, 0.1),
+}
 
 
-class TestConnections(IntegrationTestCase):
+def refuse(*args):
+	frappe.throw(REFUSAL)
+
+
+def break_down(*args):
+	raise KeyError("Theophilus")
+
+
+def read_a_missing_record(*args):
+	"""For this Frappe raises a class below ValidationError, and leaves a message for the user."""
+	frappe.get_doc("User", "nobody@example.com")
+
+
+def give_all(function) -> dict:
+	"""Every function of the fake does the same. None: the fake has none of them."""
+	return dict.fromkeys((*FUNCTIONS, "get_palette_style", "get_nearby_churches"), function)
+
+
+# A leader said yes to the app, and now it cannot answer: the hooks of the site, and the functions of the app.
+UNANSWERED = {
+	"it is gone": (NO_APPS, {}),
+	"it does not load": ({hook: [f"{APP}.moved.{hook}"] for hook in ALL_APPS}, {}),
+	"it is too old": (ALL_APPS, give_all(None)),
+	"it breaks": (ALL_APPS, give_all(break_down)),
+	"Frappe has a fault in it": (ALL_APPS, give_all(read_a_missing_record)),
+	"a query takes too long": (ALL_APPS, give_all(Mock(side_effect=frappe.QueryTimeoutError))),
+}
+
+
+@contextmanager
+def use_people(hooks: dict = ALL_APPS, connect: bool = True, **functions):
+	"""The fake knows a member and a leader, and has an adult age of its own."""
+	with use_fake_people(
+		hooks,
+		connect=connect,
+		ages={MEMBER_A: "minor"},
+		member_churches={MEMBER_A: "TEST-02"},
+		leader_churches={LEADER_USER: ["TEST-02"]},
+		**{"get_adult_age": lambda: 21, **functions},
+	) as app:
+		yield app
+
+
+class ConnectionsTestCase(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
 		make_test_users()
 
 	def setUp(self):
-		frappe.db.set_single_value("Eit Settings", SWITCHES_OFF)
-		fake_people_provider.AGES.clear()
+		frappe.db.set_single_value("Eit Settings", {**SWITCHES_OFF, "contact_line": None})
+		member.set_value(MEMBER_A, member.AGE, None)
+		self.log = self.enterContext(patch("frappe.deferred_insert.deferred_insert"))
+		self.forget_faults()
+		frappe.clear_messages()
 
-	def test_alone_on_a_site_nothing_is_available_and_nothing_connects(self):
-		with self.patch_hooks(NO_APPS):
+	def forget_faults(self) -> None:
+		"""An hour later. Each test begins with it, because Redis still knows the faults of the last one."""
+		frappe.cache.delete_keys("ibt_fault:")
+
+
+class TestEveryQuestion(ConnectionsTestCase):
+	def setUp(self):
+		super().setUp()
+		frappe.db.set_single_value("Eit Settings", "connect_church_finder", 1)
+
+	def test_well(self):
+		with use_people():
+			for name, (ask, answer, _nobody) in SHOWN.items():
+				with self.subTest(name):
+					self.assertEqual(ask(), answer)
+
+			for ask in MOVING.values():
+				ask()
+
+			(record,) = fake_people.RECORDS.values()
+			self.assertEqual(record["contact"]["church"], "TEST-01")
+			self.assertEqual(fake_people.PUSHES, [PUSH])
+			self.assertEqual(
+				connections.get_nearby_churches(51.5, 0.1), fake_people.get_nearby_churches(1, 1)
+			)
+
+	def test_nobody_can_answer_now(self):
+		"""A page leaves it out, and what moves waits. NotHere would give the reply to our own people."""
+		for state, (hooks, functions) in UNANSWERED.items():
+			with use_people(hooks, **functions):
+				self.assert_shown_without(state)
+				for name, ask in MOVING.items():
+					with (
+						self.subTest(state=state, name=name),
+						self.assertRaises(connections.NoAnswer) as raised,
+					):
+						ask()
+					if name != "church finder":
+						self.assertIs(type(raised.exception), connections.NoAnswer)
+
+			self.assertEqual(frappe.get_message_log(), [], state)
+
+	def test_it_refuses(self):
+		"""Only what moves passes the words on, because a person reads them there."""
+		with use_people(**give_all(refuse)):
+			self.assert_shown_without("it refuses")
+			self.assertEqual(frappe.get_message_log(), [])
+			for name, ask in MOVING.items():
+				with self.subTest(name), self.assertRaises(frappe.ValidationError) as raised:
+					ask()
+				self.assertIs(type(raised.exception), frappe.ValidationError)
+				self.assertEqual(str(raised.exception), REFUSAL)
+
+		self.log.assert_not_called()
+
+	def assert_shown_without(self, state: str) -> None:
+		for name, (ask, _answer, nobody) in SHOWN.items():
+			with self.subTest(state=state, name=name):
+				self.assertEqual(ask(), nobody)
+
+	def test_it_was_never_there(self):
+		"""The role of a leader is enough, and our own people follow up."""
+		with patch_hooks(NO_APPS):
+			for name, (ask, _answer, nobody) in SHOWN.items():
+				with self.subTest(name):
+					self.assertEqual(ask(), None if name == "what a leader leads" else nobody)
+
+			for name in ("reply", "church finder"):
+				self.assertRaises(connections.NotHere, MOVING[name])
+
+			self.assertRaises(connections.NoAnswer, MOVING["withdrawal"])
+			self.assertRaises(connections.NotHere, connections.get_recipient, None)
+
+		self.log.assert_not_called()
+
+	def test_nothing_goes_out_without_a_yes(self):
+		"""What protects or decorates, the status of a reply that went and its withdrawal need none."""
+		frappe.db.set_single_value("Eit Settings", "connect_church_finder", 0)
+		with use_people(connect=False):
+			for name, (ask, answer, _nobody) in SHOWN.items():
+				with self.subTest(name):
+					self.assertEqual(ask(), answer if name != "push" else False)
+
+			for name in ("reply", "church finder"):
+				self.assertRaises(connections.NotHere, MOVING[name])
+
+			MOVING["withdrawal"]()
+			self.assertRaises(connections.NotHere, connections.get_recipient, "TEST-01")
+			self.assertFalse(connections.can_hand_over("TEST-01"))
+			self.assertEqual((fake_people.RECORDS, fake_people.PUSHES), ({}, []))
+
+	def test_the_yes_belongs_to_one_app(self):
+		"""Another app that gives people came later. It hears nothing, also when the first one is gone."""
+		new = Mock()
+		both = {**ALL_APPS, "ibt_people_provider": [APP, "newchurch"]}
+		with use_people(both), use_app("newchurch", "New Church", new):
+			MOVING["reply"]()
+			self.assertEqual(connections.get_church_title("TEST-01"), "Test Church")
+			with patch_hooks({"ibt_people_provider": ["newchurch"]}):
+				self.assert_shown_without_people()
+				self.assertRaises(connections.NoAnswer, MOVING["reply"])
+				self.assertRaises(connections.NoAnswer, MOVING["withdrawal"])
+
+		self.assertEqual(new.mock_calls, [])
+
+	def assert_shown_without_people(self) -> None:
+		for name, (ask, _answer, nobody) in SHOWN.items():
+			if name != "colors":
+				with self.subTest(name):
+					self.assertEqual(ask(), nobody)
+
+	def test_a_reply_stays_with_the_app_that_took_it(self):
+		"""The yes moved to another app. The status and the withdrawal still go to the first one, and a second
+		try goes to nobody."""
+		new = Mock()
+		both = {**ALL_APPS, "ibt_people_provider": [APP, "newchurch"]}
+		contact = make_contact("TEST-01")
+		with use_people(both), use_app("newchurch", "New Church", new):
+			connections.send_contact(contact, APP)
+			frappe.db.set_single_value("Eit Settings", "people_app", "newchurch")
+			self.assertEqual(connections.get_contact_status(APP, contact["reference"]), "waiting")
+			self.assertRaises(connections.NotHere, connections.send_contact, contact, APP)
+			connections.withdraw_contact(APP, contact["reference"])
+			self.assertEqual(connections.get_contact_status(APP, contact["reference"]), "gone")
+
+		self.assertEqual(new.mock_calls, [])
+
+	def test_the_time_of_a_job_ran_out(self):
+		"""RQ raises this once, so a job that catches it runs on with no limit."""
+		with use_people(**give_all(Mock(side_effect=JobTimeoutException))):
+			for name, ask in {**{name: ask for name, (ask, *_answers) in SHOWN.items()}, **MOVING}.items():
+				with self.subTest(name):
+					self.assertRaises(JobTimeoutException, ask)
+
+	def test_an_answer_of_another_type(self):
+		for answer in (object(), [object(), object()]):
+			with use_people(**give_all(Mock(return_value=answer))):
+				self.assert_shown_without(f"it gives {answer}")
+
+		with use_people(get_nearby_churches=Mock(return_value=None)):
+			self.assertRaises(connections.NoAnswer, MOVING["church finder"])
+
+		for age in (True, "21", 21.5, 0, -21, None):
+			with self.subTest(age=age), use_people(get_adult_age=Mock(return_value=age)):
+				self.assertEqual(connections.get_adult_age(None), 18)
+
+		for word in ("teen", "archived", "", None):
+			answers = {name: Mock(return_value=word) for name in ("get_age_status", "get_contact_status")}
+			with self.subTest(word=word), use_people(**answers):
+				self.assertIsNone(connections.get_age_status(MEMBER_A))
+				self.assertIsNone(connections.get_contact_status(APP, REFERENCE))
+
+
+class TestCall(ConnectionsTestCase):
+	def test_a_query_that_hangs_is_no_answer(self):
+		"""The time limit of a job cannot end it, and both apps use one database."""
+		self.addCleanup(frappe.db.set_execution_timeout, 0)
+		frappe.db.set_execution_timeout(1)
+		with use_people(receive_contact=lambda contact: frappe.db.sql("select sleep(5)")):
+			self.assertRaises(connections.NoAnswer, MOVING["reply"])
+
+	def test_a_fault_leaves_nothing_behind(self):
+		def write_and_fail(contact):
+			frappe.db.set_single_value("Eit Settings", "contact_line", "written by the other app")
+			raise KeyError(contact)
+
+		with use_people(receive_contact=write_and_fail):
+			self.assertRaises(connections.NoAnswer, MOVING["reply"])
+
+		self.assertFalse(frappe.db.get_single_value("Eit Settings", "contact_line"))
+		error = self.log.call_args.kwargs["records"]
+		self.assertIn("write_and_fail", error["error"])
+		self.assertNotIn("Theophilus", str(error))
+
+	def test_a_fault_is_logged_once_an_hour(self):
+		"""A guest can open a page as often as they like."""
+		with use_people(get_contact_line=break_down):
+			for count in (1, 2):
+				connections.get_contact_line(None)
+				connections.get_contact_line(None)
+				self.assertEqual(self.log.call_count, count)
+				(key,) = frappe.cache.get_keys("ibt_fault:")
+				self.assertIn(frappe.cache.ttl(key), range(3500, 3601))
+				self.forget_faults()
+
+	def test_a_deadlock_passes(self):
+		"""The database ended the whole transaction, so there is nothing to go back to."""
+
+		def deadlock():
+			frappe.db.rollback()
+			raise frappe.QueryDeadlockError
+
+		with use_people(get_churches=deadlock):
+			self.assertRaises(frappe.QueryDeadlockError, connections.get_churches)
+
+
+class TestWhatALeaderSees(ConnectionsTestCase):
+	def test_one_church_needs_only_the_leader_role(self):
+		churches = fake_people.get_churches()
+		for there, leads, seen in (
+			([], ["TEST-01"], None),
+			(churches[:1], [], None),
+			(churches, ["TEST-02"], ["TEST-02"]),
+			(churches, [], []),
+			# No list is no answer, and a row that nobody can read is a church too.
+			(churches, None, []),
+			([churches[0], {"title": "No id"}], ["TEST-01"], ["TEST-01"]),
+		):
+			functions = {
+				"get_churches": lambda there=there: there,
+				"get_leader_churches": lambda user, leads=leads: leads,
+			}
+			with self.subTest(there=there, leads=leads), use_people(**functions):
+				self.assertEqual(connections.get_leader_churches(LEADER_USER), seen)
+				self.assertIsNone(connections.get_leader_churches(SYSTEM_MANAGER_USER))
+
+
+class TestSwitches(ConnectionsTestCase):
+	def test_a_leader_says_yes_to_one_app_by_its_name(self):
+		both = {**ALL_APPS, "ibt_people_provider": ["oldchurch", APP]}
+		with use_people(both, connect=False), self.set_user(LEADER_USER):
+			people = set_connection("people", True)["people"]
+			self.assertEqual((people["available"], people["connected"]), (True, True))
+			self.assertEqual((people["title"], people["problem"]), (fake_people.TITLE, ""))
+			with patch_hooks({"ibt_people_provider": [APP, "newchurch"]}):
+				settings = frappe.get_doc("Eit Settings")
+				settings.people_app = "newchurch"
+				settings.save()
+				self.assertEqual(connections.get_connected_app(connections.PEOPLE), APP)
+
+			with patch_hooks(NO_APPS):
+				people = get_connection_states()["people"]
+				self.assertEqual((people["available"], people["connected"]), (False, True))
+				self.assertIn("Fakechurch cannot answer now", people["problem"])
+				set_connection("people", False)
+				self.assertFalse(connections.is_on())
+
+	def test_each_other_party_has_a_switch_of_its_own(self):
+		with use_people(connect=False), self.set_user(LEADER_USER):
+			for name in ("outreach", "church_finder"):
+				self.assertTrue(set_connection(name, True)[name]["connected"])
+				self.assertFalse(connections.is_on())
+				with patch_hooks(NO_APPS):
+					self.assertFalse(set_connection(name, False)[name]["connected"])
+
+	def test_a_party_that_is_not_there_gets_no_yes(self):
+		with patch_hooks(NO_APPS), self.set_user(LEADER_USER):
+			for name in connections.SWITCHES:
+				with self.subTest(name):
+					self.assertRaises(frappe.ValidationError, set_connection, name, True)
+					set_connection(name, False)
+
+			settings = frappe.get_doc("Eit Settings", None)
+			settings.connect_people = 1
+			self.assertRaises(frappe.ValidationError, settings.save)
+
 			states = get_connection_states()
 			self.assertFalse(any(state["available"] or state["connected"] for state in states.values()))
-			self.assertEqual(states["people"]["title"], "Churchit")
-			self.assertEqual(connections.get_palette_style(), "")
-			self.assertIsNone(connections.get_church_finder())
-
-			with self.set_user(LEADER_USER), self.assertRaises(frappe.ValidationError):
-				set_connection("people", True)
-
-	def test_an_app_on_the_site_moves_data_only_after_a_leader_connects_it(self):
-		with self.patch_hooks(ALL_APPS):
-			states = get_connection_states()
-			self.assertTrue(all(state["available"] and not state["connected"] for state in states.values()))
-			self.assertEqual(states["people"]["title"], "Test People App")
-			self.assertIsNone(connections.get_church_finder())
-
-			with self.set_user(LEADER_USER):
-				states = set_connection("church_finder", True)
-
-			self.assertTrue(states["church_finder"]["connected"])
-			self.assertEqual(connections.get_church_finder()(0.0, 0.0)[0]["name"], "test-church")
-
-			with self.set_user(SYSTEM_MANAGER_USER):
-				set_connection("church_finder", False)
-
-			self.assertIsNone(connections.get_church_finder())
+			self.assertEqual((states["people"]["title"], states["people"]["problem"]), ("Churchit", ""))
 
 	def test_only_leaders_and_system_managers_connect(self):
-		with self.patch_hooks(ALL_APPS):
-			with self.set_user(MEMBER_A), self.assertRaises(frappe.PermissionError):
-				set_connection("people", True)
+		with use_people(connect=False):
+			with self.set_user(MEMBER_A):
+				self.assertRaises(frappe.PermissionError, set_connection, "people", True)
+			with self.set_user(SYSTEM_MANAGER_USER):
+				self.assertRaises(frappe.ValidationError, set_connection, "everything", True)
+			self.assertFalse(connections.is_on())
 
-			with self.set_user(SYSTEM_MANAGER_USER), self.assertRaises(frappe.ValidationError):
-				set_connection("everything", True)
+	def test_the_form_shows_the_switch_of_a_party_that_is_there_or_connected(self):
+		"""So a switch can go off when its app is gone."""
 
-		self.assertFalse(frappe.db.get_single_value("Eit Settings", "connect_people"))
+		def get_onload():
+			settings = frappe.get_doc("Eit Settings")
+			run_onload(settings)
+			return settings.get_onload("people"), settings.get_onload("switches")
 
-	def test_a_provider_of_another_interface_counts_as_none(self):
-		with self.patch_hooks(ALL_APPS), patch.object(fake_people_provider, "INTERFACE", 2):
-			self.assertIsNone(connections.get_people_provider())
-			self.assertFalse(connections.is_available("people"))
+		with patch_hooks(NO_APPS):
+			self.assertEqual(get_onload(), (None, []))
 
-	def test_the_provider_gives_the_age_connected_or_not_else_what_a_church_website_said_last(self):
-		member.set_value(MEMBER_A, member.AGE, member.ADULT)
-		with self.patch_hooks(NO_APPS):
-			self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
+		with use_people(connect=False, withdraw_contact=None):
+			people, switches = get_onload()
+			self.assertEqual((people["app"], people["title"]), (APP, fake_people.TITLE))
+			self.assertIn("Update it", people["problem"])
+			self.assertEqual(switches, ["connect_people", "connect_outreach", "connect_church_finder"])
 
-		with self.patch_hooks(ALL_APPS):
-			fake_people_provider.AGES[MEMBER_A] = "minor"
-			self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
+		frappe.db.set_single_value(
+			"Eit Settings", {"connect_people": 1, "people_app": APP, "connect_church_sites": 1}
+		)
+		with patch_hooks(NO_APPS):
+			self.assertEqual(get_onload()[1], ["connect_church_sites", "connect_people"])
 
-			fake_people_provider.AGES[MEMBER_A] = None
-			self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
 
-	def test_the_adult_age_comes_from_the_provider_else_it_is_18(self):
-		with self.patch_hooks(NO_APPS):
-			self.assertEqual(connections.get_adult_age(None), 18)
+class TestTheOtherRoles(ConnectionsTestCase):
+	def test_the_finder_shows_its_button_only_while_it_can_answer(self):
+		frappe.db.set_single_value("Eit Settings", "connect_church_finder", 1)
+		for functions, is_shown in (({}, True), ({"get_nearby_churches": None}, False)):
+			with use_people(**functions):
+				self.assertEqual(connections.has_church_finder(), is_shown)
 
-		for adult_age, expected in ((21, 21), (0, 18)):
-			with fake_people_provider.use_fake_provider(adult_age=adult_age):
-				self.assertEqual(connections.get_adult_age("TEST-01"), expected)
-				self.assertEqual(connections.get_adult_age(None), expected)
+		with patch_hooks(NO_APPS):
+			self.assertFalse(connections.has_church_finder())
 
-	def test_the_palette_applies_whenever_its_hook_exists(self):
-		with self.patch_hooks(ALL_APPS):
-			self.assertIn("--test-palette", connections.get_palette_style())
-
-	def test_the_desk_learns_which_apps_are_on_the_site(self):
-		bootinfo = frappe._dict()
-		with self.patch_hooks(ALL_APPS):
-			connections.extend_bootinfo(bootinfo)
-
-		self.assertEqual(bootinfo.evangelizeit_connections, dict.fromkeys(connections.CONNECTIONS, True))
+	def test_a_friend_who_looks_for_a_church_reads_why_there_is_no_answer(self):
+		"""No answer is not "no church"."""
+		frappe.db.set_single_value("Eit Settings", "connect_church_finder", 1)
+		for finder, words in ((refuse, REFUSAL), (break_down, "cannot look for churches now")):
+			with use_people(get_nearby_churches=finder), self.assertRaises(frappe.ValidationError) as raised:
+				guest.get_nearby_churches(51.5, 0.1)
+			# The page shows only the words of this class (templates/guest/page.js).
+			self.assertIs(type(raised.exception), frappe.ValidationError)
+			self.assertIn(words, str(raised.exception))
 
 	def test_outreach_totals_are_empty_while_outreach_is_off(self):
 		get_my_totals = frappe.get_attr(frappe.get_hooks("ibt_outreach_totals")[-1])
-		self.assertEqual(get_my_totals(MEMBER_A, "2026-01-01", "2026-12-31"), [])
+		with patch_hooks(ALL_APPS):
+			self.assertEqual(get_my_totals(MEMBER_A, "2026-01-01", "2026-12-31"), [])
+
+
+class TestContract(IntegrationTestCase):
+	def test_the_fake_keeps_the_contract(self):
+		with use_fake_people():
+			self.assertEqual(get_problems(fake_people), [])
+
+	def test_only_connections_asks_another_app(self):
+		"""It finds the name of a hook also when it is in a constant. A test may name one."""
+		package = Path(connections.__file__).parent
+		names_a_hook = re.compile(r"""["']ibt_\w+["'.]""").search
+		files = {
+			str(path.relative_to(package)) for path in package.rglob("*.py") if names_a_hook(path.read_text())
+		}
+		files = {name for name in files if not re.search(r"(^|/)(tests/|test_)", name)}
+		self.assertEqual(files, {"connections.py"})

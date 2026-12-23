@@ -13,35 +13,32 @@ from evangelizeit.roles import is_leader
 
 
 def get_connection_states() -> dict:
-	"""For the boot: each connection, whether its app is on the site, whether it is on, and its name.
+	"""For the boot: each connection, whether its app is on the site, whether it has the yes, and its name.
 
-	people also holds the state of the church website. The boot never holds a site key, a member key, a
-	site id or a token.
+	people also has the problem of its app in one sentence ("" while it answers) and the state of the church
+	websites. The boot never holds a site key, a member key, a site id or a token.
 	"""
-	settings = frappe.get_cached_doc("Eit Settings")
-	states = {}
-	for name, connection in connections.CONNECTIONS.items():
-		available = connections.is_available(name)
-		title = (
-			connections.get_people_provider().TITLE if name == "people" and available else connection.title
-		)
-		states[name] = {
-			"available": available,
-			"connected": available and bool(settings.get(connection.switch)),
-			"title": title,
+	states = {
+		name: {
+			"available": connections.is_available(name),
+			"connected": connections.is_connected(name),
+			"title": connection.title,
 			"learn_more": connection.learn_more,
 		}
-
-	states["people"].update(get_church_site_states(settings))
+		for name, connection in connections.CONNECTIONS.items()
+	}
+	people = states["people"]
+	app = connections.get_people_state() or {"title": people["title"], "problem": ""}
+	people.update(title=app["title"], problem=app["problem"], **get_church_site_states())
 	return states
 
 
-def get_church_site_states(settings) -> dict:
+def get_church_site_states() -> dict:
 	"""The church website keys of the people connection, for the session user."""
 	return {
-		"switch_on": bool(settings.connect_people),
-		"other_sites": connections.get_people_provider() is None,
-		"site_church": get_site_church_state(settings.site_church),
+		"switch_on": connections.is_switch_on("church_sites"),
+		"other_sites": connections.uses_church_sites(),
+		"site_church": get_site_church_state(connections.get_site_church()),
 		"church_link": get_church_link_state(frappe.session.user),
 		"sites": get_site_states() if is_leader() else [],
 	}

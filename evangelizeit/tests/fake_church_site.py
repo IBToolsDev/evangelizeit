@@ -161,9 +161,9 @@ class FakeChurchSite:
 				],
 			}
 		).insert(ignore_permissions=True)
-		self.old_switch = frappe.db.get_single_value("Eit Settings", "connect_people")
+		self.old_switch = frappe.db.get_single_value("Eit Settings", "connect_church_sites")
 		if self.switch_on:
-			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
+			frappe.db.set_single_value("Eit Settings", "connect_church_sites", 1)
 
 		self.previous_send, self.previous_resolve = web.send, web.resolve
 		self.patches = [patch.object(web, "send", self.send), patch.object(web, "resolve", self.resolve)]
@@ -176,7 +176,7 @@ class FakeChurchSite:
 		for patcher in reversed(self.patches):
 			patcher.stop()
 
-		frappe.db.set_single_value("Eit Settings", "connect_people", self.old_switch or 0)
+		frappe.db.set_single_value("Eit Settings", "connect_church_sites", self.old_switch or 0)
 		if (connections.get_site_church() or "").startswith(f"{self.host}/"):
 			frappe.db.set_single_value("Eit Settings", "site_church", None)
 

@@ -9,11 +9,9 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from evangelizeit.patches.v0_1 import move_connection_data
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
 
 GRACE = "grace.example.org"
-# The fake provider is a module of this app.
-PEOPLE_APP = "evangelizeit"
 # Fields that are gone. Frappe leaves their columns on a site that had them.
 OLD_COLUMNS = ("record",)
 
@@ -30,12 +28,31 @@ class TestMoveConnectionData(IntegrationTestCase):
 	def setUp(self):
 		frappe.db.delete("Eit Response")
 
+	def test_the_yes_goes_to_the_party_that_had_it(self):
+		"""One switch was the yes for the app here, or on a site without one for the church websites."""
+		no_app = {"ibt_people_provider": []}
+		for hooks, was_on, expected in (
+			(HOOKS, 1, (1, APP, 0)),
+			(no_app, 1, (0, None, 1)),
+			(HOOKS, 0, (0, None, 0)),
+		):
+			with self.subTest(hooks=hooks, was_on=was_on), use_fake_people(hooks):
+				old = {"connect_people": was_on, "people_app": None, "connect_church_sites": 0}
+				frappe.db.set_single_value("Eit Settings", old)
+				for _run in range(2):
+					move_connection_data.execute()
+
+				new = frappe.db.get_singles_dict("Eit Settings", cast=True)
+				self.assertEqual(
+					(new.connect_people, new.people_app or None, new.connect_church_sites), expected
+				)
+
 	def test_a_reply_names_who_has_it(self):
 		queued = "2026-12-20 10:00:00"
 		cases = (
 			("Sent", f"{GRACE}/CHR-01", f"{GRACE}/CONN-00001", queued, GRACE),
 			("Withdrawn", f"{GRACE}/CHR-01", f"{GRACE}/CONN-00002", queued, GRACE),
-			("Sent", "CHR-01", "CONN-00001", queued, PEOPLE_APP),
+			("Sent", "CHR-01", "CONN-00001", queued, APP),
 			("Queued", f"{GRACE}/CHR-01", None, queued, GRACE),
 			("Failed", f"{GRACE}/CHR-01", None, queued, GRACE),
 			("Withdrawing", f"{GRACE}/CHR-01", None, queued, GRACE),
@@ -47,7 +64,7 @@ class TestMoveConnectionData(IntegrationTestCase):
 			add_reply(hand_over=hand_over, church=church, record=record, queued_at=queued_at)
 			for hand_over, church, record, queued_at, _record_app in cases
 		]
-		with use_fake_provider():
+		with use_fake_people():
 			for _run in range(2):
 				move_connection_data.execute()
 

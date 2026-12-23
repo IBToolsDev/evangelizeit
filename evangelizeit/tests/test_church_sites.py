@@ -1,7 +1,7 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The connection layer alone, with a people provider and with a church website."""
+"""Church websites: what this site knows of them, the calls to them, and an app on this site beside them."""
 
 import json
 import time
@@ -19,9 +19,9 @@ from evangelizeit.connection_states import get_connection_states
 from evangelizeit.contact import check_contact
 from evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link import forget_user
 from evangelizeit.jobs import church_sites
-from evangelizeit.tests import fake_church_site, fake_people_provider
+from evangelizeit.tests import fake_church_site, fake_people
 from evangelizeit.tests.fake_church_site import CHURCH_TEXT, FakeChurchSite, make_contact
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import APP, use_fake_people
 from evangelizeit.tests.users import (
 	LEADER_USER,
 	MEMBER_A,
@@ -31,7 +31,7 @@ from evangelizeit.tests.users import (
 	make_user,
 )
 
-NO_PROVIDER = {"ibt_people_provider": [], "ibt_palette_style": []}
+NO_APP = {"ibt_people_provider": [], "ibt_palette_style": []}
 TWO_CHURCHES = (("CHR-01", "Grace Church"), ("CHR-02", "Grace North"))
 FRIEND_DATA = ("Theophilus", "Testwell", "theophilus.testwell@example.com", "555 0142")
 FRIEND_TEXT = " ".join(FRIEND_DATA)
@@ -41,7 +41,7 @@ REFERENCE = "0b9f7a52-3f7e-4c1e-9d55-7d7f1f9b0c11"
 
 
 class ChurchSiteTestCase(IntegrationTestCase):
-	"""Each test starts alone: no provider, no church website, the switch off and no site church."""
+	"""Each test starts alone: no app that gives people, no church website, no yes and no site church."""
 
 	@classmethod
 	def setUpClass(cls):
@@ -49,48 +49,33 @@ class ChurchSiteTestCase(IntegrationTestCase):
 		make_test_users()
 
 	def setUp(self):
-		frappe.db.set_single_value(
-			"Eit Settings", {"connect_people": 0, "site_church": None, "contact_line": None}
-		)
+		switches = {"connect_people": 0, "people_app": None, "connect_church_sites": 0}
+		frappe.db.set_single_value("Eit Settings", {**switches, "site_church": None, "contact_line": None})
 		for user in (MEMBER_A, MEMBER_B):
 			member.set_value(user, member.AGE, None)
 
-		self.enterContext(self.patch_hooks(NO_PROVIDER))
+		self.enterContext(self.patch_hooks(NO_APP))
 
 
 class TestAlone(ChurchSiteTestCase):
-	def test_every_lookup_answers_for_one_site_with_no_church(self):
-		member.set_value(MEMBER_A, member.AGE, member.ADULT)
+	def test_a_site_with_no_church(self):
 		frappe.db.set_single_value("Eit Settings", "contact_line", "Call 555 0100")
+		for church in (None, "CHR-01", "grace.example.org/CHR-01"):
+			with self.subTest(church=church):
+				self.assertIsNone(connections.get_church_title(church))
+				self.assertEqual(connections.get_contact_line(church), "Call 555 0100")
+				self.assertFalse(connections.can_hand_over(church))
 
-		self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
-		self.assertIsNone(connections.get_age_status(MEMBER_B))
-		self.assertIsNone(connections.get_member_church(MEMBER_A))
 		self.assertIsNone(connections.get_member_church(None))
-		self.assertIsNone(connections.get_leader_churches(LEADER_USER))
-		self.assertEqual(connections.get_churches(), [])
 		self.assertEqual(connections.get_churches(LEADER_USER), [])
-		self.assertIsNone(connections.get_church_title("CHR-01"))
-		self.assertIsNone(connections.get_church_title("grace.example.org/CHR-01"))
-		self.assertEqual(connections.get_contact_line(None), "Call 555 0100")
-		self.assertEqual(connections.get_contact_line("grace.example.org/CHR-01"), "Call 555 0100")
-		self.assertFalse(connections.can_hand_over(None))
-		self.assertFalse(connections.send_push(MEMBER_A, "2 replies", "Open the app", "/evangelize"))
 
-	def test_nothing_goes_to_a_church(self):
-		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
-		with self.assertRaises(errors.ChurchRefused) as context:
-			connections.get_recipient(None)
-
-		self.assertEqual(context.exception.code, "not_connected")
-
-	def test_an_app_that_took_a_reply_and_left_can_come_back(self):
-		self.assertIsNone(connections.get_contact_status("testchurch", REFERENCE))
-		with self.assertRaises(errors.ChurchUnreachable):
-			connections.withdraw_contact("testchurch", REFERENCE)
+	def test_a_reply_with_no_church_stays_with_our_own_people(self):
+		"""No church website is the main one of this site."""
+		with FakeChurchSite():
+			self.assertRaises(connections.NotHere, connections.get_recipient, None)
 
 	def test_a_church_of_an_unknown_church_website_is_refused(self):
-		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
+		frappe.db.set_single_value("Eit Settings", "connect_church_sites", 1)
 		church = "unknown.example.org/CHR-01"
 		with self.assertRaises(errors.ChurchRefused) as context:
 			connections.get_recipient(church)
@@ -98,7 +83,7 @@ class TestAlone(ChurchSiteTestCase):
 		self.assertEqual(context.exception.code, "no_church")
 		self.assertFalse(connections.can_hand_over(church))
 
-	def test_the_boot_and_the_desk_show_no_church_website(self):
+	def test_the_boot_shows_no_church_website(self):
 		with self.set_user(LEADER_USER):
 			people = get_connection_states()["people"]
 
@@ -106,113 +91,54 @@ class TestAlone(ChurchSiteTestCase):
 			{key: people[key] for key in ("switch_on", "other_sites", "site_church", "church_link", "sites")},
 			{"switch_on": False, "other_sites": True, "site_church": None, "church_link": None, "sites": []},
 		)
-		bootinfo = frappe._dict()
-		connections.extend_bootinfo(bootinfo)
-		self.assertFalse(bootinfo.evangelizeit_connections["people"])
 
 
-class TestSameSite(ChurchSiteTestCase):
-	"""A people provider on this site answers, and wins over a church website."""
+class TestNextToAnApp(ChurchSiteTestCase):
+	"""An app on this site gives people, and a church website is known too. The one with the yes answers."""
 
-	def test_the_lookups_ask_the_provider_connected_or_not(self):
-		state = {
-			"ages": {MEMBER_A: "minor"},
-			"member_churches": {MEMBER_A: "TEST-02"},
-			"leader_churches": {LEADER_USER: ["TEST-02"]},
-			"contact_lines": {"TEST-02": "Test North · 555 0102"},
-		}
-		with use_fake_provider(**state):
-			self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
-			self.assertEqual(connections.get_member_church(MEMBER_A), "TEST-02")
-			self.assertIsNone(connections.get_member_church(None))
-			self.assertEqual(connections.get_leader_churches(LEADER_USER), ["TEST-02"])
-			self.assertIsNone(connections.get_leader_churches(MEMBER_B))
-			self.assertIsNone(connections.get_leader_churches(SYSTEM_MANAGER_USER))
-			self.assertEqual(
-				connections.get_churches(),
-				[
-					{"church": "TEST-01", "title": "Test Church", "site": None},
-					{"church": "TEST-02", "title": "Test North", "site": None},
-				],
-			)
-			self.assertEqual(
-				connections.get_churches(LEADER_USER),
-				[{"church": "TEST-02", "title": "Test North", "site": None}],
-			)
-			self.assertEqual(connections.get_church_title("TEST-02"), "Test North")
-			self.assertIsNone(connections.get_church_title("TEST-09"))
-			self.assertIsNone(connections.get_church_title(None))
-			self.assertEqual(connections.get_contact_line("TEST-02"), "Test North · 555 0102")
-			self.assertIsNone(connections.get_contact_line("TEST-01"))
+	def setUp(self):
+		super().setUp()
+		self.church = self.enterContext(FakeChurchSite(churches=TWO_CHURCHES, switch_on=False))
+		self.church.link(MEMBER_A, church="CHR-02")
+		self.church.link(LEADER_USER, church="CHR-02", leader_churches=["CHR-02"])
+		frappe.db.set_single_value("Eit Settings", "site_church", self.church.id("CHR-01"))
+		churches = {MEMBER_A: "TEST-02", LEADER_USER: "TEST-02"}
+		self.enterContext(
+			use_fake_people(member_churches=churches, leader_churches={LEADER_USER: ["TEST-02"]})
+		)
 
-	def test_a_reply_goes_to_the_provider_only_while_connected(self):
-		with use_fake_provider() as provider:
-			contact = make_contact("TEST-01")
-			self.assertFalse(connections.can_hand_over("TEST-01"))
-			self.assertFalse(connections.send_push(MEMBER_A, "2 replies", "Open the app", "/evangelize"))
-			with self.assertRaises(errors.ChurchRefused) as context:
-				connections.get_recipient("TEST-01")
-
-			self.assertEqual(context.exception.code, "not_connected")
-
-			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
-			self.assertTrue(connections.can_hand_over("TEST-01"))
-			self.assertTrue(connections.can_hand_over(None))
-			for _attempt in range(2):
-				send_reply(contact)
-			self.assertEqual(list(provider.RECORDS), [contact["reference"]])
-			self.assertTrue(connections.send_push(MEMBER_A, "2 replies", "Open the app", "/evangelize"))
-			self.assertEqual(provider.PUSHES, [(MEMBER_A, "2 replies", "Open the app", "/evangelize")])
-
-	def test_statuses_and_withdrawals_go_whatever_the_switch_says(self):
-		with use_fake_provider() as provider:
-			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
-			contact = make_contact("TEST-01")
-			app, reference = send_reply(contact), contact["reference"]
-			frappe.db.set_single_value("Eit Settings", "connect_people", 0)
-
-			self.assertEqual(connections.get_contact_status(app, reference), "waiting")
-			provider.process(reference)
-			self.assertEqual(connections.get_contact_status(app, reference), "done")
-			self.assertEqual(connections.get_contact_status(app, REFERENCE), "unknown")
-
-			connections.withdraw_contact(app, reference)
-			connections.withdraw_contact(app, REFERENCE)
-			self.assertEqual(connections.get_contact_status(app, reference), "gone")
-			self.assertEqual(len(provider.RECORDS), 1)
-
-	def test_the_providers_own_error_passes_through(self):
-		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
-		with use_fake_provider(refuse="The test people app refused this reply."):
-			with self.assertRaises(frappe.ValidationError) as context:
-				send_reply(make_contact())
-
-		self.assertNotIsInstance(context.exception, errors.ChurchError)
-		self.assertEqual(str(context.exception), "The test people app refused this reply.")
-
-	def test_the_provider_wins_over_a_church_website(self):
-		with FakeChurchSite() as church, use_fake_provider(member_churches={MEMBER_A: "TEST-01"}):
-			church.link(MEMBER_A, church="CHR-01", age="minor")
-			self.assertEqual(connections.get_member_church(MEMBER_A), "TEST-01")
-			self.assertIsNone(connections.get_age_status(MEMBER_A))
-			self.assertEqual([church["site"] for church in connections.get_churches()], [None, None])
-			self.assertFalse(get_connection_states()["people"]["other_sites"])
-
-	def test_the_provider_wins_over_the_site_church_and_the_leader_churches_of_a_link(self):
-		with FakeChurchSite(churches=TWO_CHURCHES) as church:
-			save_site_church(church.id("CHR-01"))
-			church.link(LEADER_USER, church="CHR-02", leader_churches=["CHR-02"])
-			with use_fake_provider(leader_churches={LEADER_USER: ["TEST-01"]}):
+	def test_the_app_answers_with_its_yes_and_with_no_yes_at_all(self):
+		for is_connected in (True, False):
+			fake_people.set_switch(is_connected)
+			with self.subTest(is_connected=is_connected):
+				self.assertEqual(connections.get_member_church(MEMBER_A), "TEST-02")
 				self.assertIsNone(connections.get_member_church(None))
-				self.assertIsNone(connections.get_member_church(MEMBER_A))
-				self.assertEqual(connections.get_leader_churches(LEADER_USER), ["TEST-01"])
+				self.assertEqual(connections.get_leader_churches(LEADER_USER), ["TEST-02"])
+				self.assertEqual([row["site"] for row in connections.get_churches()], [None, None])
+				self.assertFalse(get_connection_states()["people"]["other_sites"])
 
-	def test_none_and_an_empty_list_of_leader_churches_stay_apart(self):
-		with use_fake_provider(leader_churches={LEADER_USER: []}):
-			self.assertEqual(connections.get_leader_churches(LEADER_USER), [])
-			self.assertEqual(connections.get_churches(LEADER_USER), [])
-			self.assertIsNone(connections.get_leader_churches(MEMBER_B))
-			self.assertEqual(len(connections.get_churches(MEMBER_B)), 2)
+	def test_the_church_websites_answer_while_only_they_have_the_yes(self):
+		frappe.db.set_single_value("Eit Settings", "connect_church_sites", 1)
+		north, host = self.church.id("CHR-02"), self.church.host
+		self.assertEqual(connections.get_member_church(MEMBER_A), north)
+		self.assertEqual(connections.get_member_church(None), self.church.id("CHR-01"))
+		self.assertEqual(connections.get_leader_churches(LEADER_USER), [north])
+		self.assertEqual([row["site"] for row in connections.get_churches()], [host, host])
+		self.assertTrue(get_connection_states()["people"]["other_sites"])
+		self.assertEqual(connections.get_recipient(north), host)
+		self.assertFalse(connections.can_hand_over("TEST-01"))
+		self.assertRaises(connections.NotHere, connections.get_recipient, "TEST-01")
+		self.assertFalse(connections.send_push(MEMBER_A, "2 replies", "Open the app", "/evangelize"))
+		self.assertEqual(fake_people.PUSHES, [])
+
+	def test_an_older_reply_of_a_church_website_goes_to_the_main_church_of_the_app(self):
+		"""The yes moved from the church websites to the app."""
+		frappe.db.set_single_value("Eit Settings", "connect_church_sites", 1)
+		fake_people.set_switch(True)
+		contact = make_contact(self.church.id("CHR-02"))
+		self.assertEqual(send_reply(contact), APP)
+		self.assertEqual(fake_people.RECORDS[contact["reference"]]["contact"]["church"], "TEST-01")
+		self.assertEqual(self.church.calls, [])
 
 
 class TestAnotherSite(ChurchSiteTestCase):
@@ -240,8 +166,9 @@ class TestAnotherSite(ChurchSiteTestCase):
 	def test_can_hand_over_needs_the_switch_a_connected_site_and_a_listed_church(self):
 		with FakeChurchSite(churches=TWO_CHURCHES, switch_on=False) as church:
 			self.assertFalse(connections.can_hand_over(church.id("CHR-01")))
+			self.assertRaises(connections.NotHere, connections.get_recipient, church.id("CHR-01"))
 
-			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
+			frappe.db.set_single_value("Eit Settings", "connect_church_sites", 1)
 			self.assertTrue(connections.can_hand_over(church.id("CHR-01")))
 			self.assertFalse(connections.can_hand_over(church.id("CHR-09")))
 			self.assertFalse(connections.can_hand_over("CHR-01"))
@@ -329,7 +256,7 @@ class TestAnotherSite(ChurchSiteTestCase):
 			church.process(done["reference"])
 			link.unlink()
 			church.accepts = False
-			frappe.db.set_single_value("Eit Settings", "connect_people", 0)
+			frappe.db.set_single_value("Eit Settings", "connect_church_sites", 0)
 
 			references = [waiting["reference"], done["reference"]]
 			for reference in (*references, REFERENCE):
@@ -435,7 +362,7 @@ class TestAnotherSite(ChurchSiteTestCase):
 					connections.get_recipient(church.id("CHR-01"))
 
 				self.assertEqual(context.exception.code, "not_connected")
-				frappe.db.set_single_value("Eit Settings", "connect_people", 0)
+				frappe.db.set_single_value("Eit Settings", "connect_church_sites", 0)
 				reference = contact["reference"]
 				self.assertEqual(
 					connections.get_site_statuses(church.host, [reference]), {reference: "waiting"}
@@ -611,11 +538,10 @@ class TestContactCheck(ChurchSiteTestCase):
 				check_contact(make_contact(consented_at=value))
 
 	def test_the_check_runs_before_any_call_on_both_paths(self):
-		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
-		with use_fake_provider() as provider, self.assertRaises(errors.ChurchRefused):
+		with use_fake_people(connect=True), self.assertRaises(errors.ChurchRefused):
 			send_reply(make_contact("TEST-01", phone="1" * 21))
 
-		self.assertEqual(provider.RECORDS, {})
+		self.assertEqual(fake_people.RECORDS, {})
 		with FakeChurchSite() as church:
 			with self.assertRaises(errors.ChurchRefused):
 				send_reply(make_contact(church.id("CHR-01"), is_adult=None))
@@ -644,7 +570,7 @@ class TestContactCheck(ChurchSiteTestCase):
 
 
 class TestAge(ChurchSiteTestCase):
-	"""The age is a safety rule: the provider, else the Linked church website, else what one said last."""
+	"""The age is a safety rule: whoever knows it is asked, the one that answers for this site first."""
 
 	def test_the_order_of_the_answers(self):
 		member.set_value(MEMBER_A, member.AGE, member.MINOR)
@@ -652,8 +578,12 @@ class TestAge(ChurchSiteTestCase):
 			link = church.link(MEMBER_A, age="adult")
 			self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
 
-			with use_fake_provider(ages={MEMBER_A: "minor"}):
+			with use_fake_people(ages={MEMBER_A: "minor"}):
+				self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
+				fake_people.set_switch(True)
 				self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
+				fake_people.AGES.clear()
+				self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
 
 			frappe.db.set_value(connections.LINK, link.name, "age_status", None)
 			self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
@@ -721,6 +651,10 @@ class TestLeaderChurches(ChurchSiteTestCase):
 				connections.get_churches(LEADER_USER),
 				[{"church": church.id("CHR-02"), "title": "Grace North", "site": church.host}],
 			)
+
+			# A church website that stopped confirms nothing any more.
+			frappe.db.set_value(connections.SITE, church.host, "status", "Stopped by the church")
+			self.assertEqual(connections.get_leader_churches(LEADER_USER), [])
 
 	def test_a_stopped_site_still_counts_and_keeps_its_titles(self):
 		with (
@@ -861,44 +795,17 @@ class TestBootAndSwitch(ChurchSiteTestCase):
 		for secret in (church.key, church.site_id, link.member_key):
 			self.assertNotIn(secret, text)
 
-	def test_a_church_website_makes_the_people_switch_available(self):
-		with FakeChurchSite(switch_on=False) as church:
-			bootinfo = frappe._dict()
-			connections.extend_bootinfo(bootinfo)
-			self.assertIs(bootinfo.evangelizeit_connections["people"], True)
-
-			with self.set_user(LEADER_USER):
-				states = set_connection("people", True)
-
-			self.assertTrue(states["people"]["switch_on"])
-			self.assertFalse(states["people"]["connected"])
+	def test_the_church_websites_have_a_switch_of_their_own(self):
+		with FakeChurchSite(switch_on=False) as church, self.set_user(LEADER_USER):
+			people = set_connection("church_sites", True)["people"]
+			self.assertEqual((people["switch_on"], people["connected"]), (True, False))
 			self.assertTrue(connections.can_hand_over(church.id("CHR-01")))
+
+			self.assertFalse(set_connection("church_sites", False)["people"]["switch_on"])
+			self.assertFalse(connections.can_hand_over(church.id("CHR-01")))
 
 
 class TestFakes(ChurchSiteTestCase):
-	def test_use_fake_provider_restores_the_hooks(self):
-		before = frappe.get_hooks("ibt_people_provider")
-		with use_fake_provider(ages={MEMBER_A: "minor"}) as provider:
-			self.assertEqual(frappe.get_hooks("ibt_people_provider"), [fake_people_provider.__name__])
-			self.assertIs(connections.get_people_provider(), provider)
-			self.assertIn("--test-palette", connections.get_palette_style())
-
-		self.assertEqual(frappe.get_hooks("ibt_people_provider"), before)
-		self.assertIsNone(connections.get_people_provider())
-		with self.assertRaises(ZeroDivisionError), use_fake_provider():
-			1 / 0
-
-		self.assertEqual(frappe.get_hooks("ibt_people_provider"), before)
-
-	def test_reset_clears_all_state(self):
-		with use_fake_provider(refuse="No", churches=[]) as provider:
-			provider.PUSHES.append((MEMBER_A, "Title", "Body", "/evangelize"))
-
-		fake_people_provider.reset()
-		self.assertIsNone(fake_people_provider.REFUSE)
-		self.assertEqual(fake_people_provider.PUSHES, [])
-		self.assertEqual(len(fake_people_provider.CHURCHES), 2)
-
 	def test_the_fake_church_site_refuses_a_wrong_signature(self):
 		path = "/api/method/ibt_people.get_contact_statuses"
 		body = json.dumps({"references": [REFERENCE]}).encode()
@@ -971,7 +878,7 @@ class TestFakes(ChurchSiteTestCase):
 	def test_the_fakes_clean_up_after_an_exception(self):
 		send, resolve = web.send, web.resolve
 		hooks = frappe.get_hooks("ibt_people_provider")
-		with self.assertRaises(ZeroDivisionError), FakeChurchSite() as church, use_fake_provider():
+		with self.assertRaises(ZeroDivisionError), FakeChurchSite() as church, use_fake_people(connect=True):
 			church.link(MEMBER_A)
 			1 / 0
 
@@ -979,19 +886,19 @@ class TestFakes(ChurchSiteTestCase):
 		self.assertEqual(frappe.get_hooks("ibt_people_provider"), hooks)
 		self.assertFalse(frappe.db.exists(connections.SITE, church.host))
 		self.assertFalse(frappe.db.exists(connections.LINK, {"site": church.host}))
-		self.assertFalse(frappe.db.get_single_value("Eit Settings", "connect_people"))
+		self.assertFalse(connections.is_on() or connections.is_switch_on("church_sites"))
 
 	def test_the_fake_church_site_cleans_up_after_the_block(self):
 		send, resolve = web.send, web.resolve
 		with FakeChurchSite() as church:
 			church.link(MEMBER_A)
 			save_site_church(church.id("CHR-01"))
-			self.assertTrue(frappe.db.get_single_value("Eit Settings", "connect_people"))
+			self.assertTrue(connections.is_switch_on("church_sites"))
 			self.assertEqual(web.resolve(church.host), "203.0.113.7")
 
 		self.assertFalse(frappe.db.exists(connections.SITE, church.host))
 		self.assertFalse(frappe.db.exists(connections.LINK, {"site": church.host}))
-		self.assertFalse(frappe.db.get_single_value("Eit Settings", "connect_people"))
+		self.assertFalse(connections.is_switch_on("church_sites"))
 		self.assertIsNone(connections.get_member_church(None))
 		self.assertEqual((web.send, web.resolve), (send, resolve))
 
@@ -1003,27 +910,6 @@ class TestAddressCheck(IntegrationTestCase):
 				web.check_address(address)
 
 		self.assertEqual(web.check_address("203.0.113.7.nip.example.org"), "203.0.113.7.nip.example.org")
-
-
-class TestChurchPaths(IntegrationTestCase):
-	"""A member's church and a reply's way to it, on this site and on another website."""
-
-	@classmethod
-	def setUpClass(cls):
-		super().setUpClass()
-		make_test_users()
-
-	def test_same_site(self):
-		with use_fake_provider(ages={MEMBER_A: "minor"}, member_churches={MEMBER_A: "TEST-01"}):
-			self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
-			self.assertEqual(connections.get_member_church(MEMBER_A), "TEST-01")
-
-	def test_another_site(self):
-		self.enterContext(self.patch_hooks(NO_PROVIDER))
-
-		with FakeChurchSite(churches=[("CHR-01", "Grace Church"), ("CHR-02", "Grace North")]) as church:
-			church.link(MEMBER_A, church="CHR-02", age="adult", leader_churches=["CHR-02"])
-			self.assertEqual(connections.get_member_church(MEMBER_A), church.id("CHR-02"))
 
 
 def save_site_church(church: str | None) -> None:

@@ -43,7 +43,7 @@ def get_context(context):
 			"church_title": get_church_title(church),
 			"contact_line": connections.get_contact_line(church),
 			"adult_age": connections.get_adult_age(church),
-			"has_finder": connections.is_connected("church_finder"),
+			"has_finder": connections.has_church_finder(),
 			"palette_style": connections.get_palette_style(),
 			"icons": sharing.WANT_ICONS,
 			"john_link": None,

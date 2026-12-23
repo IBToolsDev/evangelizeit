@@ -147,5 +147,7 @@ def get_reply_name(token: str) -> str | None:
 @rate_limit(limit=SEARCHES_AN_HOUR, seconds=HOUR)
 def get_nearby_churches(latitude: float, longitude: float) -> list[dict]:
 	"""The nearest churches of the missions app, while it is connected. A POST keeps the place out of the logs."""
-	finder = connections.get_church_finder()
-	return finder(latitude, longitude) if finder else []
+	try:
+		return connections.get_nearby_churches(latitude, longitude)
+	except connections.NoAnswer:
+		frappe.throw(_("We cannot look for churches now. Please try again later."))

@@ -17,6 +17,7 @@ from werkzeug.routing import Map, Rule
 from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import save_defaults
 from evangelizeit.gettext_extractors import extract_vue
 from evangelizeit.roles import LEADER, has_app_permission, make_leader_role
+from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, make_test_users, make_user
 
 
@@ -70,7 +71,7 @@ class TestInstall(IntegrationTestCase):
 				self.assertFalse(has_app_permission())
 
 	def test_with_a_people_provider_website_users_keep_their_home_page(self):
-		with self.patch_hooks({"ibt_people_provider": ["evangelizeit.tests.fake_people_provider"]}):
+		with use_fake_people():
 			for user, has_tile in ((MEMBER_A, False), (LEADER_USER, False), ("Administrator", True)):
 				with self.subTest(user=user), self.set_user(user):
 					self.assertEqual(has_app_permission(), has_tile)

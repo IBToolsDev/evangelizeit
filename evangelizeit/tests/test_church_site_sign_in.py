@@ -14,7 +14,7 @@ from evangelizeit import connections, member
 from evangelizeit.api import church_sites as api
 from evangelizeit.church_sites import client, errors, sign_in, web
 from evangelizeit.tests.fake_church_site import CHURCH_TEXT, FakeChurchSite, remove_site
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.test_church_sites import TWO_CHURCHES, ChurchSiteTestCase
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, SYSTEM_MANAGER_USER
 from evangelizeit.www import evangelize
@@ -39,7 +39,7 @@ class SignInTestCase(ChurchSiteTestCase):
 		return church
 
 	def turn_on(self) -> None:
-		frappe.db.set_single_value("Eit Settings", "connect_people", 1)
+		frappe.db.set_single_value("Eit Settings", "connect_church_sites", 1)
 
 	def sign_in(self, church: FakeChurchSite, user: str, for_site: bool = False, **values) -> dict:
 		"""The whole way through the endpoints, with Allow on the church website."""
@@ -106,17 +106,26 @@ class TestStart(SignInTestCase):
 			self.assertRaises(frappe.PermissionError, api.start_connect, "other.example.org")
 			self.assertIn(church.host, api.start_connect(church.host)["url"])
 
-	def test_no_church_website_next_to_a_people_provider(self):
+	def test_no_church_website_while_an_app_on_this_site_is_connected(self):
 		church = self.enterContext(FakeChurchSite())
-		with use_fake_provider(), self.set_user(LEADER_USER):
+		with use_fake_people(connect=True), self.set_user(LEADER_USER):
 			for action in (api.find_church_site, api.start_connect):
 				self.assert_refused(
-					"Test People App is on this site already, so it needs no church website.",
+					"This site is connected to Fake Church App already, so it needs no church website.",
 					action,
 					church.host,
 				)
 
 		self.assertEqual(church.calls, [])
+
+	def test_an_app_on_this_site_with_no_yes_stops_no_church_website(self):
+		"""The sign-in is a yes to church websites, and not to that app."""
+		church = self.enter_new_church()
+		with use_fake_people():
+			people = self.sign_in(church, LEADER_USER, True, is_approver=True)["people"]
+			self.assertEqual((people["available"], people["connected"]), (True, False))
+			self.assertEqual((people["switch_on"], people["other_sites"]), (True, True))
+			self.assertEqual(connections.get_recipient(church.id("CHR-01")), church.host)
 
 	def test_a_site_that_refused_or_was_stopped_here(self):
 		church = self.enterContext(FakeChurchSite())
@@ -219,13 +228,6 @@ class TestFind(SignInTestCase):
 			)
 			church.refuse = "DoesNotExistError"
 			self.assert_refused(errors.CANNOT_CONNECT, api.find_church_site, church.host)
-			church.refuse = None
-			church.get_site_info = lambda data: {"interface": 2, "title": "Grace", "accepts": True}
-			self.assert_refused(
-				"This church website uses another version of the connection. Ask the church office to update it.",
-				api.find_church_site,
-				church.host,
-			)
 
 	def test_a_member_only_with_the_switch_on(self):
 		church = self.enter_new_church()
@@ -280,10 +282,10 @@ class TestFinish(SignInTestCase):
 		# The leader turns the switch off while the member signs in.
 		with self.set_user(MEMBER_B):
 			url = api.start_connect(church.host)["url"]
-			frappe.db.set_single_value("Eit Settings", "connect_people", 0)
+			frappe.db.set_single_value("Eit Settings", "connect_church_sites", 0)
 			api.finish_connect(**church.allow(url))
 
-		self.assertFalse(frappe.db.get_single_value("Eit Settings", "connect_people"))
+		self.assertFalse(frappe.db.get_single_value("Eit Settings", "connect_church_sites"))
 
 	def test_someone_who_stopped_leading_during_the_sign_in_changes_no_setting(self):
 		church = self.enter_new_church()
@@ -293,7 +295,7 @@ class TestFinish(SignInTestCase):
 		with patch.object(sign_in, "is_leader", return_value=False), self.set_user(LEADER_USER):
 			api.finish_connect(**church.allow(url, is_approver=True))
 
-		self.assertFalse(frappe.db.get_single_value("Eit Settings", "connect_people"))
+		self.assertFalse(frappe.db.get_single_value("Eit Settings", "connect_church_sites"))
 		self.assertIsNone(connections.get_site_church())
 
 	def test_a_member_who_comes_back_after_a_stop_does_not_open_the_site_again(self):

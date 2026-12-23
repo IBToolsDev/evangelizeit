@@ -19,7 +19,7 @@ from evangelizeit.api import guest, pages
 from evangelizeit.api.boot import get_member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.tests.fake_church_site import FakeChurchSite
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
 
 LIMIT = 100 * 1024
@@ -129,12 +129,12 @@ class TestGuestPage(ShareTestCase):
 		member.set_value(MEMBER_A, member.NAME_ON_LINKS, None)
 		member.set_value(MEMBER_A, member.AGE, None)
 		for age, is_shown in (("adult", True), ("minor", False), (None, True)):
-			with self.subTest(age=age), use_fake_provider(ages={MEMBER_A: age}):
+			with self.subTest(age=age), use_fake_people(ages={MEMBER_A: age}):
 				self.assertEqual(get_member(MEMBER_A)["name_on_links"], is_shown)
 				self.assertEqual("Shared by Anna" in self.open("/g/romans-road", k=KEY), is_shown)
 
 	def test_a_member_under_18_can_turn_the_name_on(self):
-		with use_fake_provider(ages={MEMBER_A: "minor"}):
+		with use_fake_people(ages={MEMBER_A: "minor"}):
 			member.set_settings(MEMBER_A, name_on_links=True)
 			self.assertTrue(get_member(MEMBER_A)["name_on_links"])
 			self.assertIn("Shared by Anna", self.open("/g/romans-road", k=KEY))
@@ -238,7 +238,7 @@ class TestReplyForm(ShareTestCase):
 		self.assertEqual(frappe.db.count("Eit Response"), 1)
 
 	def test_a_friend_counts_as_an_adult_until_they_say_they_are_younger(self):
-		with use_fake_provider(adult_age=21):
+		with use_fake_people(get_adult_age=lambda: 21):
 			html = self.open("/g/romans-road", k=KEY)
 		self.assertIn("Under 21?", html)
 		self.assertNotIn("Under 18", html)
@@ -289,27 +289,26 @@ class TestReplyForm(ShareTestCase):
 		self.assertIn("Your answer is deleted", self.open("/g/withdraw/no-such-token"))
 
 	def test_the_withdraw_page_says_that_the_church_will_hear(self):
-		with use_fake_provider(
-			member_churches={MEMBER_A: "TEST-01"}, contact_lines={"TEST-01": "church@example.com"}
-		):
+		with use_fake_people(member_churches={MEMBER_A: "TEST-01"}):
 			link = send(contact="maria@example.com")["withdraw_link"]
-			frappe.get_last_doc("Eit Response").db_set({"hand_over": "Sent", "record_app": "testchurch"})
+			frappe.get_last_doc("Eit Response").db_set({"hand_over": "Sent", "record_app": APP})
 			guest.withdraw_reply(link.split("/")[-1])
 			html = self.open(link)
 		self.assertIn("We will tell Test Church.", html)
-		self.assertIn("You can also tell them: church@example.com", html)
+		self.assertIn("You can also tell them: Test Church, 555 0100", html)
 
 	def test_churches_near_a_friend_come_only_from_a_connected_finder(self):
-		self.assertEqual(guest.get_nearby_churches(1.0, 2.0), [])
-		finder = "evangelizeit.tests.fake_people_provider.get_nearby_churches"
-		with self.patch_hooks({"ibt_church_finder": [finder]}):
-			self.assertEqual(guest.get_nearby_churches(1.0, 2.0), [])
+		button = "Find a church near you"
+		self.assertRaises(frappe.ValidationError, guest.get_nearby_churches, 1.0, 2.0)
+		with use_fake_people({**HOOKS, "ibt_church_finder": [f"{APP}.get_nearby_churches"]}):
+			self.assertRaises(frappe.ValidationError, guest.get_nearby_churches, 1.0, 2.0)
+			self.assertNotIn(button, self.open("/g/romans-road"))
 			with (
 				patch.dict(frappe.local.flags),
 				self.change_settings("Eit Settings", {"connect_church_finder": 1}),
 			):
 				self.assertTrue(guest.get_nearby_churches(1.0, 2.0))
-				self.assertIn("Find a church near you", self.open("/g/romans-road"))
+				self.assertIn(button, self.open("/g/romans-road"))
 
 
 class TestShareTab(ShareTestCase):
