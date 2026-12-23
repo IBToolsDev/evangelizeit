@@ -27,6 +27,7 @@ from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	can_lead,
 	withdraw,
 )
+from evangelizeit.jobs.hand_over import get_churches
 from evangelizeit.member import MINOR, get_names, get_person_key, get_users_by_key
 from evangelizeit.roles import LEADER, SYSTEM_MANAGER, is_leader
 
@@ -51,6 +52,7 @@ LIST_FIELDS = (
 	"result_note",
 	"hand_over",
 	"hand_over_error",
+	"record_app",
 	"creation",
 )
 # The users who can make a first contact.
@@ -79,16 +81,16 @@ def get_replies(rows: list) -> list[dict]:
 	helpers = get_helpers([row.name for row in rows if row.status not in OPEN_STATUSES])
 	people = {row.shared_by for row in rows} | {row.helper for row in rows} | set(helpers.values())
 	names = get_names(people)
-	homes = connections.get_home_churches({row.church for row in rows})
-	titles = connections.get_church_titles(homes.values())
-	adult_ages = connections.get_adult_ages(homes.values())
-	churches = {
+	churches = get_churches(rows)
+	titles = connections.get_church_titles(churches.values())
+	adult_ages = connections.get_adult_ages(churches.values())
+	facts = {
 		church: {
-			"church_title": titles[home] or "",
-			"can_hand_over": connections.can_hand_over(home),
-			"adult_age": adult_ages[home],
+			"church_title": titles[church] or "",
+			"can_hand_over": connections.can_hand_over(church),
+			"adult_age": adult_ages[church],
 		}
-		for church, home in homes.items()
+		for church in titles
 	}
 	user_leads = is_leader()
 	site_zone = ZoneInfo(get_system_timezone())
@@ -116,7 +118,7 @@ def get_replies(rows: list) -> list[dict]:
 				"hand_over": row.hand_over,
 				"hand_over_error": (row.hand_over_error or "") if user_leads else "",
 				"is_with_church": row.hand_over == SENT and row.status == CLOSED,
-				**churches[row.church],
+				**facts[churches[row.name]],
 				"withdraw_link": f"/g/withdraw/{tokens[row.name]}",
 			}
 		)

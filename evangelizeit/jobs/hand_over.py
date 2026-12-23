@@ -433,10 +433,18 @@ def fail(reply, reason: str) -> None:
 
 
 def get_church(reply) -> str | None:
-	"""The church that has the reply, or gets it. One on a church website stays the same after the yes moved
-	to an app on this site."""
-	is_at_website = reply.record_app and connections.is_church_site(reply.record_app)
-	return reply.church if is_at_website else connections.get_home_church(reply.church)
+	"""The church that has the reply, or gets it."""
+	return get_churches([reply])[reply.name]
+
+
+def get_churches(replies: list) -> dict[str, str | None]:
+	"""The same for many replies, by the name of the reply. It asks the app once. A reply that a church website
+	has stays with that church, also after the yes moved to an app on this site."""
+	homes = connections.get_home_churches({reply.church for reply in replies})
+	hosts = frappe.get_all(connections.SITE, pluck="name")
+	return {
+		reply.name: reply.church if reply.record_app in hosts else homes[reply.church] for reply in replies
+	}
 
 
 def get_church_name(reply) -> str | None:

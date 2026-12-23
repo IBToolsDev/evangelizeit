@@ -168,6 +168,17 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 			shown = {(reply["church_title"], reply["adult_age"]) for reply in replies}
 			self.assertEqual(shown, {("Grace Church", 21), ("Grace North", 21), ("", 18)})
 
+	def test_a_reply_at_a_church_website_keeps_the_name_of_that_church(self):
+		"""Once the app on this site has the yes, only the reply that never went belongs to its main church."""
+		with FakeChurchSite() as church, use_fake_people(connect=True):
+			frappe.db.set_value("Eit Church Site", church.host, "adult_age", 21)
+			sent, other = self.make_replies_of(church.id("CHR-01"), church.id("CHR-01"))
+			frappe.db.set_value("Eit Response", sent, {"hand_over": "Sent", "record_app": church.host})
+			with self.set_user(SYSTEM_MANAGER_USER):
+				replies = follow_up.get_follow_up()["replies"]
+			shown = {reply["name"]: (reply["church_title"], reply["adult_age"]) for reply in replies}
+			self.assertEqual(shown, {sent: ("Grace Church", 21), other: ("Test Church", 18)})
+
 	def assert_works(self, user: str, names: list[str], not_these: list[str] = ()) -> None:
 		"""The list and the check of a single reply agree."""
 		self.assertCountEqual(self.list_names(user), names)
