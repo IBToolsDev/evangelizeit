@@ -492,6 +492,20 @@ class TestRun(HandOverTestCase):
 			self.assertEqual((reply.outcome, reply.hand_over), ("Withdrawn", "Not needed"))
 			self.assertFalse(reply.hand_over_error)
 
+	def test_leaders_hear_of_a_withdrawal_at_which_the_church_app_hangs(self):
+		"""The rollback takes everything that the hanging step wrote."""
+		with use_church_app(withdraw_contact=Mock(side_effect=JobTimeoutException)):
+			reply = self.run_job(self.make_queued())
+			withdraw(reply.name)
+			frappe.db.commit()
+			self.assertRaises(JobTimeoutException, hand_over.run)
+			self.assertEqual(get_todos(reply), [])
+			reply.db_set("withdraw_asked_at", add_days(now_datetime(), -8), commit=True)
+			self.assertRaises(JobTimeoutException, hand_over.run)
+			self.assertIn("a reply that went to Test Church. ", get_todos(reply)[0].description)
+			self.assertEqual(reply.reload().hand_over, "Withdrawing")
+			hand_over.run()  # From then on it tries once a day.
+
 	def test_two_runs_with_the_same_list_do_nothing_twice(self):
 		"""Another run can have finished with a reply since this one made its list."""
 		get_rows = hand_over.get_rows

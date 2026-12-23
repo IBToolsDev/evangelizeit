@@ -51,6 +51,7 @@ def run() -> None:
 
 	check_replies({"hand_over": SENT, "status": ("!=", CLOSED)})
 	for row in get_withdrawals():
+		work_on(row.name, tell_after_a_week)
 		work_on(row.name, send_withdrawal)
 
 	# Nobody waits for these: the church processed them, or a person looks at them.
@@ -237,6 +238,13 @@ def apply_status(reply, status: str | None) -> bool:
 	return True
 
 
+def tell_after_a_week(reply) -> None:
+	"""Before the next try, because what a step wrote is gone when the church app hangs in it."""
+	if reply.hand_over == WITHDRAWING and is_past(reply.withdraw_asked_at, WITHDRAWS_ALONE_FOR):
+		tell_leaders(reply)
+		reply.save(ignore_permissions=True)
+
+
 def send_withdrawal(reply) -> None:
 	if reply.hand_over != WITHDRAWING:
 		return
@@ -244,8 +252,7 @@ def send_withdrawal(reply) -> None:
 	try:
 		connections.withdraw_contact(reply.record_app, reply.name)
 	except (connections.NoAnswer, errors.ChurchUnreachable):
-		if is_past(reply.withdraw_asked_at, WITHDRAWS_ALONE_FOR):
-			tell_leaders(reply)
+		pass  # It waits, and the save puts it behind the others.
 	except frappe.ValidationError as error:
 		connections.log_fault(f"{DOCTYPE} {reply.name}", error)
 		tell_leaders(reply)
