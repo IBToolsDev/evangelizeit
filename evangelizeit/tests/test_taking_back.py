@@ -33,7 +33,11 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 
 from evangelizeit import member
 from evangelizeit.api import follow_up, guest
-from evangelizeit.evangelizeit.doctype.eit_response.eit_response import ADDED_DOCTYPES, withdraw
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
+	ADDED_DOCTYPES,
+	LOG_DOCTYPES,
+	withdraw,
+)
 from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
 	BY_EMAIL,
 	get_open_todos,
@@ -434,6 +438,23 @@ class TestEveryFieldAndTable(HandOverTestCase):
 
 		left = {way for way, table, name in planted if frappe.db.exists(table, name)}
 		self.assertEqual(left, get_kept_ways())
+
+	def test_a_withdrawal_names_each_row_that_it_deletes(self):
+		"""A delete that searches a table locks all of it. Then the database stops one of two friends who take
+		their replies back at the same moment."""
+		reply = make_reply()
+		self.plant_rows(DOCTYPE, reply.name)
+		with (
+			# Frappe's own search for the rows of a deleted record, which is a job outside tests.
+			patch("frappe.model.delete_doc.delete_dynamic_links"),
+			patch.object(frappe.db, "delete", wraps=frappe.db.delete) as delete,
+		):
+			withdraw(reply.name)
+
+		logs = {doctype for doctype, *_fields in LOG_DOCTYPES}
+		deletes = [call.args for call in delete.mock_calls if call.args[0] in logs]
+		self.assertEqual({doctype for doctype, _filters in deletes}, logs)
+		self.assertEqual({tuple(filters) for _doctype, filters in deletes}, {("name",)})
 
 	def plant_rows(self, doctype: str, name: str) -> list[tuple[str, str, str]]:
 		"""(way, table, name) of a row for each way to name this record. A child row comes with its parent."""

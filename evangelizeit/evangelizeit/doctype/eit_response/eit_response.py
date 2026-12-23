@@ -108,7 +108,7 @@ ADDED_DOCTYPES = (
 	("Webhook Request Log", "reference_doctype", "reference_document"),
 	("Error Log", "reference_doctype", "reference_name"),
 )
-# What only Frappe adds. Nothing is ever added to such a row, so one query deletes them all.
+# What only Frappe adds. Nothing is ever added to such a row, so no controller has to delete it.
 LOG_DOCTYPES = (
 	("Version", "ref_doctype", "docname"),
 	("Notification Log", "document_type", "document_name"),
@@ -451,7 +451,9 @@ def delete_added(doctype: str, name: str, since: datetime) -> None:
 			frappe.delete_doc(added_doctype, added, force=True, ignore_permissions=True, **options)
 
 	for log_doctype, type_field, name_field in LOG_DOCTYPES:
-		frappe.db.delete(log_doctype, {type_field: doctype, name_field: name})
+		# A delete that searches can lock the whole table, and somebody else can take a reply back right now.
+		if logs := frappe.get_all(log_doctype, {type_field: doctype, name_field: name}, pluck="name"):
+			frappe.db.delete(log_doctype, {"name": ("in", logs)})
 	frappe.db.delete("__global_search", {"doctype": doctype, "name": name})
 
 	# A form that failed, and what somebody deleted by hand, name this record only inside their JSON.
