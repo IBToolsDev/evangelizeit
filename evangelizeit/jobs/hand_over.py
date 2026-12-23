@@ -103,7 +103,7 @@ def put_last(name: str) -> None:
 	for state in ({"hand_over": QUEUED}, {"hand_over": SENT, "status": ("!=", CLOSED)}):
 		# Since the rollback, the friend can have taken it back.
 		unchanged = {"name": name, **state}
-		failed = {"hand_over": FAILED, "hand_over_error": reason}
+		failed = {"hand_over": FAILED, "hand_over_error": reason, "reminded_at": None}
 		frappe.db.set_value(DOCTYPE, unchanged, failed, update_modified=False)
 
 	frappe.db.commit()
@@ -316,7 +316,8 @@ def wait(reply, reason: str) -> None:
 
 
 def fail(reply, reason: str) -> None:
-	reply.update({"hand_over": FAILED, "hand_over_error": reason})
+	"""Its leaders get an email within the hour (jobs/follow_up.py)."""
+	reply.update({"hand_over": FAILED, "hand_over_error": reason, "reminded_at": None})
 
 
 def get_church(reply) -> str | None:

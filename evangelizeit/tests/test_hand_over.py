@@ -3,6 +3,7 @@
 
 """The hand-over of replies to a church on this site and on another one."""
 
+from contextlib import suppress
 from unittest.mock import Mock, patch
 
 import frappe
@@ -19,8 +20,9 @@ from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	withdraw,
 )
 from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import BY_EMAIL, make_reply
+from evangelizeit.jobs import follow_up as follow_up_jobs
 from evangelizeit.jobs import hand_over
-from evangelizeit.jobs.follow_up import blank_closed_replies
+from evangelizeit.jobs.follow_up import blank_closed_replies, send_follow_up_reminders
 from evangelizeit.tests import fake_people
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import APP, use_fake_people
@@ -193,6 +195,25 @@ class TestSameSite(HandOverTestCase):
 			self.run_job(reply)
 			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Sent", None))
 
+	def test_leaders_hear_once_each_time_a_reply_fails(self):
+		"""Its text waits for them. The reminder of the first contact went out before."""
+		with use_church_app() as app, patch.object(follow_up_jobs, "send_notice") as send_notice:
+			reply = self.make_queued()
+			for receive_contact in (refuse, hang_at({reply.name}, refuse)):
+				reply.db_set("reminded_at", now_datetime(), commit=True)
+				app.receive_contact = receive_contact
+				with suppress(JobTimeoutException):
+					hand_over.run()
+				for _hour in range(2):
+					send_follow_up_reminders()
+
+				notices = {call.args[0].email: call.args[2] for call in send_notice.call_args_list}
+				self.assertEqual(notices[LEADER_USER], ["1 reply did not go to the church."])
+				self.assertNotIn(MEMBER_A, notices)
+				self.assertEqual(send_notice.call_count, len(notices))
+				send_notice.reset_mock()
+				follow_up.retry(reply.name)
+
 	def test_a_church_app_that_breaks_is_tried_for_a_day(self):
 		with use_church_app(receive_contact=break_down) as app:
 			reply = self.run_job(self.make_queued())
@@ -311,6 +332,18 @@ class TestSameSite(HandOverTestCase):
 			fake_people.set_switch(False)
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
 			self.assertEqual(fake_people.RECORDS[reply.name]["status"], "gone")
+
+	def test_a_withdrawal_while_leaders_get_their_email_goes_at_once(self):
+		"""reminded_at is the time of the last reminder, and a withdrawal counts its own from then on."""
+		with use_church_app() as app:
+			reply = self.run_job(self.make_queued())
+			with patch.object(app, "get_contact_status", return_value="unknown"):
+				self.assertEqual(self.run_job(reply).hand_over, "Failed")
+
+			with patch.object(follow_up_jobs, "send_notice", lambda *args: withdraw(reply.name)):
+				send_follow_up_reminders()
+			self.assertEqual(reply.reload().hand_over, "Withdrawing")
+			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
 
 	def test_a_withdrawal_waits_while_the_church_app_is_gone(self):
 		with use_church_app():

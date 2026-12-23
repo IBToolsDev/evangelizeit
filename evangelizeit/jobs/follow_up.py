@@ -39,6 +39,7 @@ UNASSIGNED_AFTER = timedelta(hours=24)
 OVERDUE = "overdue"
 UNASSIGNED = "unassigned"
 ASSIGNED = "assigned"
+NOT_SENT = "not sent"
 LINES = {
 	OVERDUE: (N_("1 first contact is overdue."), N_("{0} first contacts are overdue.")),
 	UNASSIGNED: (
@@ -46,6 +47,7 @@ LINES = {
 		N_("{0} friends have waited over a day for someone to contact them."),
 	),
 	ASSIGNED: (N_("1 friend waits for your first contact."), N_("{0} friends wait for your first contact.")),
+	NOT_SENT: (N_("1 reply did not go to the church."), N_("{0} replies did not go to the church.")),
 }
 
 
@@ -57,8 +59,8 @@ def send_follow_up_reminders() -> None:
 	assignees = set()
 	replies = frappe.get_all(
 		DOCTYPE,
-		filters={"status": ("in", OPEN_STATUSES)},
-		fields=["name", "church", "helper", "creation", "due_at", "reminded_at"],
+		or_filters={"status": ("in", OPEN_STATUSES), "hand_over": FAILED},
+		fields=["name", "status", "church", "helper", "creation", "due_at", "reminded_at"],
 	)
 	leaders = get_leaders({reply.church for reply in replies})
 	for reply in replies:
@@ -83,11 +85,19 @@ def send_follow_up_reminders() -> None:
 			return
 
 	if reminded:
-		frappe.db.set_value(DOCTYPE, {"name": ("in", reminded)}, "reminded_at", now, update_modified=False)
+		# The hand-over job holds the reply at which the church app hangs: that one is due again in an hour. A
+		# friend can have taken a reply back meanwhile, and a withdrawal counts its own reminders.
+		filters = {"name": ("in", reminded), "hand_over": ("!=", WITHDRAWING)}
+		free = frappe.db.get_values(DOCTYPE, filters, for_update=True, skip_locked=True, pluck=True)
+		frappe.db.set_value(DOCTYPE, {"name": ("in", free)}, "reminded_at", now, update_modified=False)
 
 
 def get_due_reminder(reply, now: datetime) -> str | None:
 	"""The latest reminder whose time has come and that has not gone out: reminded_at is empty or older."""
+	if reply.status not in OPEN_STATUSES:
+		# It failed after the first contact. The job empties reminded_at each time (jobs/hand_over.py).
+		return None if reply.reminded_at else NOT_SENT
+
 	times = []
 	if reply.due_at:
 		times.append((OVERDUE, reply.due_at + OVERDUE_AFTER))
