@@ -38,10 +38,10 @@ NOT_AN_ANSWER = N_("{0} does not answer as a Churchit site that can connect.")
 CANNOT_CONNECT = N_("This website cannot connect to EvangelizeIT.")
 # {0} is a church website, a church or a field of a reply: never a value that a friend gave.
 ERROR_TEXTS = {
-	"unreachable": N_("We cannot reach {0} now. The app tries again."),
-	"DailyCapReached": N_("{0} takes no more replies today. The app tries again tomorrow."),
+	"unreachable": N_("We cannot reach {0} now."),
+	"DailyCapReached": N_("{0} takes no more replies today."),
 	"TooManyWaiting": N_("{0} has too many requests from apps now. Please try again later."),
-	"RateLimitExceededError": N_("{0} is busy now. The app tries again."),
+	"RateLimitExceededError": N_("{0} is busy now."),
 	"WrongClock": N_(
 		"The clocks of this site and {0} are more than 5 minutes apart. Ask the people who look after this site to check its clock."
 	),

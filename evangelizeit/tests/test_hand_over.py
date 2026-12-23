@@ -444,22 +444,23 @@ class TestAnotherSite(HandOverTestCase):
 			self.assertTrue(self.run_job(reply).is_blank)
 
 	def test_a_silent_church_is_tried_for_a_day(self):
+		"""After that only a person sends the reply again, so its reason promises nothing."""
 		with FakeChurchSite() as church:
 			church.link(MEMBER_A)
-			reply = self.make_queued()
 			for state, reason in (
 				({"down": True}, "We cannot reach Grace Church now."),
+				({"refuse": "RateLimitExceededError"}, "Grace Church is busy now."),
+				({"refuse": "DailyCapReached"}, "Grace Church takes no more replies today."),
 				({"refuse": "WrongClock"}, "The clocks of this site and Grace Church"),
 				({"refuse": "SomethingNew"}, "Grace Church does not answer as a Churchit site"),
 			):
 				with self.subTest(state=state), patch.multiple(church, **state):
-					self.run_job(reply)
+					reply = self.run_job(self.make_queued())
 					self.assertEqual(reply.hand_over, "Queued")
+					reply.db_set("queued_at", add_to_date(now_datetime(), hours=-25))
+					self.assertEqual(self.run_job(reply).hand_over, "Failed")
 					self.assertIn(reason, reply.hand_over_error)
-
-			church.refuse = "WrongClock"
-			reply.db_set("queued_at", add_to_date(now_datetime(), hours=-25))
-			self.assertEqual(self.run_job(reply).hand_over, "Failed")
+					self.assertNotIn("tries again", reply.hand_over_error)
 
 	def test_a_refusal_fails_at_once_with_our_own_words(self):
 		with FakeChurchSite() as church:
