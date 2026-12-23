@@ -295,10 +295,17 @@ class TestAnotherSite(HandOverTestCase):
 		with FakeChurchSite() as church:
 			church.link(MEMBER_A)
 			reply = self.make_queued()
-			church.down = True
-			self.run_job(reply)
-			self.assertEqual(reply.hand_over, "Queued")
-			self.assertTrue(reply.hand_over_error)
+			for state, reason in (
+				({"down": True}, "We cannot reach Grace Church now."),
+				({"refuse": "WrongClock"}, "The clocks of this site and Grace Church"),
+				({"refuse": "SomethingNew"}, "Grace Church does not answer as a Churchit site"),
+			):
+				with self.subTest(state=state), patch.multiple(church, **state):
+					self.run_job(reply)
+					self.assertEqual(reply.hand_over, "Queued")
+					self.assertIn(reason, reply.hand_over_error)
+
+			church.refuse = "WrongClock"
 			reply.db_set("queued_at", add_to_date(now_datetime(), hours=-25))
 			self.assertEqual(self.run_job(reply).hand_over, "Failed")
 

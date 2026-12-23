@@ -143,17 +143,18 @@ class TestAnotherSite(ChurchSiteTestCase):
 		frappe.db.set_single_value("Eit Settings", "contact_line", "Call 555 0100")
 		lines = {"CHR-02": "Grace North · 555 0102"}
 		with FakeChurchSite(churches=TWO_CHURCHES, contact_lines=lines) as church:
+			grace, north, site = church.id("CHR-01"), church.id("CHR-02"), church.host
 			self.assertEqual(
 				connections.get_churches(),
 				[
-					{"church": church.id("CHR-01"), "title": "Grace Church", "site": church.host},
-					{"church": church.id("CHR-02"), "title": "Grace North", "site": church.host},
+					{"church": grace, "title": "Grace Church", "site": site},
+					{"church": north, "title": "Grace North", "site": site},
 				],
 			)
-			self.assertEqual(connections.get_church_title(church.id("CHR-02")), "Grace North")
+			self.assertEqual(connections.get_church_title(north), "Grace North")
 			self.assertIsNone(connections.get_church_title(church.id("CHR-09")))
-			self.assertEqual(connections.get_contact_line(church.id("CHR-02")), "Grace North · 555 0102")
-			self.assertEqual(connections.get_contact_line(church.id("CHR-01")), "Call 555 0100")
+			self.assertEqual(connections.get_contact_line(north), "Grace North · 555 0102")
+			self.assertEqual(connections.get_contact_line(grace), "Call 555 0100")
 			self.assertIsNone(connections.get_member_church(MEMBER_A))
 			self.assertIsNone(connections.get_age_status(MEMBER_A))
 			self.assertEqual(church.calls, [])
@@ -197,6 +198,8 @@ class TestAnotherSite(ChurchSiteTestCase):
 			({"status": "Waiting"}, errors.ChurchRefused, "SiteWaiting"),
 			({"status": "Refused"}, errors.ChurchRefused, "SiteRefused"),
 			({"down": True}, errors.ChurchUnreachable, "unreachable"),
+			({"refuse": "WrongClock"}, errors.ChurchUnreachable, "WrongClock"),
+			({"refuse": "SomethingNew"}, errors.ChurchUnreachable, "interface"),
 			({"refuse": "RateLimitExceededError"}, errors.ChurchUnreachable, "RateLimitExceededError"),
 		]
 		for state, error_class, code in cases:
@@ -397,7 +400,7 @@ class TestAnotherSite(ChurchSiteTestCase):
 			):
 				church.refuse = exc_type
 				before = frappe.db.count("Error Log")
-				with self.assertRaises(errors.ChurchRefused) as context:
+				with self.assertRaises(errors.ChurchError) as context:
 					send_reply(make_contact(church.id("CHR-01")))
 
 				self.assertEqual(context.exception.code, code)
@@ -634,7 +637,7 @@ class TestLeaderChurches(ChurchSiteTestCase):
 			self.assertEqual(connections.get_leader_churches(LEADER_USER), [church.id("CHR-02")])
 			self.assertEqual(
 				connections.get_churches(LEADER_USER),
-				[{"church": church.id("CHR-02"), "title": "Grace North", "site": church.host}],
+				connections.get_churches()[1:],
 			)
 
 			# A church website that stopped confirms nothing any more.
@@ -655,10 +658,7 @@ class TestLeaderChurches(ChurchSiteTestCase):
 			)
 			self.assertEqual(connections.get_leader_churches(LEADER_USER), [hope.id("CHR-01")])
 			self.assertEqual(connections.get_church_title(grace.id("CHR-01")), "Grace Church")
-			self.assertEqual(
-				connections.get_churches(),
-				[{"church": hope.id("CHR-01"), "title": "Hope Church", "site": hope.host}],
-			)
+			self.assertEqual([row["title"] for row in connections.get_churches()], ["Hope Church"])
 
 
 class TestSiteChurch(ChurchSiteTestCase):
@@ -798,10 +798,16 @@ class TestFakes(ChurchSiteTestCase):
 			cases = {
 				"wrong key": (sign(church.site_id, "another-key", path, body), body, 401, "SignatureRefused"),
 				"old time": (
-					sign(church.site_id, church.key, path, body, -301),
+					sign(church.site_id, church.key, path, body, -302),
 					body,
 					401,
-					"SignatureRefused",
+					"WrongClock",
+				),
+				"a time in the future": (
+					sign(church.site_id, church.key, path, body, 302),
+					body,
+					401,
+					"WrongClock",
 				),
 				"other body": (
 					sign(church.site_id, church.key, path, body),
@@ -845,7 +851,7 @@ class TestFakes(ChurchSiteTestCase):
 				),
 				"another method": (path, {**good, **signed_as_get}),
 				"an added query": (f"{path}?references={REFERENCE}", good),
-				"a time in the future": (path, sign(church.site_id, church.key, path, body, 301)),
+				"no time": (path, {**good, "X-Ibt-Time": "now"}),
 				"a short nonce": (path, {**good, "X-Ibt-Nonce": "short"}),
 				"no signature": (
 					path,

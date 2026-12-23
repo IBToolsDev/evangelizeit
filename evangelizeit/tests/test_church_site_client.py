@@ -41,14 +41,22 @@ REFUSED = (
 	"NotInChurch",
 	"UnknownSite",
 	"SignatureRefused",
-	"UnknownApp",
 	"InvalidRedirect",
 	"ContactRefused",
 	"ChurchNotInConnection",
 	"AppNotAllowed",
 	"CardOfAnotherSite",
 )
-BUSY = ("TooManyWaiting", "DailyCapReached", "RateLimitExceededError")
+NO_ANSWER = ("WrongClock", "TooManyWaiting", "DailyCapReached", "RateLimitExceededError")
+
+CHURCH = {"church": "CHR-01", "title": "Grace Church", "contact_line": "555 0100"}
+CONNECTION = {
+	"status": "Approved",
+	"accepts": True,
+	"title": "Grace Church",
+	"adult_age": 18,
+	"churches": [CHURCH],
+}
 
 
 class TestSignature(IntegrationTestCase):
@@ -100,37 +108,36 @@ class TestSignature(IntegrationTestCase):
 
 class TestAnswerCheck(IntegrationTestCase):
 	def test_each_error_class_of_the_church_website_gives_its_code(self):
-		for exc_type in REFUSED:
-			with self.subTest(exc_type=exc_type):
-				error = self.get_error(HTTP_STATUSES[exc_type], get_error_body(exc_type))
-				self.assertIsInstance(error, errors.ChurchRefused)
-				self.assertEqual(error.code, exc_type)
+		for error_class, exc_types in (
+			(errors.ChurchRefused, REFUSED),
+			(errors.ChurchUnreachable, NO_ANSWER),
+		):
+			for exc_type in exc_types:
+				with self.subTest(exc_type=exc_type):
+					error = self.get_error(HTTP_STATUSES[exc_type], get_error_body(exc_type))
+					self.assertIs(type(error), error_class)
+					self.assertEqual(error.code, exc_type)
 
-		for exc_type in BUSY:
-			with self.subTest(exc_type=exc_type):
-				error = self.get_error(429, get_error_body(exc_type))
-				self.assertIsInstance(error, errors.ChurchUnreachable)
-				self.assertEqual(error.code, exc_type)
-
-	def test_server_errors_busy_and_unknown_answers(self):
-		cases = [
-			(500, get_error_body("ValidationError"), errors.ChurchUnreachable, "unreachable"),
-			(503, {}, errors.ChurchUnreachable, "unreachable"),
-			(429, get_error_body("SomethingNew"), errors.ChurchUnreachable, "unreachable"),
-			(302, {}, errors.ChurchRefused, "redirect"),
-			(404, get_error_body("SiteStopped"), errors.ChurchRefused, "interface"),
-			(417, get_error_body("ValidationError"), errors.ChurchRefused, "interface"),
-			(403, get_error_body("PermissionError"), errors.ChurchRefused, "interface"),
-			(200, {"data": []}, errors.ChurchRefused, "answer"),
-		]
-		for status, answer, error_class, code in cases:
+	def test_an_answer_that_nobody_can_read_is_no_answer_now(self):
+		"""Such as another state of churchit, or a website that moved. It is never a refusal."""
+		cases = (
+			(500, get_error_body("ValidationError"), "unreachable"),
+			(503, {}, "unreachable"),
+			(429, get_error_body("SomethingNew"), "unreachable"),
+			(302, {}, "redirect"),
+			(404, get_error_body("SiteStopped"), "interface"),
+			(417, get_error_body("SomethingNew"), "interface"),
+			(403, get_error_body("PermissionError"), "interface"),
+			(200, {"data": []}, "answer"),
+		)
+		for status, answer, code in cases:
 			with self.subTest(status=status, code=code):
 				error = self.get_error(status, answer)
-				self.assertIsInstance(error, error_class)
+				self.assertIs(type(error), errors.ChurchUnreachable)
 				self.assertEqual(error.code, code)
 
 	def test_each_message_is_this_sites_own_text(self):
-		for exc_type in (*REFUSED, *BUSY, "ValidationError"):
+		for exc_type in (*REFUSED, *NO_ANSWER, "ValidationError"):
 			error = self.get_error(HTTP_STATUSES[exc_type], get_error_body(exc_type))
 			self.assertNotIn(CHURCH_TEXT, str(error))
 			self.assertEqual(str(error), str(errors.get_error(error.code, "Grace Church")))
@@ -149,23 +156,79 @@ class TestAnswerCheck(IntegrationTestCase):
 
 
 class TestCallsThroughTheFake(IntegrationTestCase):
-	def test_an_answer_that_cannot_be_stored_is_refused(self):
-		cases = [
-			{"title": "<b>Grace Church</b>"},
-			{"title": "G" * 81},
-			{"contact_lines": {"CHR-01": "Call us > now"}},
-			{"contact_lines": {"CHR-01": "5" * 141}},
-			*({"adult_age": age} for age in (None, "18", True, 18.5, -1, 151)),
-		]
-		for case in cases:
-			with self.subTest(case=case), FakeChurchSite() as church:
-				church.title = case.get("title", church.title)
-				church.contact_lines = case.get("contact_lines", {})
-				church.adult_age = case.get("adult_age", church.adult_age)
-				with self.assertRaises(errors.ChurchRefused) as context:
-					client.get_connection(frappe.get_doc(connections.SITE, church.host))
+	def test_a_key_that_is_missing_or_wrong_spoils_no_other(self):
+		"""None: the church website does not say it, so this site keeps what it knows."""
+		cases = (
+			("title", (None, 5, "<b>Grace Church</b>", "G" * 81), None),
+			("adult_age", (None, "18", True, 18.5, 0, -1, 151), None),
+			("accepts", (None, "no"), True),
+			("churches", (None, CHURCH, "CHR-01"), None),
+		)
+		with FakeChurchSite() as church:
+			site = frappe.get_doc(connections.SITE, church.host)
+			for key, values, read in cases:
+				for value in values:
+					church.get_connection = lambda data, answer={**CONNECTION, key: value}: answer
+					with self.subTest(key=key, value=value):
+						self.assertEqual(client.get_connection(site), {**CONNECTION, key: read})
+
+			for answer in (None, [], {}, {**CONNECTION, "status": "Paused"}):
+				church.get_connection = lambda data, answer=answer: answer
+				with self.subTest(answer=answer), self.assertRaises(errors.ChurchUnreachable) as context:
+					client.get_connection(site)
 
 				self.assertEqual(context.exception.code, "answer")
+
+	def test_a_church_that_nobody_can_read_is_left_out(self):
+		cases = (
+			("church", ("CHR/01", "", "C" * 40, "<b>", 1, None), None),
+			("title", ("<b>Grace Church</b>", "G" * 81, 1, None), None),
+			("contact_line", ("Call us > now", "5" * 141, 1, None), {"contact_line": None}),
+		)
+		other = {**CHURCH, "church": "CHR-02"}
+		with FakeChurchSite() as church:
+			site = frappe.get_doc(connections.SITE, church.host)
+			for key, values, read in cases:
+				for value in values:
+					rows = [{**CHURCH, key: value}, "CHR-03", other]
+					church.get_connection = lambda data, rows=rows: {**CONNECTION, "churches": rows}
+					expected = [other] if read is None else [{**CHURCH, **read}, other]
+					with self.subTest(key=key, value=value):
+						self.assertEqual(client.get_connection(site)["churches"], expected)
+
+	def test_the_facts_of_a_member(self):
+		"""None: the member left. An answer that is no facts is left out."""
+		nothing = {"church": None, "age_status": None, "leader_churches": []}
+		facts = {"church": "CHR-01", "age_status": "minor", "leader_churches": ["CHR-01"]}
+		cases = (
+			(None, None),
+			(facts, facts),
+			({}, nothing),
+			({"church": "other/CHR-01", "age_status": "17", "leader_churches": "CHR-01"}, nothing),
+			({**facts, "leader_churches": ["CHR-01", "other/CHR-01", None]}, facts),
+		)
+		with FakeChurchSite() as church:
+			site = frappe.get_doc(connections.SITE, church.host)
+			church.connect = lambda data, headers: {**CONNECTION, "member": church.members["anna"]}
+			for given, read in cases:
+				church.members["anna"] = given
+				with self.subTest(given=given):
+					self.assertEqual(client.get_members(site, ["anna"]), {"anna": read})
+					self.assertEqual(client.connect(site, "token", "anna")["member"], read)
+
+			for given in ("left", [], False):
+				church.members["anna"] = given
+				with self.subTest(given=given):
+					self.assertEqual(client.get_members(site, ["anna"]), {})
+					self.assertIsNone(client.connect(site, "token", "anna")["member"])
+
+	def test_a_church_website_is_one_by_its_mark(self):
+		with FakeChurchSite() as church:
+			church.get_site_info = lambda data: {"interface": 1}
+			self.assertEqual(client.get_site_info(church.host), {"title": None, "accepts": True})
+			church.get_site_info = lambda data: {"title": "A blog", "accepts": True}
+			with self.assertRaises(errors.ChurchUnreachable):
+				client.get_site_info(church.host)
 
 	def test_a_good_answer_gives_the_registration(self):
 		with FakeChurchSite(contact_lines={"CHR-01": "Grace Church · 555 0100"}) as church:
@@ -520,13 +583,13 @@ class TestGuardedSend(IntegrationTestCase):
 			host = f"church.localhost:{server.port}"
 			with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL), patch("frappe.log_error"):
 				self.assertEqual(web.send(host, "GET", "/api/method/ibt_people.get_site_info"), (302, {}))
-				with self.assertRaises(errors.ChurchRefused) as context:
+				with self.assertRaises(errors.ChurchUnreachable) as context:
 					client.request(host, "Grace Church", "GET", "/api/method/ibt_people.get_site_info")
 
 		self.assertEqual(context.exception.code, "redirect")
 		self.assertEqual(len(server.requests), 2)
 
-	def test_an_answer_over_256_kb_is_refused(self):
+	def test_nobody_reads_an_answer_over_256_kb(self):
 		def reply(path):
 			size = int(path.rpartition("/")[2])
 			text = "a" * (size - len(json.dumps({"message": ""})))
@@ -537,7 +600,7 @@ class TestGuardedSend(IntegrationTestCase):
 			with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL):
 				self.assertEqual(web.send(host, "GET", f"/{web.MAX_ANSWER}")[0], 200)
 				for size in (web.MAX_ANSWER + 1, 300 * 1024):
-					with self.subTest(size=size), self.assertRaises(errors.ChurchRefused) as context:
+					with self.subTest(size=size), self.assertRaises(errors.ChurchUnreachable) as context:
 						web.send(host, "GET", f"/{size}")
 
 					self.assertEqual(context.exception.code, "answer")
@@ -553,7 +616,7 @@ class TestGuardedSend(IntegrationTestCase):
 					patch("frappe.log_error"),
 				):
 					self.assertEqual(web.send(host, "GET", "/"), (200, {}))
-					with self.assertRaises(errors.ChurchRefused) as context:
+					with self.assertRaises(errors.ChurchUnreachable) as context:
 						client.request(host, "Grace Church", "GET", "/")
 
 				self.assertEqual(context.exception.code, "answer")

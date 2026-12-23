@@ -28,7 +28,7 @@ from evangelizeit.church_sites import errors, web
 
 PATH = "/api/method/ibt_people.{0}"
 OAUTH_PATH = "/api/method/frappe.integrations.oauth2.{0}"
-# The name that churchit knows this app by.
+# The name under which the church office sees this app.
 APP = "EvangelizeIT"
 TITLE_LENGTH = 80
 CONTACT_LINE_LENGTH = 140
@@ -37,8 +37,8 @@ OLDEST_AGE = 150
 ID_LENGTH = 39
 # The statuses of a registration on the church website.
 REGISTRATION_STATUSES = ("Registered", "Waiting", "Approved", "Stopped", "Stopped by the app", "Refused")
-# The churchit error classes that refuse a call (HTTP 401, 403, 409 and 417): each is a code.
-REFUSED_CODES = (
+# The churchit error classes of an HTTP 401, 403, 409 and 417 that are kept as codes.
+KNOWN_CODES = (
 	"ConnectedSitesOff",
 	"NotAConnectToken",
 	"SiteWaiting",
@@ -47,7 +47,7 @@ REFUSED_CODES = (
 	"NotInChurch",
 	"UnknownSite",
 	"SignatureRefused",
-	"UnknownApp",
+	"WrongClock",
 	"InvalidRedirect",
 	"ContactRefused",
 	"ChurchNotInConnection",
@@ -179,7 +179,7 @@ def get_error_code(status: int, answer: dict) -> str:
 	if status >= 500:
 		return "unreachable"
 
-	if status != 404 and exc_type in REFUSED_CODES:
+	if status != 404 and exc_type in KNOWN_CODES:
 		return exc_type
 
 	return "interface"
@@ -189,12 +189,13 @@ def get_title(site) -> str:
 	return site.title or site.name
 
 
-def is_plain_text(value, max_length: int, optional: bool = False) -> bool:
+def is_plain_text(value, max_length: int) -> bool:
 	"""Text that a guest page can show: no "<" or ">", and max_length characters or fewer."""
-	if value is None:
-		return optional
-
 	return isinstance(value, str) and len(value) <= max_length and "<" not in value and ">" not in value
+
+
+def get_plain_text(value, max_length: int) -> str | None:
+	return value if is_plain_text(value, max_length) else None
 
 
 def is_remote_id(value) -> bool:
@@ -203,25 +204,26 @@ def is_remote_id(value) -> bool:
 
 
 def get_site_info(host: str) -> dict:
-	"""{"interface", "title", "accepts"} of a website that is not registered yet, by its checked host."""
-	return request(
+	"""{"title", "accepts"} of a website that is not registered yet, by its checked host. "interface" marks a
+	church website, and its number says nothing.
+	"""
+	answer = request(
 		host,
 		host,
 		"GET",
 		PATH.format("get_site_info"),
 		headers={"Accept": "application/json"},
-		is_valid=lambda answer: (
-			isinstance(answer, dict)
-			and isinstance(answer.get("interface"), int)
-			and is_plain_text(answer.get("title"), TITLE_LENGTH)
-			and isinstance(answer.get("accepts"), bool)
-		),
+		is_valid=lambda answer: isinstance(answer, dict) and isinstance(answer.get("interface"), int),
 	)
+	return {
+		"title": get_plain_text(answer.get("title"), TITLE_LENGTH),
+		"accepts": answer.get("accepts") is not False,
+	}
 
 
 def register_site(host: str, redirect_uri: str) -> dict:
 	"""Register this site at a church website: {"site", "key", "title"}. Only this answer ever holds the key."""
-	return request(
+	answer = request(
 		host,
 		host,
 		"POST",
@@ -229,11 +231,11 @@ def register_site(host: str, redirect_uri: str) -> dict:
 		json.dumps({"app": APP, "redirect_uri": redirect_uri}).encode(),
 		{"Accept": "application/json", "Content-Type": "application/json"},
 		is_valid=lambda answer: (
-			isinstance(answer, dict)
-			and is_plain_text(answer.get("title"), TITLE_LENGTH)
-			and all(is_text(answer.get(key), 140) for key in ("site", "key"))
+			isinstance(answer, dict) and all(is_text(answer.get(key), 140) for key in ("site", "key"))
 		),
 	)
+	title = get_plain_text(answer.get("title"), TITLE_LENGTH)
+	return {"site": answer["site"], "key": answer["key"], "title": title}
 
 
 def is_text(value, max_length: int) -> bool:
@@ -276,41 +278,40 @@ def connect(site, token: str, member_key: str) -> dict:
 	Returns the answer of get_connection plus "member": the facts of get_members, None until the church
 	office approves this site.
 	"""
-	answer = call(
-		site,
-		"connect",
-		{"member_key": member_key},
-		is_valid=lambda answer: is_connection(answer) and is_facts(answer.get("member")),
-		token=token,
-	)
-	return {**get_connection_values(answer), "member": answer.get("member")}
+	answer = call(site, "connect", {"member_key": member_key}, is_valid=is_connection, token=token)
+	return {**get_connection_values(answer), "member": get_facts(answer.get("member"))}
 
 
 def get_members(site, member_keys: list[str]) -> dict[str, dict | None]:
 	"""The facts of up to 100 members, by member key: {"church", "age_status", "leader_churches"} with the
-	church website's own ids, or None for a member who left. A key with no answer is left out.
+	church website's own ids, or None for a member who left. A key with no answer, or with one that nobody can
+	read, is left out.
 	"""
-	members = call(site, "get_members", {"member_keys": member_keys}, is_valid=has_members)["members"]
-	return {key: members[key] for key in member_keys if key in members}
+	members = call(
+		site,
+		"get_members",
+		{"member_keys": member_keys},
+		is_valid=lambda answer: isinstance(answer, dict) and isinstance(answer.get("members"), dict),
+	)["members"]
+	return {
+		key: get_facts(members[key])
+		for key in member_keys
+		if key in members and isinstance(members[key], dict | None)
+	}
 
 
-def has_members(answer) -> bool:
-	members = answer.get("members") if isinstance(answer, dict) else None
-	return isinstance(members, dict) and all(is_facts(facts) for facts in members.values())
+def get_facts(facts) -> dict | None:
+	"""The facts of one member, None for no facts. A value that cannot be right counts as not known."""
+	if not isinstance(facts, dict):
+		return None
 
-
-def is_facts(facts) -> bool:
-	"""None, or the facts of one member with ids that can be stored."""
-	if facts is None:
-		return True
-
-	return (
-		isinstance(facts, dict)
-		and (facts.get("church") is None or is_remote_id(facts["church"]))
-		and facts.get("age_status") in (None, "", member.ADULT, member.MINOR)
-		and isinstance(facts.get("leader_churches"), list)
-		and all(is_remote_id(church) for church in facts["leader_churches"])
-	)
+	church, age_status, leads = (facts.get(key) for key in ("church", "age_status", "leader_churches"))
+	leads = leads if isinstance(leads, list) else []
+	return {
+		"church": church if is_remote_id(church) else None,
+		"age_status": age_status if age_status in (member.ADULT, member.MINOR) else None,
+		"leader_churches": [church for church in leads if is_remote_id(church)],
+	}
 
 
 def unlink_member(site, member_key: str) -> None:
@@ -360,38 +361,29 @@ def disconnect(site) -> str:
 
 
 def get_connection(site) -> dict:
-	"""The registration on the church website: {"status", "accepts", "title", "adult_age", "churches"}, each
-	value checked.
+	"""The registration on the church website: {"status", "accepts", "title", "adult_age", "churches"}.
 
-	Each church is {"church", "title", "contact_line"}, with the church website's own id.
+	A value that is missing or cannot be right is None, and accepts is then True. Each church is {"church",
+	"title", "contact_line"}, with the church website's own id. A row without a usable id and
+	title is left out.
 	"""
 	return get_connection_values(call(site, "get_connection", method="GET", is_valid=is_connection))
 
 
 def get_connection_values(answer: dict) -> dict:
+	adult_age, rows = answer.get("adult_age"), answer.get("churches")
+	churches = [get_church(row) for row in rows if is_church(row)] if isinstance(rows, list) else None
 	return {
 		"status": answer["status"],
-		"accepts": answer["accepts"],
-		"title": answer["title"],
-		"adult_age": answer["adult_age"],
-		"churches": [
-			{"church": row["church"], "title": row["title"], "contact_line": row.get("contact_line") or None}
-			for row in answer["churches"]
-		],
+		"accepts": answer.get("accepts") is not False,
+		"title": get_plain_text(answer.get("title"), TITLE_LENGTH),
+		"adult_age": adult_age if type(adult_age) is int and 0 < adult_age <= OLDEST_AGE else None,
+		"churches": churches,
 	}
 
 
 def is_connection(answer) -> bool:
-	return (
-		isinstance(answer, dict)
-		and answer.get("status") in REGISTRATION_STATUSES
-		and isinstance(answer.get("accepts"), bool)
-		and is_plain_text(answer.get("title"), TITLE_LENGTH)
-		and type(answer.get("adult_age")) is int
-		and 0 <= answer["adult_age"] <= OLDEST_AGE
-		and isinstance(answer.get("churches"), list)
-		and all(is_church(row) for row in answer["churches"])
-	)
+	return isinstance(answer, dict) and answer.get("status") in REGISTRATION_STATUSES
 
 
 def is_church(row) -> bool:
@@ -399,5 +391,12 @@ def is_church(row) -> bool:
 		isinstance(row, dict)
 		and is_remote_id(row.get("church"))
 		and is_plain_text(row.get("title"), TITLE_LENGTH)
-		and is_plain_text(row.get("contact_line"), CONTACT_LINE_LENGTH, optional=True)
 	)
+
+
+def get_church(row: dict) -> dict:
+	return {
+		"church": row["church"],
+		"title": row["title"],
+		"contact_line": get_plain_text(row.get("contact_line"), CONTACT_LINE_LENGTH) or None,
+	}

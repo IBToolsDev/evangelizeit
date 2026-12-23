@@ -96,6 +96,19 @@ class TestSites(ChurchSiteTestCase):
 			refresh()
 			self.assertEqual(connections.get_adult_age(church.id("CHR-01")), 21)
 
+	def test_what_the_church_website_does_not_say_stays(self):
+		"""An older or a newer one can leave out a key."""
+		with FakeChurchSite(churches=TWO_CHURCHES) as church:
+			church.adult_age = 21
+			refresh()
+			churches = connections.get_churches()
+			church.get_connection = lambda data: {"status": "Approved"}
+			refresh()
+			self.assertEqual((get_value(church), get_value(church, "title")), ("Connected", "Grace Church"))
+			self.assertEqual(connections.get_adult_age(church.id("CHR-01")), 21)
+			self.assertEqual(connections.get_churches(), churches)
+			self.assertIsNone(get_value(church, "last_error"))
+
 	def test_it_never_sets_the_site_church(self):
 		with FakeChurchSite():
 			refresh()
@@ -254,21 +267,21 @@ class TestMembers(ChurchSiteTestCase):
 			refresh()
 			self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
 
-	def test_facts_that_cannot_be_right_change_nothing(self):
-		with FakeChurchSite() as church:
-			link = church.link(MEMBER_A)
-			for wrong in ({"age_status": "17"}, {"church": "other/CHR-01"}, {"leader_churches": None}):
+	def test_facts_that_cannot_be_right_spoil_no_other(self):
+		with FakeChurchSite(churches=TWO_CHURCHES) as church:
+			links = [church.link(MEMBER_A, age="minor"), church.link(MEMBER_B, age="minor")]
+			for link in links:
 				link.db_set("checked_at", None)
-				church.members[link.member_key] = {
-					"church": "CHR-01",
-					"age_status": "adult",
-					"leader_churches": [],
-					**wrong,
-				}
-				with self.subTest(wrong=wrong):
-					refresh()
-					self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
-					self.assertEqual(get_value(church, "last_error"), "answer")
+
+			wrong = {"church": "other/CHR-01", "age_status": "17", "leader_churches": None}
+			right = {"church": "CHR-02", "age_status": "adult", "leader_churches": []}
+			church.members = {links[0].member_key: wrong, links[1].member_key: right}
+			refresh()
+			self.assertIsNone(connections.get_member_church(MEMBER_A))
+			self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
+			self.assertEqual(connections.get_member_church(MEMBER_B), church.id("CHR-02"))
+			self.assertEqual(connections.get_age_status(MEMBER_B), "adult")
+			self.assertIsNone(get_value(church, "last_error"))
 
 	def test_a_link_that_changed_during_the_call_stays(self):
 		with FakeChurchSite() as church:

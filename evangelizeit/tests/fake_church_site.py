@@ -30,7 +30,6 @@ CARD = "Cit Connection Card"
 PATH = "/api/method/ibt_people."
 # A documentation address (RFC 5737): never a real server.
 ADDRESS = "203.0.113.7"
-APPS = ("EvangelizeIT",)
 MAX_BODY = 64 * 1024
 MAX_NAMES = 100
 CLOCK_WINDOW = 300
@@ -45,17 +44,9 @@ HTTP_STATUSES = {
 		("ConnectedSitesOff", "NotAConnectToken", "SiteWaiting", "SiteStopped", "SiteRefused", "NotInChurch"),
 		403,
 	),
-	**dict.fromkeys(("UnknownSite", "SignatureRefused"), 401),
+	**dict.fromkeys(("UnknownSite", "SignatureRefused", "WrongClock"), 401),
 	**dict.fromkeys(
-		(
-			"UnknownApp",
-			"InvalidRedirect",
-			"InvalidCall",
-			"ContactRefused",
-			"ChurchNotInConnection",
-			"AppNotAllowed",
-		),
-		417,
+		("InvalidRedirect", "InvalidCall", "ContactRefused", "ChurchNotInConnection", "AppNotAllowed"), 417
 	),
 	"CardOfAnotherSite": 409,
 	**dict.fromkeys(("TooManyWaiting", "DailyCapReached", "RateLimitExceededError"), 429),
@@ -340,6 +331,9 @@ class FakeChurchSite:
 		if not is_signature_shape(moment, nonce, signature):
 			raise Refusal("SignatureRefused")
 
+		if abs(int(time.time()) - int(moment)) > CLOCK_WINDOW:
+			raise Refusal("WrongClock")
+
 		# Exactly as register_site gave it, also in its letter case.
 		if site_id != self.site_id:
 			raise Refusal("UnknownSite")
@@ -372,8 +366,9 @@ class FakeChurchSite:
 		if not self.accepts:
 			raise Refusal("ConnectedSitesOff")
 
-		if data.get("app") not in APPS:
-			raise Refusal("UnknownApp")
+		app = data.get("app")
+		if not (isinstance(app, str) and 1 <= len(app) <= 40):
+			raise Refusal("InvalidCall")
 
 		redirect = urlsplit(str(data.get("redirect_uri") or ""))
 		if redirect.scheme not in ("http", "https") or not redirect.hostname:
@@ -384,6 +379,7 @@ class FakeChurchSite:
 		return {"site": self.site_id, "key": self.key, "title": self.title, "interface": 1}
 
 	def connect(self, data: dict, headers: dict) -> dict:
+		"""With no member_key it links nobody: only the church office speaks with this app."""
 		grant = self.tokens.pop((headers.get("Authorization") or "").removeprefix("Bearer "), None)
 		if not grant:
 			raise Refusal("NotAConnectToken")
@@ -394,7 +390,8 @@ class FakeChurchSite:
 		if self.status in ("Refused", "Stopped"):
 			raise Refusal(CLOSED_STATUSES[self.status])
 
-		if not MEMBER_KEY.fullmatch(str(data.get("member_key") or "")):
+		member_key = data.get("member_key")
+		if member_key is not None and not MEMBER_KEY.fullmatch(str(member_key)):
 			raise Refusal("InvalidCall")
 
 		if "ibt.church" in grant["scope"].split() and grant["is_approver"]:
@@ -402,7 +399,9 @@ class FakeChurchSite:
 		elif self.status in ("Registered", "Stopped by the app"):
 			self.status = "Waiting"
 
-		self.members[data["member_key"]] = grant["facts"]
+		if member_key:
+			self.members[member_key] = grant["facts"]
+
 		is_approved = self.status == "Approved"
 		return {
 			"status": self.status,
@@ -410,7 +409,7 @@ class FakeChurchSite:
 			"title": self.title,
 			"adult_age": self.adult_age,
 			"churches": self.get_churches() if is_approved else [],
-			"member": grant["facts"] if is_approved else None,
+			"member": grant["facts"] if member_key and is_approved else None,
 		}
 
 	def get_connection(self, data: dict) -> dict:
@@ -435,7 +434,9 @@ class FakeChurchSite:
 		if get_invalid_field(contact):
 			raise Refusal("ContactRefused")
 
-		if contact.get("church") not in {church for church, _title in self.churches}:
+		# Without a church it belongs to the main church there.
+		churches = [church for church, _title in self.churches]
+		if (contact.get("church") or next(iter(churches), None)) not in churches:
 			raise Refusal("ChurchNotInConnection")
 
 		reference = contact["reference"]
@@ -482,13 +483,8 @@ class FakeChurchSite:
 
 
 def is_signature_shape(moment: str, nonce: str, signature: str) -> bool:
-	"""The headers of a signature: a whole number of seconds near now, a nonce and a v1 signature."""
-	return (
-		moment.isdigit()
-		and abs(int(time.time()) - int(moment)) <= CLOCK_WINDOW
-		and bool(NONCE.fullmatch(nonce))
-		and bool(SIGNATURE.fullmatch(signature))
-	)
+	"""The headers of a signature: a whole number of seconds, a nonce and a v1 signature."""
+	return moment.isdigit() and bool(NONCE.fullmatch(nonce)) and bool(SIGNATURE.fullmatch(signature))
 
 
 def get_body(body: bytes, method: str) -> dict:
@@ -533,7 +529,7 @@ def remove_site(host: str) -> None:
 
 
 def make_contact(church: str | None = None, **values) -> dict:
-	"""A valid interface 1 contact with invented data, a new reference and is_adult True."""
+	"""A valid contact with invented data, a new reference and is_adult True."""
 	contact = {
 		"reference": str(uuid.uuid4()),
 		"source_app": "EvangelizeIT",

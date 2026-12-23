@@ -167,9 +167,9 @@ def send(
 ) -> tuple[int, dict]:
 	"""Send one call to a church website, pinned to an address that resolve checked.
 
-	Returns the HTTP status and the JSON object of the answer ({} when the body is not a JSON object). No
-	answer, a timeout, a DNS or TLS failure or an address that is not public raise ChurchUnreachable with the
-	code unreachable; a body over 256 KB raises ChurchRefused with the code answer. The caller logs.
+	Returns the HTTP status and the JSON object of the answer ({} when the body is not a JSON object). Raises
+	ChurchUnreachable: with the code unreachable for no answer, a timeout, a DNS or TLS failure or an address
+	that is not public, and with the code answer for a body over 256 KB. The caller logs.
 	"""
 	if get_host(host, is_local_allowed()) != host:
 		raise errors.get_error("unreachable", host)

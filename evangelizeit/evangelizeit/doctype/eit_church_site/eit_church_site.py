@@ -43,8 +43,9 @@ class EitChurchSite(Document):
 			pass
 
 	def apply_connection(self, answer: dict) -> None:
-		"""Take over the answer of get_connection or connect. Only an approved site gets its churches, so any
-		other answer keeps the rows, their titles and the count of the churches (V3).
+		"""Take over the answer of get_connection or connect. What it does not say (None) stays as it is. Only
+		an approved site gets its churches, so any other answer keeps the rows, their titles and the count of
+		the churches.
 		"""
 		self.checked_at = now_datetime()
 		self.last_error = None
@@ -55,8 +56,8 @@ class EitChurchSite(Document):
 		before = self.get_connection()
 		self.status = status
 		self.title = answer["title"] or self.title
-		self.adult_age = answer["adult_age"]
-		if answer["status"] == APPROVED:
+		self.adult_age = answer["adult_age"] or self.adult_age
+		if answer["status"] == APPROVED and answer["churches"] is not None:
 			self.set_churches(answer["churches"])
 
 		if self.get_connection() != before:

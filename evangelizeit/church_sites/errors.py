@@ -22,7 +22,9 @@ class ChurchError(frappe.ValidationError):
 
 
 class ChurchUnreachable(ChurchError):
-	"""No answer, a timeout, a DNS or TLS failure, a server error, or "busy" (HTTP 429). Try again later."""
+	"""No answer now: nothing came back, the church website is busy, or nobody can read what came back. Try
+	again later.
+	"""
 
 
 class ChurchRefused(ChurchError):
@@ -31,7 +33,7 @@ class ChurchRefused(ChurchError):
 
 # The error classes of an HTTP 429 that are kept as codes.
 BUSY_CODES = ("DailyCapReached", "TooManyWaiting", "RateLimitExceededError")
-UNREACHABLE_CODES = ("unreachable", *BUSY_CODES)
+UNREACHABLE_CODES = ("unreachable", "WrongClock", "interface", "redirect", "answer", *BUSY_CODES)
 NOT_AN_ANSWER = N_("{0} does not answer as a Churchit site that can connect.")
 CANNOT_CONNECT = N_("This website cannot connect to EvangelizeIT.")
 # {0} is a church website, a church or a field of a reply: never a value that a friend gave.
@@ -40,6 +42,9 @@ ERROR_TEXTS = {
 	"DailyCapReached": N_("{0} takes no more replies today. The app tries again tomorrow."),
 	"TooManyWaiting": N_("{0} has too many requests from apps now. Please try again later."),
 	"RateLimitExceededError": N_("{0} is busy now. The app tries again."),
+	"WrongClock": N_(
+		"The clocks of this site and {0} are more than 5 minutes apart. Ask the people who look after this site to check its clock."
+	),
 	"ConnectedSitesOff": N_("{0} does not take replies from apps now."),
 	"UnknownSite": N_("{0} does not know this site now. A leader can connect it again."),
 	"SignatureRefused": N_("{0} did not accept the key of this site. A leader can connect it again."),
@@ -51,7 +56,6 @@ ERROR_TEXTS = {
 	"CardOfAnotherSite": N_("{0} has this reply from another app already."),
 	"NotInChurch": N_("Your account on {0} cannot connect. Ask your church office."),
 	"NotAConnectToken": CANNOT_CONNECT,
-	"UnknownApp": CANNOT_CONNECT,
 	"InvalidRedirect": CANNOT_CONNECT,
 	"AppNotAllowed": CANNOT_CONNECT,
 	"not_connected": N_("This site is not connected to {0} now."),
