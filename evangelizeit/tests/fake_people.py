@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import frappe
 from frappe.tests.classes.context_managers import patch_hooks
-from frappe.utils import validate_email_address, validate_phone_number
+from frappe.utils import nowdate, validate_email_address, validate_phone_number
 
 from evangelizeit import connections
 from evangelizeit.tests.people_contract import FUNCTIONS, LATER_FUNCTIONS
@@ -85,6 +85,7 @@ def get_wrong_field(contact: dict) -> str | None:
 	names = " ".join(filter(None, [contact.get("first_name"), contact.get("last_name")]))
 	email, phone, method = (contact.get(field) for field in ("email", "phone", "consent_method"))
 	churches = {church["name"] for church in get_churches()}
+	day = (contact.get("consented_at") or "")[:10]
 	rules = {
 		"reference": re.fullmatch("[0-9a-f-]{36}", contact.get("reference") or ""),
 		"source_app": contact.get("source_app"),
@@ -93,8 +94,9 @@ def get_wrong_field(contact: dict) -> str | None:
 		"phone": not phone or validate_phone_number(phone),
 		"wants": all(re.fullmatch("[a-z][a-z_]{0,39}", code) for code in contact.get("wants") or []),
 		"church": not contact.get("church") or contact["church"] in churches,
-		"is_adult": contact.get("is_adult") in (None, "") or isinstance(contact["is_adult"], bool),
-		"consented_at": re.match(r"\d{4}-\d\d-\d\d", contact.get("consented_at") or ""),
+		"is_adult": contact.get("is_adult") in (None, "", 0, 1),
+		"church_news": contact.get("church_news") in (None, "", 0, 1),
+		"consented_at": re.fullmatch(r"\d{4}-\d\d-\d\d", day) and day <= nowdate(),
 		"consent_method": method in ("On the page", "Told a member"),
 		"consent_wording": contact.get("consent_wording") or method != "On the page",
 	}
