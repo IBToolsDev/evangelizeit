@@ -34,6 +34,7 @@ from evangelizeit import member
 from evangelizeit.api import follow_up, guest
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import ADDED_DOCTYPES, withdraw
 from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import BY_EMAIL, make_reply
+from evangelizeit.jobs.hand_over import run_daily
 from evangelizeit.tests import fake_people
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.test_follow_up import make_email_account
@@ -427,6 +428,19 @@ class TestMyData(HandOverTestCase):
 	def test_download_my_data_shows_only_what_they_sent_for_themselves(self):
 		data = json.loads(get_user_data(FRIEND))
 		self.assertEqual([row["name"] for row in data[DOCTYPE]], [self.own.name])
+
+	def test_the_file_of_a_download_goes_after_30_days(self):
+		download = frappe.get_doc({"doctype": "Personal Data Download Request", "user": FRIEND})
+		with patch("frappe.sendmail"):
+			download.insert(ignore_permissions=True)
+
+		file = frappe.get_doc("File", {"attached_to_name": download.name})
+		self.assertIn(self.own.name, file.get_content())
+		for days, is_there in ((29, True), (31, False)):
+			download.db_set("creation", add_days(now_datetime(), -days))
+			run_daily()
+			self.assertEqual(bool(frappe.db.exists("File", file.name)), is_there)
+			self.assertEqual(os.path.exists(file.get_full_path()), is_there)
 
 	def test_delete_my_data_takes_back_only_what_they_sent_for_themselves(self):
 		with FakeChurchSite() as church:

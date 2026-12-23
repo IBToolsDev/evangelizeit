@@ -62,6 +62,8 @@ def run() -> None:
 def run_daily() -> None:
 	"""On the long queue, because a call to a church website can take 20 seconds. So these calls come last."""
 	delete_late_additions()
+	delete_old_downloads()
+	frappe.db.commit()  # No lock while a church website takes its time.
 	check_withdrawn()
 
 
@@ -255,6 +257,14 @@ def delete_late_additions() -> None:
 	}
 	for name in frappe.get_all(DOCTYPE, just_blanked, pluck="name"):
 		work_on(name, lambda reply: reply.blank(keep_wants=True))
+
+
+def delete_old_downloads() -> None:
+	"""Frappe never deletes the file of "Download my data". It holds the list of a member and their own
+	replies, also one that was taken back since then."""
+	old = {"creation": ("<", now_datetime() - timedelta(days=30))}
+	for name in frappe.get_all("Personal Data Download Request", old, pluck="name"):
+		frappe.delete_doc("Personal Data Download Request", name, force=True, delete_permanently=True)
 
 
 def check_withdrawn() -> None:
