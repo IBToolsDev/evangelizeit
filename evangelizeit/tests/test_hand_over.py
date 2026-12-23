@@ -833,6 +833,42 @@ class TestAnotherSite(HandOverTestCase):
 			self.assertTrue(get_todos(reply))
 
 
+class TestDailyRun(HandOverTestCase):
+	def test_a_church_website_with_an_older_backup_hears_of_the_withdrawal_again(self):
+		"""For 30 days. An app on this site has the same backup as the replies, so nobody asks it."""
+		with FakeChurchSite() as church:
+			church.link(MEMBER_A)
+			reply = self.run_job(self.make_queued())
+			withdraw(reply.name)
+			reply.db_set("withdraw_asked_at", add_days(now_datetime(), -3))
+			self.run_job(reply)
+			for days, word, state in (
+				(1, "gone", "Withdrawn"),
+				(1, "unknown", "Withdrawn"),
+				(1, "waiting", "Withdrawing"),
+				(29, "done", "Withdrawing"),
+				(31, "done", "Withdrawn"),
+			):
+				with self.subTest(days=days, word=word):
+					church.cards[reply.name]["status"] = word
+					reply.db_set("modified", add_days(now_datetime(), -days), update_modified=False)
+					hand_over.run_daily()
+					self.assertEqual(reply.reload().hand_over, state)
+					if state == "Withdrawing":
+						self.assertGreater(reply.withdraw_asked_at, add_days(now_datetime(), -1))
+						self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
+						self.assertEqual(church.cards[reply.name]["status"], "gone")
+
+		with use_church_app(get_contact_status=Mock(return_value="done")) as app:
+			reply = self.run_job(self.make_queued())
+			withdraw(reply.name)
+			self.run_job(reply)
+			app.get_contact_status.reset_mock()
+			hand_over.run_daily()
+			self.assertEqual(reply.reload().hand_over, "Withdrawn")
+			app.get_contact_status.assert_not_called()
+
+
 class TestStandalone(HandOverTestCase):
 	def test_nothing_leaves_a_site_without_a_church(self):
 		with (

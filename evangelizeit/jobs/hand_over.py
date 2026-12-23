@@ -59,6 +59,11 @@ def run() -> None:
 	check_replies({"hand_over": ("in", (SENT, FAILED))}, {"hand_over": FAILED, "status": CLOSED})
 
 
+def run_daily() -> None:
+	"""On the long queue, because a call to a church website can take 20 seconds."""
+	check_withdrawn()
+
+
 def get_rows(filters: dict, or_filters: dict | list | None = None) -> list:
 	"""The replies that nobody touched for the longest time first, so one silent church never blocks the others."""
 	return frappe.get_all(
@@ -237,6 +242,22 @@ def apply_status(reply, status: str | None) -> bool:
 		return False
 
 	return True
+
+
+def check_withdrawn() -> None:
+	"""A church website that restores an older backup has a reply again that the friend took back, and nobody
+	there knows it. So it is asked for 30 days."""
+	withdrawn = {"hand_over": WITHDRAWN, "modified": (">", now_datetime() - timedelta(days=30))}
+	rows = frappe.get_all(DOCTYPE, {**withdrawn, "record_app": ("is", "set")}, ["name", "record_app"])
+	for name, status in get_site_statuses(rows).items():
+		if status in (connections.WAITS, connections.DONE):
+			work_on(name, withdraw_again)
+
+
+def withdraw_again(reply) -> None:
+	if reply.hand_over == WITHDRAWN:
+		reply.update({"hand_over": WITHDRAWING, "withdraw_asked_at": now_datetime()})
+		reply.save(ignore_permissions=True)
 
 
 def tell_after_a_week(reply) -> None:

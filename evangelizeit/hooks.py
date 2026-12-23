@@ -153,6 +153,7 @@ scheduler_events = {
 		"evangelizeit.jobs.follow_up.blank_closed_replies",
 	],
 	"hourly_long": ["evangelizeit.jobs.church_sites.refresh"],
+	"daily_long": ["evangelizeit.jobs.hand_over.run_daily"],
 }
 
 # IBTools connections (AGENTS.md, "Connections")
