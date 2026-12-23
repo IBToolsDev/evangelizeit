@@ -258,8 +258,8 @@ class TestWholeDatabase(HandOverTestCase):
 		frappe.delete_doc("Comment", doc.add_comment("Comment", text).name, ignore_permissions=True)
 
 	def write_emails(self, name: str) -> set[str]:
-		"""Two emails with a file, and one that is sent from the form of each. Somebody deletes the second of
-		the two by hand. And the answer of the friend, who wants no more."""
+		"""Two emails with a file, one that is sent from the form of each, the answer of the friend, and two
+		addresses that want no more. Somebody deletes the second email and the second address by hand."""
 		message = {"subject": NOTE, "content": NOTE, "recipients": DETAILS["contact"], "send_email": True}
 		email, deleted = (send_email(DOCTYPE, name, **message)["name"] for _number in range(2))
 		paths = {self.attach("Communication", email), self.attach("Communication", deleted)}
@@ -280,8 +280,10 @@ class TestWholeDatabase(HandOverTestCase):
 			"reference_name": email,
 		}
 		frappe.get_doc({"doctype": "Communication", **answer}).insert(ignore_permissions=True)
-		leaves = {"email": DETAILS["contact"], "reference_doctype": DOCTYPE, "reference_name": name}
-		frappe.get_doc({"doctype": "Email Unsubscribe", **leaves}).insert(ignore_permissions=True)
+		leaves = {"doctype": "Email Unsubscribe", "reference_doctype": DOCTYPE, "reference_name": name}
+		for address in (DETAILS["contact"], f"my.{DETAILS['contact']}"):
+			row = frappe.get_doc({**leaves, "email": address}).insert(ignore_permissions=True)
+		frappe.delete_doc("Email Unsubscribe", row.name)
 		return paths
 
 	def assign(self, name: str) -> None:

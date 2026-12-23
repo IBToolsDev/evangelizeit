@@ -468,7 +468,7 @@ def delete_added(doctype: str, names: list[str], since: datetime) -> None:
 
 	copies = {
 		"name": ("in", search("Deleted Document", "data", names, since)),
-		"deleted_doctype": ("in", [added_doctype for added_doctype, *_fields in ADDED_DOCTYPES]),
+		"deleted_doctype": ("in", [kind for kind, *_fields in (*ADDED_DOCTYPES, *LOG_DOCTYPES)]),
 	}
 	deleted = defaultdict(list)
 	for copy in frappe.get_all("Deleted Document", copies, ["name", "deleted_doctype", "deleted_name"]):
