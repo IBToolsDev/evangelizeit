@@ -99,10 +99,10 @@ def get_words(language: str, adult_age: int, sharer_name: str = "", church_title
 		"read_hint": _("While you wait, the Gospel of John is a good place to start reading.", lang=language),
 		"read": _("Read John 1", lang=language),
 		"keep_link": _(
-			"Changed your mind? This link deletes your answer at any time. Keep it.", lang=language
+			"Changed your mind? This link lets you take your answer back at any time. Keep it.", lang=language
 		),
 		"keep_shown": _(
-			"The person who answers you gives you a link that deletes your answer.", lang=language
+			"The person who answers you gives you a link to take your answer back.", lang=language
 		),
 		"by": _("Shared by {0}", lang=language).format(sharer_name) if sharer_name else "",
 		"next": _("Next", lang=language),
