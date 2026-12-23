@@ -47,6 +47,7 @@ import { computed } from "vue";
 import { type ConnectionName, boot } from "@/data/boot";
 import { hasChurchWebsite } from "@/data/churchSites";
 import { CONNECTION_BENEFITS, canConnect, setConnection } from "@/data/member";
+import { loadReplies } from "@/data/replies";
 import { __ } from "@/data/translate";
 import ChurchConnections from "@/parts/ChurchConnections.vue";
 import { showError } from "@/ui";
@@ -112,6 +113,8 @@ async function connect(key: ConnectionName, connected: boolean): Promise<void> {
 		await setConnection(key, connected);
 		const app = boot.connections[key].title;
 		toast.success(connected ? __("Connected to {0}", [app]) : __("Disconnected from {0}", [app]));
+		// It says which replies can go to the church, and Follow-up can be open behind this sheet.
+		await loadReplies();
 	} catch (error) {
 		showError(error);
 	}

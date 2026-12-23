@@ -108,6 +108,7 @@ import { computed, ref } from "vue";
 import { type ChurchSite, type ChurchSiteStatus, boot } from "@/data/boot";
 import { STATUS_LABELS, checkChurchSite, setSiteChurch, startConnect, stopChurchSite, unlink } from "@/data/churchSites";
 import { setConnection } from "@/data/member";
+import { loadReplies } from "@/data/replies";
 import { __ } from "@/data/translate";
 import { openSheet, showError } from "@/ui";
 
@@ -182,6 +183,8 @@ async function run(name: string, action: () => Promise<void>): Promise<void> {
 	busy.value = name;
 	try {
 		await action();
+		// It says which replies can go to the church, and Follow-up can be open behind this sheet.
+		await loadReplies();
 	} catch (error) {
 		showError(error);
 	} finally {
