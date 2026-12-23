@@ -55,7 +55,7 @@ class EitChurchLink(Document):
 
 def link_member(user: str, host: str, member_key: str, facts: dict | None) -> None:
 	"""Save the link of a member who just signed in on a church website. It replaces their link to another one."""
-	name = frappe.db.get_value(connections.LINK, {"user": user, "status": ("in", ACTIVE)})
+	name = get_active_link(user)
 	link = frappe.get_doc(connections.LINK, name) if name else None
 	if link and link.site != host:
 		link.unlink()
@@ -66,6 +66,17 @@ def link_member(user: str, host: str, member_key: str, facts: dict | None) -> No
 
 	link.member_key = member_key
 	link.apply_facts(facts)
+
+
+def get_active_link(user: str) -> str | None:
+	return frappe.db.get_value(connections.LINK, {"user": user, "status": ("in", ACTIVE)})
+
+
+def keep_one_link(user, method, old_name, new_name, merge=False) -> None:
+	"""User before_rename: when two logins become one, the one that stays keeps its link and the other link
+	ends. Two links of one user would stop the hourly job."""
+	if merge and get_active_link(new_name) and (link := get_active_link(old_name)):
+		frappe.get_doc(connections.LINK, link).unlink()
 
 
 def forget_user(user, method=None) -> None:

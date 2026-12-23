@@ -106,6 +106,7 @@ doc_events = {
 			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
 			"evangelizeit.connections.forget_login",
 		],
+		"before_rename": "evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.keep_one_link",
 		"after_rename": ["evangelizeit.member.move_settings", "evangelizeit.connections.move_login"],
 	},
 	# By the end of a deletion, the login and the address have the name of this request.

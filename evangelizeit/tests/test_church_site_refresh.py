@@ -19,7 +19,7 @@ from evangelizeit.tests.test_church_sites import (
 	ChurchSiteTestCase,
 	send_reply,
 )
-from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B
+from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_user
 
 GET_CONNECTION = "ibt_people.get_connection"
 GET_MEMBERS = "ibt_people.get_members"
@@ -316,6 +316,23 @@ class TestMembers(ChurchSiteTestCase):
 			refresh()
 			self.assertFalse(frappe.db.exists(connections.LINK, link.name))
 			self.assertEqual(church.members, {})
+
+	def test_a_login_that_stays_keeps_its_own_link(self):
+		"""Two logins become one. Two links would stop the job, and either could tell the age."""
+		for church_id in ("CHR-01", None):
+			stays, goes = (make_user(f"eit-joins-{number}@example.com", "Eunice") for number in range(2))
+			with self.subTest(church_id=church_id), FakeChurchSite(churches=TWO_CHURCHES) as church:
+				if church_id:
+					church.link(stays, church=church_id)
+				church.link(goes, church="CHR-02", age="minor")
+				frappe.rename_doc("User", goes, stays, force=True, merge=True)
+
+				church.link(MEMBER_A)
+				frappe.db.set_value(connections.LINK, {"site": church.host}, "checked_at", None)
+				refresh()
+				kept = frappe.get_all(connections.LINK, {"user": stays}, pluck="church")
+				self.assertEqual(kept, [church.id(church_id or "CHR-02")])
+				self.assertEqual(connections.get_age_status(stays), "adult" if church_id else "minor")
 
 	def test_the_job_logs_no_friend_data_and_no_secret(self):
 		with FakeChurchSite() as church:
