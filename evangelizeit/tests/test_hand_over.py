@@ -196,7 +196,8 @@ class TestSameSite(HandOverTestCase):
 			reply.db_set("queued_at", add_to_date(now_datetime(), hours=-25))
 			self.run_job(reply)
 			self.assertEqual((reply.hand_over, reply.hand_over_error), ("Failed", NO_ANSWER))
-			self.assertNotIn("Maria", f"{self.log.call_args_list} {get_logs()}")
+			self.log.assert_called_once()
+			self.assertNotIn("Maria", str(self.log.call_args_list))
 
 			app.receive_contact = fake_people.receive_contact
 			with self.set_user(LEADER_USER):
@@ -319,6 +320,19 @@ class TestSameSite(HandOverTestCase):
 			reply.db_set("reminded_at", add_days(now_datetime(), -2))
 			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
 			self.assertEqual(fake_people.RECORDS[reply.name]["status"], "gone")
+
+	def test_a_withdrawal_that_the_church_app_refuses_goes_to_the_leaders_at_once(self):
+		"""The place in the Error Log says why, because nobody else reads the words of the church app."""
+		with use_church_app(withdraw_contact=refuse):
+			reply = self.run_job(self.make_queued())
+			withdraw(reply.name)
+			self.assertEqual(self.run_job(reply).hand_over, "Withdrawing")
+			self.assertTrue(get_todos(reply))
+			self.log.assert_called_once()
+			fault = self.log.call_args.kwargs["records"]
+			self.assertEqual(fault["method"], f"Eit Response {reply.name}: ValidationError")
+			self.assertIn("in refuse", fault["error"])
+			self.assertNotIn(REASON, fault["error"])
 
 	def test_a_handed_over_reply_is_blanked_after_30_days(self):
 		with use_church_app():
@@ -663,9 +677,3 @@ class TestStandalone(HandOverTestCase):
 
 def get_todos(reply) -> list:
 	return frappe.get_all("ToDo", {"reference_name": reply.name}, ["description", "allocated_to"])
-
-
-def get_logs() -> list[str]:
-	return frappe.get_all(
-		"Error Log", {"method": "Hand-over of a reply"}, pluck="error", order_by="creation asc"
-	)

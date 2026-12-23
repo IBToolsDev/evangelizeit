@@ -21,7 +21,6 @@ from typing import Any
 from urllib.parse import urlencode
 
 import frappe
-from frappe import _
 
 from evangelizeit import member
 from evangelizeit.church_sites import errors, web
@@ -128,9 +127,9 @@ def request(
 
 	An OAuth answer has no message: the whole JSON object is the answer.
 
-	Each failed call, also an answer that is_valid refuses, logs one line with no friend data. After a host
-	does not answer, later calls to it in the same job or request raise at once, so that one slow church
-	website does not hold a whole run.
+	Each failed call, also an answer that is_valid refuses, is logged with its code. After a host does not
+	answer, later calls to it in the same job or request raise at once, so that one slow church website does
+	not hold a whole run.
 	"""
 	unreachable = get_unreachable_hosts()
 	if host in unreachable:
@@ -147,7 +146,10 @@ def request(
 		if error.code == "unreachable":
 			unreachable.add(host)
 
-		frappe.log_error(title=_("Church site call failed"), message=f"{host} {method} {path} {error.code}")
+		# Imported here: connections imports this module.
+		from evangelizeit import connections
+
+		connections.log_fault(f"{host} {path.rpartition('/')[2]} {error.code}", error)
 		raise errors.get_error(error.code, title) from error
 
 

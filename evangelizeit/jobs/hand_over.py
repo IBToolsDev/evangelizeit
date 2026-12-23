@@ -132,16 +132,15 @@ def hand_over(reply) -> None:
 	except connections.NotHere:
 		# No yes now, or one for another party than the one that may have the reply.
 		reply.keep_here()
-	except connections.NoAnswer as error:
-		reason = _("{0} cannot answer now.").format(get_church_name(reply) or _("The church"))
-		wait(reply, reason, get_code(error))
+	except connections.NoAnswer:
+		wait(reply, _("{0} cannot answer now.").format(get_church_name(reply) or _("The church")))
 	except errors.ChurchUnreachable as error:
-		wait(reply, str(error), error.code)
+		wait(reply, str(error))
 	except frappe.ValidationError as error:
 		if is_first_try:
 			reply.record_app = None  # A church that refuses the first try has nothing of the reply.
 
-		fail(reply, strip_html(str(error)), get_code(error))
+		fail(reply, strip_html(str(error)))
 	else:
 		reply.update(
 			{
@@ -224,13 +223,13 @@ def apply_status(reply, status: str | None) -> bool:
 		# It never came, or the church restored an older backup. Its text is still here, so a person decides.
 		reply.status = CONTACTED if reply.status == CLOSED else reply.status
 		reason = _("{0} has no record of this reply.")
-		fail(reply, reason.format(get_church_name(reply) or _("The church")), status)
+		fail(reply, reason.format(get_church_name(reply) or _("The church")))
 	elif reply.status != CLOSED and is_past(reply.handed_over_at, SILENT_FOR):
 		reason = _("{0} has not answered for a day.")
 		if status == connections.WAITS:
 			reason = _("{0} has the reply, but has not added it to its records yet.")
 
-		fail(reply, reason.format(get_church_name(reply) or _("The church")), status or "no answer")
+		fail(reply, reason.format(get_church_name(reply) or _("The church")))
 	else:
 		return False
 
@@ -243,11 +242,12 @@ def send_withdrawal(reply) -> None:
 
 	try:
 		connections.withdraw_contact(reply.record_app, reply.name)
-	except (connections.NoAnswer, errors.ChurchUnreachable) as error:
+	except (connections.NoAnswer, errors.ChurchUnreachable):
 		if is_past(reply.withdraw_asked_at, WITHDRAWS_ALONE_FOR):
-			tell_leaders(reply, get_code(error))
+			tell_leaders(reply)
 	except frappe.ValidationError as error:
-		tell_leaders(reply, get_code(error))
+		connections.log_fault(f"{DOCTYPE} {reply.name}", error)
+		tell_leaders(reply)
 	else:
 		reply.update({"hand_over": WITHDRAWN, "reminded_at": None})
 		frappe.db.set_value("ToDo", get_todo_filters(reply) | {"status": "Open"}, "status", "Closed")
@@ -255,10 +255,9 @@ def send_withdrawal(reply) -> None:
 	reply.save(ignore_permissions=True)
 
 
-def tell_leaders(reply, code: str) -> None:
+def tell_leaders(reply) -> None:
 	"""A ToDo and an email for the leaders of the church, once: they tell the church by hand."""
 	reply.reminded_at = now_datetime()
-	log(reply.name, code)
 	if frappe.db.exists("ToDo", get_todo_filters(reply)):
 		return
 
@@ -307,21 +306,16 @@ def get_todo_filters(reply) -> dict:
 	return {"reference_type": DOCTYPE, "reference_name": reply.name}
 
 
-def wait(reply, reason: str, code: str) -> None:
+def wait(reply, reason: str) -> None:
 	"""No answer now: the reply stays Queued for a day, so the next runs try again. Then a person decides."""
 	if is_past(reply.queued_at, SILENT_FOR):
-		fail(reply, reason, code)
+		fail(reply, reason)
 	else:
 		reply.hand_over_error = reason
 
 
-def fail(reply, reason: str, code: str) -> None:
+def fail(reply, reason: str) -> None:
 	reply.update({"hand_over": FAILED, "hand_over_error": reason})
-	log(reply.name, code)
-
-
-def get_code(error: Exception) -> str:
-	return getattr(error, "code", None) or type(error).__name__
 
 
 def get_church_name(reply) -> str | None:
@@ -331,8 +325,3 @@ def get_church_name(reply) -> str | None:
 
 def is_past(time: datetime | None, limit: timedelta) -> bool:
 	return bool(time) and time < now_datetime() - limit
-
-
-def log(name: str, code: str) -> None:
-	"""One line with the reply ID and a code. A traceback could hold the friend's details."""
-	frappe.log_error(title="Hand-over of a reply", message=f"{name} {code}")

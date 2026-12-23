@@ -51,6 +51,8 @@ class ChurchSiteTestCase(IntegrationTestCase):
 		frappe.db.set_single_value("Eit Settings", {**switches, "site_church": None, "contact_line": None})
 		connections.forget_church()
 		self.enterContext(self.patch_hooks(NO_APP))
+		self.log = self.enterContext(patch("frappe.deferred_insert.deferred_insert"))
+		frappe.cache.delete_keys("ibt_fault:")
 
 
 class TestAlone(ChurchSiteTestCase):
@@ -317,7 +319,6 @@ class TestAnotherSite(ChurchSiteTestCase):
 
 	def test_failed_calls_log_no_friend_data(self):
 		with FakeChurchSite() as church:
-			before = frappe.db.count("Error Log")
 			church.refuse = "ContactRefused"
 			with self.assertRaises(errors.ChurchRefused):
 				send_reply(make_contact(church.id("CHR-01")))
@@ -326,11 +327,9 @@ class TestAnotherSite(ChurchSiteTestCase):
 			with self.assertRaises(errors.ChurchUnreachable):
 				send_reply(make_contact(church.id("CHR-01")))
 
-		logs = frappe.get_all("Error Log", fields=["method", "error"], order_by="creation desc", limit=2)
-		self.assertEqual(frappe.db.count("Error Log"), before + 2)
-		for log in logs:
-			for text in (*FRIEND_DATA, CHURCH_TEXT):
-				self.assertNotIn(text, log.error)
+		self.assertEqual(self.log.call_count, 2)
+		for text in (*FRIEND_DATA, CHURCH_TEXT):
+			self.assertNotIn(text, str(self.log.call_args_list))
 
 	def test_the_lookups_answer_while_the_church_website_is_down(self):
 		lines = {"CHR-02": "Grace North · 555 0102"}
@@ -415,21 +414,18 @@ class TestAnotherSite(ChurchSiteTestCase):
 				patch.object(fake_church_site, "get_error_body", get_error_body_with_friend_data),
 			):
 				church.refuse = exc_type
-				before = frappe.db.count("Error Log")
+				frappe.cache.delete_keys("ibt_fault:")
+				self.log.reset_mock()
 				with self.assertRaises(errors.ChurchError) as context:
 					send_reply(make_contact(church.id("CHR-01")))
 
 				self.assertEqual(context.exception.code, code)
-				self.assertEqual(frappe.db.count("Error Log"), before + 1)
-				[log] = frappe.get_all(
-					"Error Log", fields=["method", "error"], order_by="creation desc", limit=1
-				)
+				self.log.assert_called_once()
 				texts = (
 					str(context.exception),
 					str(context.exception.__cause__),
 					frappe.as_json(frappe.local.message_log),
-					log.method,
-					log.error,
+					str(self.log.call_args),
 				)
 				for text in texts:
 					for value in FRIEND_DATA:
@@ -463,11 +459,11 @@ class TestAnotherSite(ChurchSiteTestCase):
 			with self.subTest(code=code), FakeChurchSite() as church:
 				reference = add_card(church)
 				setattr(church, field, value)
-				before = frappe.db.count("Error Log")
+				self.log.reset_mock()
 
 				self.assertEqual(connections.get_site_statuses(church.host, [reference]), {})
 				self.assertEqual(frappe.db.get_value(connections.SITE, church.host, "last_error"), code)
-				self.assertEqual(frappe.db.count("Error Log"), before + 1)
+				self.log.assert_called_once()
 
 	def test_only_the_four_words_about_replies_that_were_asked_count(self):
 		with FakeChurchSite() as church:

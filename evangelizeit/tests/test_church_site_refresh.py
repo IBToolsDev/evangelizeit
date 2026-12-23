@@ -322,13 +322,11 @@ class TestMembers(ChurchSiteTestCase):
 			link = church.link(MEMBER_A)
 			link.db_set("checked_at", None)
 			send_reply(make_contact(church.id("CHR-01")))
-			before = frappe.get_all("Error Log", pluck="name")
 			church.refuse = "SignatureRefused"
 			refresh()
-			logs = frappe.get_all("Error Log", {"name": ("not in", before)}, ["method", "error", "metadata"])
 
-		text = frappe.as_json(logs)
-		self.assertTrue(logs)
+		self.log.assert_called()
+		text = str(self.log.call_args_list)
 		for value in (*FRIEND_DATA, church.key, church.site_id, link.member_key):
 			self.assertNotIn(value, text)
 

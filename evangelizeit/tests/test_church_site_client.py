@@ -285,16 +285,18 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 
 			self.assertEqual(len(church.calls), 2)
 
-	def test_a_failed_call_logs_one_line_with_the_code(self):
-		with FakeChurchSite() as church:
+	def test_failed_calls_log_the_code_and_the_place_once_an_hour(self):
+		frappe.cache.delete_keys("ibt_fault:")
+		with patch("frappe.deferred_insert.deferred_insert") as log, FakeChurchSite() as church:
 			church.refuse = "SiteWaiting"
-			before = frappe.db.count("Error Log")
-			with self.assertRaises(errors.ChurchRefused):
-				client.disconnect(frappe.get_doc(connections.SITE, church.host))
+			for _attempt in range(2):
+				with self.assertRaises(errors.ChurchRefused):
+					client.disconnect(frappe.get_doc(connections.SITE, church.host))
 
-		self.assertEqual(frappe.db.count("Error Log"), before + 1)
-		log = frappe.get_last_doc("Error Log")
-		self.assertEqual(log.error, f"{church.host} POST /api/method/ibt_people.disconnect SiteWaiting")
+		log.assert_called_once()
+		fault = log.call_args.kwargs["records"]
+		self.assertEqual(fault["method"], f"{church.host} ibt_people.disconnect SiteWaiting: ChurchRefused")
+		self.assertIn("in get_message", fault["error"])
 
 
 class TestAddress(IntegrationTestCase):
@@ -591,7 +593,11 @@ class TestGuardedSend(IntegrationTestCase):
 
 		with LocalServer(reply) as server:
 			host = f"church.localhost:{server.port}"
-			with answer_with("127.0.0.1"), patch.dict(frappe.local.conf, LOCAL), patch("frappe.log_error"):
+			with (
+				answer_with("127.0.0.1"),
+				patch.dict(frappe.local.conf, LOCAL),
+				patch("frappe.deferred_insert.deferred_insert"),
+			):
 				self.assertEqual(web.send(host, "GET", "/api/method/ibt_people.get_site_info"), (302, {}))
 				with self.assertRaises(errors.ChurchUnreachable) as context:
 					client.request(host, "Grace Church", "GET", "/api/method/ibt_people.get_site_info")
@@ -623,7 +629,7 @@ class TestGuardedSend(IntegrationTestCase):
 				with (
 					answer_with("127.0.0.1"),
 					patch.dict(frappe.local.conf, LOCAL),
-					patch("frappe.log_error"),
+					patch("frappe.deferred_insert.deferred_insert"),
 				):
 					self.assertEqual(web.send(host, "GET", "/"), (200, {}))
 					with self.assertRaises(errors.ChurchUnreachable) as context:

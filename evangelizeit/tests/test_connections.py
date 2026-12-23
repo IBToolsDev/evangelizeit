@@ -599,12 +599,13 @@ class TestContract(IntegrationTestCase):
 		with use_fake_people():
 			self.assertEqual(get_problems(fake_people), [])
 
-	def test_only_connections_asks_another_app(self):
-		"""It finds the name of a hook also when it is in a constant. A test may name one."""
+	def test_only_connections_asks_another_app_and_writes_into_the_error_log(self):
+		"""It finds the name of a hook also when it is in a constant. A test may name one. frappe.log_error
+		would add the form that a guest sent."""
 		package = Path(connections.__file__).parent
-		names_a_hook = re.compile(r"""["']ibt_\w+["'.]""").search
+		asks_or_logs = re.compile(r"""["']ibt_\w+["'.]|log_error\(""").search
 		files = {
-			str(path.relative_to(package)) for path in package.rglob("*.py") if names_a_hook(path.read_text())
+			str(path.relative_to(package)) for path in package.rglob("*.py") if asks_or_logs(path.read_text())
 		}
 		files = {name for name in files if not re.search(r"(^|/)(tests/|test_)", name)}
 		self.assertEqual(files, {"connections.py"})
