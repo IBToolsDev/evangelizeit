@@ -476,6 +476,7 @@ class TestMyData(HandOverTestCase):
 	def test_delete_my_data_takes_back_only_what_they_sent_for_themselves(self):
 		with FakeChurchSite() as church:
 			link = church.link(FRIEND, age="minor")
+			member.set_value(FRIEND, member.SAFE_MODE, "1")
 			self.own.db_set({"hand_over": "Queued", "church": church.id("CHR-01")})
 			self.assertEqual(self.run_job(self.own).hand_over, "Sent")
 
@@ -485,8 +486,6 @@ class TestMyData(HandOverTestCase):
 				request.db_set("status", "Pending Approval")
 				self.assertEqual(self.own.reload().first_name, "Maria", "Nobody has approved it yet.")
 
-				# Frappe gives the login the name of the request, and these move with it.
-				member.set_value(request.name, member.SAFE_MODE, "1")
 				request.trigger_data_deletion()
 
 			self.assertEqual(request.reload().status, "Deleted")
@@ -499,5 +498,7 @@ class TestMyData(HandOverTestCase):
 		self.of_a_friend.reload()
 		self.assertEqual((self.of_a_friend.first_name, self.of_a_friend.outcome), ("Maria", None))
 		self.assertFalse(frappe.db.exists("DefaultValue", {"defvalue": "minor"}))
-		self.assertFalse(frappe.db.exists("DefaultValue", {"parent": request.name}))
+		# Frappe gives the login the name of the request, and the settings move with it.
+		kept = {"parent": ("in", (FRIEND, request.name)), "defkey": member.SAFE_MODE}
+		self.assertFalse(frappe.db.exists("DefaultValue", kept))
 		self.assertEqual([table for table in find(FRIEND) if table.startswith("Eit ")], [])
