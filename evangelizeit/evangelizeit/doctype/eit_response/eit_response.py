@@ -179,7 +179,7 @@ class EitResponse(Document):
 		"""A friend who answers a page of a member hears from that member.
 
 		A friend who says yes to the church (no page, or told in person) waits for the leaders. So does a
-		reply of someone under the adult age, whose parents hear from the church first, and a reply to a
+		reply of someone under the adult age, so that a leader decides on the first contact, and a reply to a
 		member under it, who gets no contact details of a stranger. While document sharing is off, a member
 		cannot be assigned, so then every reply waits for the leaders.
 		"""

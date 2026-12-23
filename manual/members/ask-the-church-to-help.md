@@ -22,7 +22,7 @@ This is the best way, because your friend chooses what to share. Tap **Send with
 
 2. Type a phone number or an email address.
 
-3. Write a note for the team, if it helps, such as "best after six". If your friend is younger than 18, say so here. Your leaders then talk with a parent or guardian first.
+3. Write a note for the team, if it helps, such as "best after six". If your friend is younger than 18, say so here, so that your leaders can talk with a parent or guardian first.
 
 4. Read what the follow-up team gets, and tick that your friend agreed.
 

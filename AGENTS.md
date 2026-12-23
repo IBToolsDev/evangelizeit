@@ -140,7 +140,8 @@ there is an Eit Church Link. A church on another website is written as `host/id`
   card has the gray "Under 18?": the reply form of a page (`parts/ReplyForm.vue`, and `is_minor` on the
   guest page) and a paper card. Keep it that quiet, and never make it a question that somebody has to answer.
 - Someone under the adult age can answer like anyone else. `EitResponse.is_for_sharer` makes the reply
-  wait for the leaders, they see a notice, and the church gets it with `is_adult` false.
+  wait for the leaders, they see a notice, and the church gets it with `is_adult` false. The notice
+  recommends talking with a parent or guardian first. It never requires that, so keep it gray.
 - Sent and Contacted means that the church has the record. Sent and Closed means that the church has also
   processed it.
 - `EitResponse.blank` deletes the comments, files, emails and ToDos of a reply for good. When you add a

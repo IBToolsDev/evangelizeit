@@ -25,8 +25,8 @@
 		<div v-if="picked.length" class="mt-6 grid gap-3">
 			<TextInput v-model="firstName" size="lg" :label="words.name" :maxlength="40" required />
 			<UnderAge v-model="isMinor" :label="words.minor" class="-my-2" />
-			<p v-if="isMinor" class="flex items-start gap-2 rounded-6 bg-surface-gray-2 px-3.5 py-2.5 text-p-base text-ink-gray-7" role="alert">
-				<span class="lucide-triangle-alert mt-0.5 size-4 shrink-0 text-ink-amber-5" aria-hidden="true" />{{ words.minor_hint }}
+			<p v-if="isMinor" class="flex items-start gap-2 rounded-6 bg-surface-gray-2 px-3.5 py-2.5 text-p-base text-ink-gray-7" role="status">
+				<span class="lucide-info mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />{{ words.minor_hint }}
 			</p>
 			<TextInput
 				v-model="contact"

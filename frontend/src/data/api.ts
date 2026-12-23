@@ -49,6 +49,9 @@ type Method = "GET" | "POST";
 
 const TRIES = 3;
 
+/** How many reads have failed. A load keeps its own error, so refresh.ts compares this to know that one did. */
+export let failedReads = 0;
+
 /**
  * Call the server: a whitelisted method by its dotted path, or a path under /api/. A GET sends *params* in
  * the query string, a POST as JSON with the CSRF token. Resolves with `message`, or `data` for /api/resource.
@@ -60,7 +63,10 @@ export async function call<T>(path: string, params: Params = {}, method: Method 
 		} catch (error) {
 			// Two members did the same thing at the same moment. The database saved nothing of this one, so it goes again.
 			const isDeadlock = error instanceof ApiError && error.type === "QueryDeadlockError";
-			if (!isDeadlock || attempt === TRIES) throw error;
+			if (!isDeadlock || attempt === TRIES) {
+				if (method === "GET") failedReads += 1;
+				throw error;
+			}
 			await new Promise((resolve) => setTimeout(resolve, 100 + Math.random() * 300));
 		}
 	}
