@@ -379,11 +379,15 @@ class TestWorkingAReply(FollowUpTestCase):
 				self.assert_blank(reply.name)
 				self.assertEqual(frappe.db.get_value("Eit Response", reply.name, "outcome"), "Withdrawn")
 
-	def test_a_leader_who_deletes_a_reply_leaves_no_copy(self):
+	def test_no_role_deletes_a_reply(self):
+		"""The church would never hear that it was taken back. Administrator can, and leaves no copy."""
 		reply = make_reply(message="hope", address="Oak Street", **BY_EMAIL)
-		with self.set_user(LEADER_USER):
-			frappe.get_doc("Eit Response", reply.name).add_tag("Call Maria")
-			frappe.delete_doc("Eit Response", reply.name)
+		for user in (LEADER_USER, SYSTEM_MANAGER_USER, MEMBER_A):
+			with self.subTest(user), self.set_user(user):
+				self.assertRaises(frappe.PermissionError, frappe.delete_doc, "Eit Response", reply.name)
+
+		frappe.get_doc("Eit Response", reply.name).add_tag("Call Maria")
+		frappe.delete_doc("Eit Response", reply.name)
 		self.assert_no_words(frappe.get_all("Deleted Document", {"deleted_name": reply.name}, ["data"]))
 		self.assertTrue(frappe.db.exists("Deleted Document", {"deleted_name": reply.name}))
 

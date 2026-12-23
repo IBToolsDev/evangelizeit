@@ -413,11 +413,9 @@ class TestAnotherSite(HandOverTestCase):
 			church.link(MEMBER_A)
 			reply = self.run_job(self.make_queued())
 			withdraw(reply.name)
-			with self.set_user(LEADER_USER):
-				self.assertRaises(frappe.ValidationError, frappe.delete_doc, "Eit Response", reply.name)
+			self.assertRaises(frappe.ValidationError, frappe.delete_doc, "Eit Response", reply.name)
 			self.run_job(reply)
-			with self.set_user(LEADER_USER):
-				frappe.delete_doc("Eit Response", reply.name)
+			frappe.delete_doc("Eit Response", reply.name)
 
 	def test_a_check_with_no_news_leaves_the_reply_as_it_is(self):
 		"""A new time on the row would stop a leader who edits the reply in the desk."""
