@@ -16,6 +16,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterator
 from unittest.mock import patch
+from urllib.parse import quote
 
 import frappe
 from frappe.automation.doctype.reminder.reminder import create_new_reminder
@@ -24,7 +25,7 @@ from frappe.custom.doctype.property_setter.property_setter import make_property_
 from frappe.desk.doctype.tag.tag import DocTags
 from frappe.desk.form import assign_to
 from frappe.desk.like import toggle_like
-from frappe.model import display_fieldtypes
+from frappe.model import display_fieldtypes, table_fields
 from frappe.model.meta import Meta
 from frappe.utils import add_days, now_datetime
 from frappe.utils.global_search import sync_global_search
@@ -101,7 +102,6 @@ KEPT_ROWS = {
 	"It has a reference beside this field, and goes by that.": {
 		"Automation Event Subscription.resume_queue",
 		"Communication.in_reply_to",
-		"Email Queue.communication",
 	},
 	"A file that somebody attached is no folder.": {"File.folder"},
 	"A reply is blank before Frappe writes this.": {"Deleted Document.deleted_name"},
@@ -174,17 +174,21 @@ def get_type_field(meta: Meta, name_field: str) -> str | None:
 	)
 
 
-def plant(table: str, type_field: str | None, doctype: str, name_field: str, name: str) -> str:
-	"""A row that names a record, with a text of its own in each field that takes one."""
+def plant(table: str, name: str, **values) -> str:
+	"""A row with a text of its own in each field that takes one."""
 	row = frappe.new_doc(table)
 	row.update({field.fieldname: get_value(field, name) for field in row.meta.fields if is_text(field)})
-	row.set(name_field, name)
-	if type_field:
-		row.set(type_field, doctype)
-
+	row.update(values)
 	row.set_new_name(force=True)
 	row.db_insert()
 	return row.name
+
+
+def plant_parent(table: str, name: str) -> dict[str, str]:
+	"""A record for a row of this child table, as the fields of the row that name it."""
+	of_table = {"options": table, "fieldtype": ("in", table_fields)}
+	doctype, fieldname = frappe.db.get_value("DocField", of_table, ["parent", "fieldname"])
+	return {"parenttype": doctype, "parentfield": fieldname, "parent": plant(doctype, name)}
 
 
 def is_text(field) -> bool:
@@ -248,6 +252,9 @@ class TestWholeDatabase(HandOverTestCase):
 		paths = {self.attach("Communication", email), self.attach("Communication", deleted)}
 		frappe.delete_doc("Communication", deleted, ignore_permissions=True)
 		send_email("Communication", email, **message)
+		# About a member, with a copy to the address by which Frappe adds an email to the form of the reply.
+		frappe.db.set_value("Email Account", {"default_outgoing": 1}, "enable_automatic_linking", 1)
+		send_email("User", MEMBER_A, cc=f"church+{quote(DOCTYPE)}={name}@example.com", **message)
 
 		answer = {
 			"sent_or_received": "Received",
@@ -404,10 +411,18 @@ class TestEveryFieldAndTable(HandOverTestCase):
 		self.assertEqual(set(left), get_kept_ways())
 
 	def plant_rows(self, doctype: str, name: str) -> list[tuple[str, str, str]]:
-		return [
-			(f"{table}.{name_field}", table, plant(table, type_field, doctype, name_field, name))
-			for table, type_field, name_field in get_ways_to_name(doctype)
-		]
+		"""(way, table, name) of a row for each way to name this record, and of the record that a child row is in."""
+		planted = []
+		for table, type_field, name_field in get_ways_to_name(doctype):
+			values = {name_field: name} | ({type_field: doctype} if type_field else {})
+			way = f"{table}.{name_field}"
+			if frappe.get_meta(table).istable:
+				values |= plant_parent(table, name)
+				planted.append((way, values["parenttype"], values["parent"]))
+
+			planted.append((way, table, plant(table, name, **values)))
+
+		return planted
 
 
 def get_kept_ways() -> set[str]:
