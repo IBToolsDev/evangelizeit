@@ -13,7 +13,11 @@ from rq.timeouts import JobTimeoutException
 from evangelizeit import connections
 from evangelizeit.api import follow_up
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
-from evangelizeit.evangelizeit.doctype.eit_response.eit_response import get_status_word, withdraw
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
+	EitResponse,
+	get_status_word,
+	withdraw,
+)
 from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import BY_EMAIL, make_reply
 from evangelizeit.jobs import hand_over
 from evangelizeit.jobs.follow_up import blank_closed_replies
@@ -430,6 +434,26 @@ class TestRun(HandOverTestCase):
 			self.assertEqual([reply.reload().hand_over for reply in replies], ["Queued", "Sent"])
 			self.log.assert_called_once()
 			self.assertNotIn("Maria", str(self.log.call_args_list))
+
+	def test_a_locked_reply_stops_the_clean_up_of_no_other(self):
+		"""A run holds the lock of the reply at which the church app hangs, longer than a query can wait."""
+		faults = [frappe.QueryTimeoutError]
+		blank = EitResponse.blank
+
+		def blank_or_wait(reply, **kwargs):
+			if faults:
+				raise faults.pop()
+			blank(reply, **kwargs)
+
+		with use_church_app():
+			replies = [self.run_job(self.make_queued()) for _ in range(2)]
+			for reply in replies:
+				reply.db_set(
+					{"status": "Closed", "handed_over_at": add_days(now_datetime(), -31)}, commit=True
+				)
+			with patch.object(EitResponse, "blank", blank_or_wait):
+				blank_closed_replies()
+			self.assertCountEqual([reply.reload().is_blank for reply in replies], [True, False])
 
 
 class TestAnotherSite(HandOverTestCase):

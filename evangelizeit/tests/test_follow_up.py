@@ -26,6 +26,7 @@ from evangelizeit.numbers import get_numbers
 from evangelizeit.roles import LEADER
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import PUSHES, use_fake_people
+from evangelizeit.tests.transactions import use_savepoints
 from evangelizeit.tests.users import (
 	DESK_LEADER_USER,
 	DESK_ROLE,
@@ -513,6 +514,7 @@ class TestJobs(FollowUpTestCase):
 					self.assertCountEqual(users, [LEADER_USER, NORTH_LEADER])
 
 	def test_a_closed_reply_has_no_details_after_30_days(self):
+		self.enterContext(use_savepoints())
 		old, new = (make_reply(message="hope", address="Oak Street", **BY_EMAIL) for _ in range(2))
 		with self.set_user(MEMBER_A):
 			for reply in (old, new):

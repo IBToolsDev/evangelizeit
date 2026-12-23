@@ -9,6 +9,7 @@ goes through Apple and Google.
 
 from collections import defaultdict
 from datetime import datetime, timedelta
+from functools import partial
 
 import frappe
 from frappe import N_, _
@@ -136,6 +137,9 @@ def send_notice(account, subject: str, lines: list[str], url: str) -> None:
 
 def blank_closed_replies() -> None:
 	"""Daily: a reply keeps the friend's details for 30 days after its church got them, or after it closed here."""
+	# Imported here: evangelizeit.jobs.hand_over imports this module.
+	from evangelizeit.jobs.hand_over import work_on
+
 	cutoff = add_days(now_datetime(), -KEEP_DAYS)
 	for name in frappe.get_all(
 		DOCTYPE,
@@ -143,11 +147,14 @@ def blank_closed_replies() -> None:
 		or_filters={"handed_over_at": ("<", cutoff), "closed_at": ("<", cutoff)},
 		pluck="name",
 	):
-		reply = frappe.get_doc(DOCTYPE, name, for_update=True)
-		kept_from = reply.handed_over_at if reply.hand_over == SENT else reply.closed_at
-		if reply.is_blank or not kept_from or kept_from >= cutoff:
-			continue
+		work_on(name, partial(blank_old, cutoff=cutoff))
 
-		reply.blank(keep_wants=True)
-		reply.status = CLOSED
-		reply.save(ignore_permissions=True)
+
+def blank_old(reply, cutoff: datetime) -> None:
+	kept_from = reply.handed_over_at if reply.hand_over == SENT else reply.closed_at
+	if reply.is_blank or not kept_from or kept_from >= cutoff:
+		return
+
+	reply.blank(keep_wants=True)
+	reply.status = CLOSED
+	reply.save(ignore_permissions=True)
