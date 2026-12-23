@@ -118,18 +118,35 @@ def check_reference(reference: str) -> None:
 
 
 def keep_once(reply) -> str:
-	"""Insert the reply and return its withdraw token. A second submit gets the token of the first one."""
-	savepoint = "eit_reply"
-	frappe.db.savepoint(savepoint)
+	"""Save the reply and return its withdraw token. A second submit gets the token of the first one."""
 	try:
 		reply.insert(ignore_permissions=True)
 	except frappe.DuplicateEntryError:
-		frappe.db.rollback(save_point=savepoint)
+		# All of it, because the failed insert left a lock on the reply that the first submit still changes.
+		frappe.db.rollback()
 		frappe.clear_messages()
-		# A locking read sees the row of a submit that was saved at the same moment.
-		return frappe.db.get_value("Eit Response", reply.name, "withdraw_token", for_update=True)
+		return frappe.db.get_value("Eit Response", reply.name, "withdraw_token")
 
+	# Before anything is asked. Whatever happens now, the leaders have the reply.
+	frappe.db.commit()
+	ask_church(reply)
 	return reply.withdraw_token
+
+
+def ask_church(reply) -> None:
+	"""The second step of a new reply. The friend sees nothing of a fault here."""
+	try:
+		reply.ask_church()
+		# Refused when somebody changed the reply since, such as the friend who took it back.
+		reply.save(ignore_permissions=True)
+		if reply.status == "Assigned":
+			reply.assign_to_sharer()
+
+		frappe.db.commit()
+	except Exception as error:
+		frappe.db.rollback()
+		frappe.clear_messages()
+		connections.log_fault("A new reply", error)
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])

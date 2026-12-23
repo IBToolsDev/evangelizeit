@@ -101,7 +101,9 @@ class EitResponse(Document):
 	def validate(self):
 		self.email = self.contact if is_email(self.contact) else None
 		if self.is_new():
-			self.start_hand_over()
+			if not self.flags.from_guest_page:
+				self.ask_church()
+
 			return
 
 		if not self.flags.ignore_permissions:
@@ -132,13 +134,8 @@ class EitResponse(Document):
 
 	def set_source(self) -> None:
 		"""The guest page names the sharer itself. A member adds replies only as the one who shares."""
-		if self.flags.from_guest_page:
-			self.church = connections.get_member_church(self.shared_by)
-		elif not is_leader():
-			self.shared_by = frappe.session.user
-			self.church = connections.get_member_church(self.shared_by)
-		else:
-			self.church = self.church or connections.get_member_church(self.shared_by or frappe.session.user)
+		if not self.flags.from_guest_page and not is_leader():
+			self.update({"shared_by": frappe.session.user, "church": None})
 
 	def check_first_name(self) -> None:
 		"""Without one, a reply counts as blanked. Frappe empties a name such as <Lydia> after this check."""
@@ -160,18 +157,18 @@ class EitResponse(Document):
 			self.church_news = 0
 
 	def start_follow_up(self) -> None:
-		"""The server sets the state of a new reply, whatever a request sends."""
+		"""The server sets the state of a new reply, whatever a request sends. It asks no other app."""
 		self.withdraw_token = frappe.generate_hash(length=32)
 		# Permission level 1: Frappe empties it in an insert by somebody who may not read it.
 		self.flags.ignore_permlevel_for_fields = ["withdraw_token"]
 		self.consented_at = now_datetime()
 		self.consent_method = self.consent_method or TOLD_A_MEMBER
-		self.status = "Assigned" if self.is_for_sharer else "Waiting"
+		self.status = "Waiting"
 		hours = frappe.db.get_single_value("Eit Settings", "first_contact_hours")
 		self.due_at = add_to_date(now_datetime(), hours=hours)
-		self.helper = self.shared_by if self.status == "Assigned" else None
 		self.hand_over = NOT_NEEDED
 		for fieldname in (
+			"helper",
 			"outcome",
 			"result_note",
 			"contacted_at",
@@ -184,6 +181,15 @@ class EitResponse(Document):
 			"hand_over_error",
 		):
 			self.set(fieldname, None)
+
+	def ask_church(self) -> None:
+		"""Whose reply this is, who answers it, and whether it goes to the church. A reply from a guest page
+		is saved before this (evangelizeit.api.guest)."""
+		self.church = self.church or connections.get_member_church(self.shared_by or self.owner)
+		if self.is_for_sharer:
+			self.update({"status": "Assigned", "helper": self.shared_by})
+
+		self.start_hand_over()
 
 	@property
 	def is_for_sharer(self) -> bool:

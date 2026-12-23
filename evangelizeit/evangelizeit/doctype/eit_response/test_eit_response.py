@@ -1,13 +1,14 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
+from evangelizeit.api import guest
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.evangelizeit.doctype.eit_response import eit_response
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import get_status_word, withdraw
@@ -34,7 +35,12 @@ def make_reply(from_guest_page: bool = True, **values):
 		}
 	)
 	reply.flags.from_guest_page = from_guest_page
-	return reply.insert(ignore_permissions=from_guest_page)
+	reply.insert(ignore_permissions=from_guest_page)
+	if from_guest_page:
+		with patch.multiple(frappe.db, commit=Mock(), rollback=Mock()):
+			guest.ask_church(reply)
+
+	return reply
 
 
 def get_open_todos(reply) -> list[str]:
@@ -124,10 +130,17 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 		self.assertEqual(reply.status, "Assigned")
 		self.assertEqual(get_open_todos(reply), [LEADER_USER])
 
-	def test_the_church_comes_from_the_sharer(self):
-		with use_fake_people(member_churches={MEMBER_A: "TEST-02"}):
+	def test_the_church_comes_from_the_sharer_or_from_the_leader_who_writes_the_reply_down(self):
+		with use_fake_people(member_churches={MEMBER_A: "TEST-02", LEADER_USER: "TEST-01"}):
 			self.assertEqual(make_reply().church, "TEST-02")
 			self.assertIsNone(make_reply(shared_by=None).church)
+			for values, church in (
+				({"shared_by": MEMBER_A}, "TEST-02"),
+				({"shared_by": None}, "TEST-01"),
+				({"shared_by": None, "church": "TEST-02"}, "TEST-02"),
+			):
+				with self.subTest(values=values), self.set_user(LEADER_USER):
+					self.assertEqual(make_reply(from_guest_page=False, **values).church, church)
 
 	def test_the_reply_of_someone_under_the_adult_age_is_whole_and_waits_for_the_leaders(self):
 		details = {

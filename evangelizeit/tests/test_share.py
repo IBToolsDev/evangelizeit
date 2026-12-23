@@ -14,12 +14,13 @@ from frappe.utils import add_to_date, now_datetime, set_request
 from frappe.utils.verified_command import get_signed_params
 from frappe.website.serve import get_response
 
-from evangelizeit import member, sharing
+from evangelizeit import connections, member, sharing
 from evangelizeit.api import guest, pages
 from evangelizeit.api.boot import get_member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
+from evangelizeit.tests.transactions import use_savepoints
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
 
 LIMIT = 100 * 1024
@@ -64,6 +65,8 @@ class ShareTestCase(IntegrationTestCase):
 		)
 		member.set_value(MEMBER_A, member.SHARE_KEY, KEY)
 		member.set_settings(MEMBER_A, safe_mode=False, name_on_links=True)
+		# A reply is saved before the church app hears of it.
+		self.enterContext(use_savepoints())
 
 	def open(self, path: str, **params) -> str:
 		"""The HTML that a guest gets."""
@@ -227,6 +230,48 @@ class TestReplyForm(ShareTestCase):
 			send(key="")
 			send(key="")
 		self.assertEqual(frappe.db.count("Eit Response", {"source": "Church link", "status": "Waiting"}), 2)
+
+	def test_a_reply_is_saved_before_anything_is_asked(self):
+		"""The leaders have it, whatever happens after that. The friend sees nothing of a fault."""
+
+		def break_down(user):
+			frappe.msgprint("The church app broke.")
+			raise frappe.QueryDeadlockError
+
+		reference = str(uuid4())
+		with (
+			patch.object(connections, "get_member_church", side_effect=break_down) as get_church,
+			patch.object(connections, "log_fault") as log_fault,
+			self.set_user("Guest"),
+		):
+			first = send(reference=reference)
+			self.assertEqual(frappe.local.message_log, [])
+			self.assertEqual(send(reference=reference), first)
+
+		reply = frappe.get_doc("Eit Response", reference)
+		self.assertEqual((reply.status, reply.church, reply.hand_over), ("Waiting", None, "Not needed"))
+		self.assertEqual(first["withdraw_link"], f"/g/withdraw/{reply.withdraw_token}")
+		log_fault.assert_called_once()
+		# The second submit asks nothing.
+		get_church.assert_called_once()
+
+	def test_a_reply_that_the_friend_deletes_meanwhile_stays_deleted(self):
+		"""A second submit already gave the friend the link, while the first one still asks for the church."""
+
+		def delete_now(user):
+			guest.withdraw_reply(frappe.get_last_doc("Eit Response").withdraw_token)
+			frappe.db.commit()
+
+		with (
+			patch.object(connections, "get_member_church", side_effect=delete_now),
+			patch.object(connections, "log_fault"),
+			self.set_user("Guest"),
+		):
+			send()
+
+		reply = frappe.get_last_doc("Eit Response")
+		self.assertEqual((reply.status, reply.outcome, reply.helper), ("Closed", "Withdrawn", None))
+		self.assertEqual(frappe.db.count("ToDo", {"reference_name": reply.name}), 0)
 
 	def test_a_program_gets_no_reply_in(self):
 		for reason, values in (
