@@ -353,14 +353,32 @@ class TestReplyForm(ShareTestCase):
 		others.assert_called_once()
 		self.assertFalse(frappe.db.exists("Comment", {"reference_name": reply.name}))
 
-	def test_the_withdraw_page_says_that_the_church_will_hear(self):
+	def test_the_withdraw_page_says_who_is_asked_to_delete_the_answer_too(self):
+		"""Only a church that has the answer or may have it, by name only when it is public."""
 		with use_fake_people(member_churches={MEMBER_A: "TEST-01"}):
 			link = send(contact="maria@example.com")["withdraw_link"]
-			frappe.get_last_doc("Eit Response").db_set({"hand_over": "Sent", "record_app": APP})
+			reply = frappe.get_last_doc("Eit Response")
+			html = self.open(link)
+			self.assertIn("Your name and everything you wrote will be deleted.", html)
+
+			reply.db_set({"hand_over": "Failed", "record_app": APP})
+			html = self.open(link)
+			self.assertIn("will be deleted here, and Test Church will be asked to delete it too.", html)
+
 			guest.withdraw_reply(link.split("/")[-1])
 			html = self.open(link)
-		self.assertIn("We will tell Test Church.", html)
-		self.assertIn("You can also tell them: Test Church, 555 0100", html)
+			self.assertIn("It is deleted here, and Test Church is asked to delete it too.", html)
+			self.assertIn("You can also tell them: Test Church, 555 0100", html)
+
+			reply.db_set("church", "TEST-02")
+			html = self.open(link)
+			self.assertIn("It is deleted here, and the church is asked to delete it too.", html)
+			self.assertNotIn("Test North", html)
+
+			reply.db_set("hand_over", "Withdrawn")
+			html = self.open(link)
+			self.assertIn("We keep nothing that you wrote.", html)
+			self.assertNotIn("asked", html)
 
 	def test_churches_near_a_friend_come_only_from_a_connected_finder(self):
 		button = "Find a church near you"
