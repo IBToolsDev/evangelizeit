@@ -102,6 +102,14 @@ class TestRetention(IntegrationTestCase):
 		self.assertTrue(frappe.db.exists("Eit Response", new))
 		self.assertFalse(frappe.db.exists("Deleted Document", {"deleted_name": old}))
 
+	def test_an_old_reply_stays_until_the_church_knows_that_it_was_withdrawn(self):
+		name = make_old("Eit Response", {"first_name": "Test Old", "wants": "pray"}, 800)
+		frappe.db.set_value("Eit Response", name, "hand_over", "Withdrawing")
+
+		EitResponse.clear_old_logs(730)
+
+		self.assertTrue(frappe.db.exists("Eit Response", name))
+
 	def test_old_door_visits_go_and_new_ones_stay(self):
 		area = frappe.get_doc({"doctype": "Eit Area", "area_name": "Test Area"}).insert().name
 		visit = {"area": area, "door_key": "Test Elm Street 4", "outcome": "No answer"}

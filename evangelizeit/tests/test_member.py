@@ -96,3 +96,24 @@ class TestMemberSettings(IntegrationTestCase):
 
 		self.assertFalse(member.get_settings(address)["has_started"])
 		self.assertIsNone(member.get_share_key(address))
+
+	def test_the_settings_go_with_a_login_that_gets_a_new_address(self):
+		"""When two logins become one, the one that stays keeps what it has."""
+		old, new, other = (f"eit-moves-{number}@example.com" for number in range(3))
+		make_user(old, "Eunice")
+		member.set_settings(old, people_per_day=3, safe_mode=True)
+		share_key = member.new_share_key(old)
+
+		frappe.rename_doc("User", old, new, force=True)
+		settings = member.get_settings(new)
+		self.assertEqual((settings["people_per_day"], settings["safe_mode"]), (3, True))
+		self.assertEqual(member.get_share_key(new), share_key)
+
+		make_user(other, "Eunice")
+		member.set_settings(other, people_per_day=5)
+		frappe.rename_doc("User", new, other, force=True, merge=True)
+		settings = member.get_settings(other)
+		self.assertEqual((settings["people_per_day"], settings["safe_mode"]), (5, True))
+		self.assertEqual(member.get_share_key(other), share_key)
+		left = {"parent": ("in", (old, new)), "defkey": member.EVERY_KEY}
+		self.assertFalse(frappe.db.exists("DefaultValue", left))

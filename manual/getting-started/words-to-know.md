@@ -13,7 +13,7 @@ sidebar_position: 4
 
 - **Next step**: what you plan to do for a friend, and on which day.
 
-- **Leader**: someone with the Evangelism Leader role, such as your pastor. Leaders see every reply in Follow-up, plan the visits and see the church's totals. The app also calls them the **follow-up team**.
+- **Leader**: someone with the Evangelism Leader role, such as your pastor. Leaders see the replies of their church in Follow-up, plan the visits and see the church's totals. The app also calls them the **follow-up team**.
 
 - **Church link**: a link to a page that names no member. Its replies go to the follow-up team.
 

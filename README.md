@@ -60,24 +60,27 @@ Evangelizeit is complete on a site with only Frappe and Evangelizeit. Replies st
 reminders go out by email, and the whole site counts as one church.
 
 If your church also uses Churchit or Missionsit, connecting them takes a tap or two, in the app under
-your name or in the desk in **Eit Settings**. Every connection stays off until someone turns it on.
+your name or in the desk in **Eit Settings**. Each connection has a switch of its own, and stays off until
+a leader or a System Manager turns it on.
 
 | App | What you get when you connect it |
 | --- | --- |
-| [Churchit](https://churchit.app) | After the first contact, each friend who replied arrives in your church's follow-up as a Connection Card, and leaders see the replies of their own church. |
+| [Churchit](https://churchit.app) | After the first contact, a friend who replied can go on to your church office as a Connection Card, so the office can plan the next steps. |
 | [Missionsit](https://github.com/IBToolsDev/missionsit) | Your own totals show on the Missionsit Outreach page, and a guest page can show churches near your friend. |
 
 Your church's Churchit can be on this site or on a website of its own. If it's on its own website, enter
 its address in the app and sign in there. The church office approves the connection once, and after that
-each member can link their own account. When both apps are on one site, reminders can also come as phone
-notifications, and members find Evangelizeit in the menu of the Churchit member app.
+each member can link their own account. When both apps are on one site, Evangelizeit also knows the church of
+each member, so leaders see the replies of their own church, and members
+find Evangelizeit in the menu of the Churchit member app. Once you connect the apps, reminders can also come
+as phone notifications.
 
 ## Install
 
 Evangelizeit is a [Frappe Framework](https://frappe.io/framework) app. It needs Frappe 16.50 or later. On
 a live site, use 16.55 or later: before that, a page can show a server error when many people sign in at
-the same moment. The build makes the member app, so the server needs Node and Yarn, as for every Frappe
-app with a front end.
+the same moment, and after an app was uninstalled, some people may not be able to sign in. The build makes
+the member app, so the server needs Node and Yarn, as for every Frappe app with a front end.
 
 If the site has Churchit, update Churchit too. Evangelizeit works next to an older Churchit, but the two don't
 connect.

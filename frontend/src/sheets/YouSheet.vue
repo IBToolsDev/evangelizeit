@@ -19,6 +19,9 @@
 			</ul>
 			<p class="mt-5 text-base-medium text-ink-gray-6">{{ __("You") }}</p>
 		</template>
+		<p v-if="isMinorMember" class="px-2 pb-2 pt-1 text-p-base text-ink-gray-6">
+			{{ __("Your church says that you are under {0}. The church office can change that.", [boot.member.adult_age]) }}
+		</p>
 		<div class="mt-1 grid gap-1">
 			<Switch
 				:model-value="boot.member.reminders_on"
@@ -78,7 +81,7 @@
 				icon="lucide-id-card"
 				:disabled="isSafeMode"
 				:label="__('Show my first name on my links')"
-				:description="__('“Shared by {0}” under a page you send', [boot.user.first_name])"
+				:description="boot.user.first_name ? __('“Shared by {0}” under a page you send', [boot.user.first_name]) : __('Your account has no first name yet')"
 				@update:model-value="(value: boolean) => save({ name_on_links: value })"
 			/>
 		</div>

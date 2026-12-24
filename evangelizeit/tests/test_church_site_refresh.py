@@ -9,12 +9,17 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import now_datetime
 
-from evangelizeit import connections, member
+from evangelizeit import connections
 from evangelizeit.jobs import church_sites
 from evangelizeit.jobs.church_sites import refresh
 from evangelizeit.tests.fake_church_site import FakeChurchSite, make_contact, remove_site
-from evangelizeit.tests.test_church_sites import FRIEND_DATA, TWO_CHURCHES, ChurchSiteTestCase
-from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B
+from evangelizeit.tests.test_church_sites import (
+	FRIEND_DATA,
+	TWO_CHURCHES,
+	ChurchSiteTestCase,
+	send_reply,
+)
+from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_user
 
 GET_CONNECTION = "ibt_people.get_connection"
 GET_MEMBERS = "ibt_people.get_members"
@@ -84,12 +89,32 @@ class TestSites(ChurchSiteTestCase):
 			self.assertEqual(connections.get_church_title(church.id("CHR-02")), "Grace North")
 			self.assertFalse(connections.can_hand_over(church.id("CHR-02")))
 
+	def test_a_church_that_is_not_public_any_more(self):
+		with FakeChurchSite() as church:
+			self.assertEqual(connections.get_public_church_title(church.id("CHR-01")), "Grace Church")
+			church.not_public = {"CHR-01"}
+			refresh()
+			self.assertIsNone(connections.get_public_church_title(church.id("CHR-01")))
+
 	def test_the_adult_age_follows_the_people_settings_of_the_church(self):
 		with FakeChurchSite() as church:
 			self.assertEqual(connections.get_adult_age(church.id("CHR-01")), 18)
 			church.adult_age = 21
 			refresh()
 			self.assertEqual(connections.get_adult_age(church.id("CHR-01")), 21)
+
+	def test_what_the_church_website_does_not_say_stays(self):
+		"""An older or a newer one can leave out a key."""
+		with FakeChurchSite(churches=TWO_CHURCHES) as church:
+			church.adult_age = 21
+			refresh()
+			churches = connections.get_churches()
+			church.get_connection = lambda data: {"status": "Approved"}
+			refresh()
+			self.assertEqual((get_value(church), get_value(church, "title")), ("Connected", "Grace Church"))
+			self.assertEqual(connections.get_adult_age(church.id("CHR-01")), 21)
+			self.assertEqual(connections.get_churches(), churches)
+			self.assertIsNone(get_value(church, "last_error"))
 
 	def test_it_never_sets_the_site_church(self):
 		with FakeChurchSite():
@@ -249,21 +274,21 @@ class TestMembers(ChurchSiteTestCase):
 			refresh()
 			self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
 
-	def test_facts_that_cannot_be_right_change_nothing(self):
-		with FakeChurchSite() as church:
-			link = church.link(MEMBER_A)
-			for wrong in ({"age_status": "17"}, {"church": "other/CHR-01"}, {"leader_churches": None}):
+	def test_facts_that_cannot_be_right_spoil_no_other(self):
+		with FakeChurchSite(churches=TWO_CHURCHES) as church:
+			links = [church.link(MEMBER_A, age="minor"), church.link(MEMBER_B, age="minor")]
+			for link in links:
 				link.db_set("checked_at", None)
-				church.members[link.member_key] = {
-					"church": "CHR-01",
-					"age_status": "adult",
-					"leader_churches": [],
-					**wrong,
-				}
-				with self.subTest(wrong=wrong):
-					refresh()
-					self.assertEqual(connections.get_age_status(MEMBER_A), "adult")
-					self.assertEqual(get_value(church, "last_error"), "answer")
+
+			wrong = {"church": "other/CHR-01", "age_status": "17", "leader_churches": None}
+			right = {"church": "CHR-02", "age_status": "adult", "leader_churches": []}
+			church.members = {links[0].member_key: wrong, links[1].member_key: right}
+			refresh()
+			self.assertIsNone(connections.get_member_church(MEMBER_A))
+			self.assertEqual(connections.get_age_status(MEMBER_A), "minor")
+			self.assertEqual(connections.get_member_church(MEMBER_B), church.id("CHR-02"))
+			self.assertEqual(connections.get_age_status(MEMBER_B), "adult")
+			self.assertIsNone(get_value(church, "last_error"))
 
 	def test_a_link_that_changed_during_the_call_stays(self):
 		with FakeChurchSite() as church:
@@ -292,18 +317,33 @@ class TestMembers(ChurchSiteTestCase):
 			self.assertFalse(frappe.db.exists(connections.LINK, link.name))
 			self.assertEqual(church.members, {})
 
+	def test_a_login_that_stays_keeps_its_own_link(self):
+		"""Two logins become one. Two links would stop the job, and either could tell the age."""
+		for church_id in ("CHR-01", None):
+			stays, goes = (make_user(f"eit-joins-{number}@example.com", "Eunice") for number in range(2))
+			with self.subTest(church_id=church_id), FakeChurchSite(churches=TWO_CHURCHES) as church:
+				if church_id:
+					church.link(stays, church=church_id)
+				church.link(goes, church="CHR-02", age="minor")
+				frappe.rename_doc("User", goes, stays, force=True, merge=True)
+
+				church.link(MEMBER_A)
+				frappe.db.set_value(connections.LINK, {"site": church.host}, "checked_at", None)
+				refresh()
+				kept = frappe.get_all(connections.LINK, {"user": stays}, pluck="church")
+				self.assertEqual(kept, [church.id(church_id or "CHR-02")])
+				self.assertEqual(connections.get_age_status(stays), "adult" if church_id else "minor")
+
 	def test_the_job_logs_no_friend_data_and_no_secret(self):
 		with FakeChurchSite() as church:
 			link = church.link(MEMBER_A)
 			link.db_set("checked_at", None)
-			connections.receive_contact(make_contact(church.id("CHR-01")))
-			before = frappe.get_all("Error Log", pluck="name")
+			send_reply(make_contact(church.id("CHR-01")))
 			church.refuse = "SignatureRefused"
 			refresh()
-			logs = frappe.get_all("Error Log", {"name": ("not in", before)}, ["method", "error", "metadata"])
 
-		text = frappe.as_json(logs)
-		self.assertTrue(logs)
+		self.log.assert_called()
+		text = str(self.log.call_args_list)
 		for value in (*FRIEND_DATA, church.key, church.site_id, link.member_key):
 			self.assertNotIn(value, text)
 
@@ -315,4 +355,4 @@ class TestAlone(ChurchSiteTestCase):
 			refresh()
 
 		send.assert_not_called()
-		self.assertIsNone(member.get_value(MEMBER_A, member.AGE))
+		self.assertIsNone(connections.get_age_status(MEMBER_A))

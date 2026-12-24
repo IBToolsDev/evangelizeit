@@ -9,6 +9,7 @@
   "first_name",
   "last_name",
   "contact",
+  "email",
   "address",
   "language",
   "column_break_wants",
@@ -45,8 +46,7 @@
   "handed_over_at",
   "withdraw_asked_at",
   "column_break_record",
-  "record_type",
-  "record",
+  "record_app",
   "hand_over_error"
  ],
  "fields": [
@@ -67,6 +67,15 @@
    "fieldname": "contact",
    "fieldtype": "Data",
    "label": "Phone or Email"
+  },
+  {
+   "description": "The address in Phone or Email. Frappe finds the replies of a person by this field.",
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Email",
+   "options": "Email",
+   "read_only": 1
   },
   {
    "fieldname": "address",
@@ -100,6 +109,7 @@
    "label": "Consent"
   },
   {
+   "default": "Told a member",
    "description": "How the friend agreed: on the page, or in person to a member.",
    "fieldname": "consent_method",
    "fieldtype": "Select",
@@ -135,10 +145,13 @@
    "label": "Church News"
   },
   {
-   "description": "Opens the page at /g/withdraw/<token> where the friend withdraws the reply.",
+   "description": "Opens the page at /g/withdraw/<token> where the friend withdraws the reply. No role has level 1, so nobody reads or prints it.",
    "fieldname": "withdraw_token",
    "fieldtype": "Data",
+   "hidden": 1,
    "label": "Withdraw Token",
+   "no_copy": 1,
+   "permlevel": 1,
    "read_only": 1,
    "search_index": 1
   },
@@ -178,7 +191,7 @@
    "options": "User"
   },
   {
-   "description": "The church that the reply goes to, as the people provider names it. Empty on a site with one church.",
+   "description": "The ID of the church that the reply goes to. For a church website it begins with the address of that website. With a church app on this site, a reply with no church, or with one that is gone, belongs to the main church.",
    "fieldname": "church",
    "fieldtype": "Data",
    "in_standard_filter": 1,
@@ -289,17 +302,10 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "The doctype of the record that the hand-over made in the people app.",
-   "fieldname": "record_type",
+   "description": "The app on this site or the church website that has the reply, or may have it.",
+   "fieldname": "record_app",
    "fieldtype": "Data",
-   "label": "Record Type",
-   "read_only": 1
-  },
-  {
-   "description": "The name of the record that the hand-over made in the people app.",
-   "fieldname": "record",
-   "fieldtype": "Data",
-   "label": "Record",
+   "label": "Handed Over To",
    "read_only": 1
   },
   {
@@ -311,16 +317,15 @@
   }
  ],
  "links": [],
- "modified": "2026-12-22 19:50:47.000000",
+ "modified": "2026-12-23 23:54:11.000000",
  "modified_by": "Administrator",
- "module": "EvangelizeIT",
+ "module": "Evangelizeit",
  "name": "Eit Response",
  "naming_rule": "UUID",
  "owner": "Administrator",
  "permissions": [
   {
    "create": 1,
-   "delete": 1,
    "email": 1,
    "export": 1,
    "print": 1,
@@ -331,7 +336,6 @@
   },
   {
    "create": 1,
-   "delete": 1,
    "print": 1,
    "read": 1,
    "report": 1,

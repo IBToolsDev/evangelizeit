@@ -14,13 +14,8 @@ from frappe.utils import get_fullname, get_system_timezone
 from frappe.utils.jinja_globals import is_rtl
 
 from evangelizeit import member, sharing
-from evangelizeit.connections import (
-	get_adult_age,
-	get_age_status,
-	get_connection_states,
-	get_member_church,
-	get_palette_style,
-)
+from evangelizeit.connection_states import get_connection_states
+from evangelizeit.connections import get_adult_age, get_age_status, get_member_church, get_palette_style
 from evangelizeit.roles import SYSTEM_MANAGER, is_leader, is_page_editor
 
 
@@ -55,12 +50,12 @@ def get_boot() -> dict:
 
 
 def get_user(user: str) -> dict:
-	values = frappe.get_cached_value("User", user, ("first_name", "user_image"), as_dict=True)
 	return {
 		"name": user,
-		"first_name": values.first_name,
+		"key": member.get_person_key(user),
+		"first_name": member.get_first_name(user),
 		"full_name": get_fullname(user),
-		"image": values.user_image,
+		"image": frappe.get_cached_value("User", user, "user_image"),
 	}
 
 

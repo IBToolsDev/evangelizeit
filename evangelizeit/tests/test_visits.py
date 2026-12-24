@@ -14,14 +14,16 @@ from frappe.utils import add_days, today
 from evangelizeit.api import follow_up, visits
 from evangelizeit.evangelizeit.doctype.eit_area.eit_area import get_door_key, get_team_members
 from evangelizeit.evangelizeit.doctype.eit_do_not_visit.eit_do_not_visit import get_door_record_name
+from evangelizeit.member import get_person_key
 from evangelizeit.roles import LEADER
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import (
 	LEADER_USER,
 	MEMBER_A,
 	MEMBER_B,
 	NORTH_LEADER,
 	SYSTEM_MANAGER_USER,
+	get_person_keys,
 	make_test_users,
 	make_user,
 )
@@ -36,7 +38,7 @@ def ago(minutes: int = 0) -> str:
 
 
 def make_team(members: list[str]) -> str:
-	return visits.save_team(f"Team {uuid4().hex[:8]}", members, is_new=True)
+	return visits.save_team(f"Team {uuid4().hex[:8]}", get_person_keys(*members), is_new=True)
 
 
 def make_area(street: str, team: str, first: int = 1, last: int = 9, **values) -> str:
@@ -319,8 +321,8 @@ class TestWhoSeesWhat(VisitsCase):
 			lambda: visits.get_area_form(area),
 			lambda: visits.save_area("Test", TOWN, [], area=area),
 			lambda: visits.delete_area(area),
-			lambda: visits.save_team(self.team, [MEMBER_A, OUTSIDER]),
-			lambda: visits.assign_area(area, [MEMBER_A], today()),
+			lambda: visits.save_team(self.team, get_person_keys(MEMBER_A, OUTSIDER)),
+			lambda: visits.assign_area(area, get_person_keys(MEMBER_A), today()),
 		)
 		for call in calls:
 			with self.assertRaises(frappe.PermissionError):
@@ -339,7 +341,7 @@ class TestSeveralChurches(VisitsCase):
 		super().setUp()
 		people = {LEADER_USER: "TEST-01", MEMBER_A: "TEST-01", NORTH_LEADER: "TEST-02", MEMBER_B: "TEST-02"}
 		leaders = {LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-02"]}
-		self.enterContext(use_fake_provider(member_churches=people, leader_churches=leaders))
+		self.enterContext(use_fake_people(member_churches=people, leader_churches=leaders))
 
 	def test_a_leader_works_the_areas_of_their_own_church(self):
 		street = "Test Cedar Street"
@@ -359,7 +361,7 @@ class TestSeveralChurches(VisitsCase):
 			lambda: visits.get_area_form(area),
 			lambda: visits.save_area("Mine", TOWN, [], area=area, church="TEST-02"),
 			lambda: doc.save(),
-			lambda: visits.assign_area(area, [MEMBER_A], today()),
+			lambda: visits.assign_area(area, get_person_keys(MEMBER_A), today()),
 			lambda: visits.delete_area(area),
 			lambda: knock(area, street, 3, "No answer"),
 		)
@@ -384,7 +386,7 @@ class TestSeveralChurches(VisitsCase):
 	def test_a_leader_in_a_team_of_another_church_only_walks_its_area(self):
 		area = make_area("Test Aspen Street", self.team, church="TEST-01")
 		frappe.set_user("Administrator")
-		visits.save_team(self.team, [MEMBER_A, NORTH_LEADER])
+		visits.save_team(self.team, get_person_keys(MEMBER_A, NORTH_LEADER))
 
 		frappe.set_user(NORTH_LEADER)
 
@@ -414,8 +416,8 @@ class TestSeveralChurches(VisitsCase):
 		self.assertTrue(form["needs_church"])
 		self.assertEqual([church["church"] for church in form["churches"]], ["TEST-01"])
 		people = {person["user"] for person in form["people"]}
-		self.assertIn(MEMBER_A, people)
-		self.assertNotIn(MEMBER_B, people)
+		self.assertIn(get_person_key(MEMBER_A), people)
+		self.assertNotIn(get_person_key(MEMBER_B), people)
 		teams = {team["name"] for team in form["teams"]}
 		self.assertIn(self.team, teams)
 		self.assertNotIn(self.other_team, teams)
@@ -423,9 +425,9 @@ class TestSeveralChurches(VisitsCase):
 		with self.assertRaises(frappe.PermissionError):
 			make_area("Test Olive Street", self.team, church="TEST-02")
 		with self.assertRaises(frappe.PermissionError):
-			visits.save_team(self.other_team, [MEMBER_A])
+			visits.save_team(self.other_team, get_person_keys(MEMBER_A))
 		with self.assertRaises(frappe.ValidationError):
-			visits.save_team(self.team, [MEMBER_A, MEMBER_B])
+			visits.save_team(self.team, get_person_keys(MEMBER_A, MEMBER_B))
 
 	def test_a_team_of_two_churches_shows_everyone_in_it(self):
 		frappe.set_user("Administrator")
@@ -434,8 +436,8 @@ class TestSeveralChurches(VisitsCase):
 		frappe.set_user(LEADER_USER)
 		form = visits.get_area_form()
 
-		self.assertIn({"name": team, "members": [MEMBER_A, MEMBER_B]}, form["teams"])
-		self.assertIn(MEMBER_B, [person["user"] for person in form["people"]])
+		self.assertIn({"name": team, "members": get_person_keys(MEMBER_A, MEMBER_B)}, form["teams"])
+		self.assertIn(get_person_key(MEMBER_B), [person["user"] for person in form["people"]])
 
 
 class TestMyVisits(VisitsCase):
@@ -443,9 +445,11 @@ class TestMyVisits(VisitsCase):
 		area = make_area("Test Laurel Street", self.team)
 		make_area("Test Myrtle Street", self.team)
 		with self.assertRaises(frappe.ValidationError):
-			visits.assign_area(area, [OUTSIDER], today())
+			visits.assign_area(area, get_person_keys(OUTSIDER), today())
 
-		visits.assign_area(area, [MEMBER_A], add_days(today(), 3), "Meet at the church parking lot")
+		visits.assign_area(
+			area, get_person_keys(MEMBER_A), add_days(today(), 3), "Meet at the church parking lot"
+		)
 		reply = make_visit_reply(MEMBER_A)
 		frappe.set_user(MEMBER_A)
 		mine = visits.get_my_visits()
@@ -473,23 +477,23 @@ class TestMyVisits(VisitsCase):
 		self.addCleanup(frappe.db.set_value, "User", OUTSIDER, "enabled", 1)
 
 		members = next(row["members"] for row in visits.get_area_form()["teams"] if row["name"] == team)
-		self.assertEqual(members, [MEMBER_A])
-		visits.save_team(team, [*members, MEMBER_B])
+		self.assertEqual(members, get_person_keys(MEMBER_A))
+		visits.save_team(team, [*members, get_person_key(MEMBER_B)])
 
 		self.assertEqual(get_team_members(team), [MEMBER_A, MEMBER_B])
 
 	def test_a_member_who_leaves_the_team_loses_the_assignment(self):
 		area = make_area("Test Hazel Street", self.team)
-		visits.assign_area(area, [MEMBER_A], today())
+		visits.assign_area(area, get_person_keys(MEMBER_A), today())
 
-		visits.save_team(self.team, [MEMBER_B])
+		visits.save_team(self.team, get_person_keys(MEMBER_B))
 
 		frappe.set_user(MEMBER_A)
 		self.assertEqual(visits.get_my_visits()["areas"], [])
 
 	def test_a_deleted_area_leaves_no_assignment_behind(self):
 		area = make_area("Test Juniper Street", self.team)
-		visits.assign_area(area, [MEMBER_A], today())
+		visits.assign_area(area, get_person_keys(MEMBER_A), today())
 
 		# Frappe deletes the ToDos of a deleted record in a job, and the member may open Visits before it runs.
 		with patch("frappe.model.delete_doc.delete_dynamic_links"):
@@ -503,22 +507,22 @@ class TestMyVisits(VisitsCase):
 		area = make_area("Test Rose Street", self.team)
 		note = "Meet at <Joe's> at 10 & bring tracts"
 		for _round in range(2):
-			visits.assign_area(area, [MEMBER_A], today(), note)
+			visits.assign_area(area, get_person_keys(MEMBER_A), today(), note)
 			self.assertEqual(visits.get_area_form(area)["area"]["assignment"]["note"], note)
 
 		visits.delete_area(area)
 
 	def test_a_new_day_replaces_the_old_one_and_no_day_clears_it(self):
 		area = make_area("Test Spruce Street", self.team)
-		visits.assign_area(area, [MEMBER_A], today())
-		visits.assign_area(area, [MEMBER_A], add_days(today(), 7))
+		visits.assign_area(area, get_person_keys(MEMBER_A), today())
+		visits.assign_area(area, get_person_keys(MEMBER_A), add_days(today(), 7))
 
 		self.assertEqual(
 			visits.get_area_form(area)["area"]["assignment"],
-			{"on": str(add_days(today(), 7)), "note": "", "users": [MEMBER_A]},
+			{"on": str(add_days(today(), 7)), "note": "", "users": get_person_keys(MEMBER_A)},
 		)
 
-		visits.assign_area(area, [MEMBER_A], None)
+		visits.assign_area(area, get_person_keys(MEMBER_A), None)
 		self.assertIsNone(visits.get_area_form(area)["area"]["assignment"])
 
 
@@ -559,5 +563,5 @@ def make_visit_reply(assignee: str) -> str:
 			"consent_method": "Told a member",
 		}
 	).insert()
-	follow_up.assign(reply.name, assignee)
+	follow_up.assign(reply.name, get_person_key(assignee))
 	return reply.name

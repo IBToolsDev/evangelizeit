@@ -4,7 +4,8 @@
 """Visits: a member's areas and doors, and the leader's areas and teams.
 
 The door rules live in the controllers of Eit Area, Eit Door Visit and Eit Do Not Visit, so they also
-hold for REST and the desk. A phone can send a door visit twice, so add_visit is safe to repeat.
+hold for REST and the desk. A phone can send a door visit twice, so add_visit is safe to repeat. A person
+is a key here, never a login (evangelizeit.member).
 """
 
 from datetime import datetime
@@ -13,10 +14,10 @@ from zoneinfo import ZoneInfo
 import frappe
 from frappe import _
 from frappe.permissions import has_permission
-from frappe.utils import add_days, cint, get_fullname, get_system_timezone, getdate, today
+from frappe.utils import add_days, cint, get_system_timezone, getdate, today
 
 from evangelizeit import connections
-from evangelizeit.api.follow_up import NOT_A_MEMBER, is_in_church
+from evangelizeit.api.follow_up import is_in_church
 from evangelizeit.evangelizeit.doctype.eit_area.eit_area import (
 	get_refused_keys,
 	get_street_doors,
@@ -26,6 +27,7 @@ from evangelizeit.evangelizeit.doctype.eit_do_not_visit.eit_do_not_visit import 
 	LIFTED,
 	get_door_record_name,
 )
+from evangelizeit.member import get_names, get_person_key, get_users_by_key
 from evangelizeit.roles import is_leader
 
 # A walk that was not finished stays on Visits for a week.
@@ -52,6 +54,7 @@ def get_my_visits() -> dict:
 		fields=["reference_name", "date", "description", "assigned_by"],
 		order_by="date asc, creation asc",
 	)
+	names = get_names({todo.assigned_by for todo in todos})
 	areas = []
 	for todo in todos:
 		area = frappe.get_doc("Eit Area", todo.reference_name)
@@ -61,7 +64,7 @@ def get_my_visits() -> dict:
 		assignment = {
 			"on": str(todo.date),
 			"note": area.get_note(todo.description),
-			"planned_by": get_fullname(todo.assigned_by),
+			"planned_by": names.get(todo.assigned_by, ""),
 		}
 		areas.append(get_pack(area, assignment))
 
@@ -259,38 +262,34 @@ def get_area_form(area: str | None = None) -> dict:
 		"area": doc and get_form_values(doc),
 		"churches": get_church_options(doc),
 		"needs_church": connections.get_leader_churches(frappe.session.user) is not None,
-		"teams": [{"name": team, "members": members} for team, members in teams.items()],
-		"people": [{"user": user, "full_name": full_name or user} for user, full_name in people.items()],
+		"teams": [
+			{"name": team, "members": [*map(get_person_key, members)]} for team, members in teams.items()
+		],
+		"people": [
+			{"user": get_person_key(user), "full_name": name} for user, name in get_names(people).items()
+		],
 	}
 
 
-def get_choices(chosen_team: str | None = None) -> tuple[dict[str, list[str]], dict[str, str]]:
-	"""The teams with their members, and the people by name, that the leader can choose from.
+def get_choices(chosen_team: str | None = None) -> tuple[dict[str, list[str]], list[str]]:
+	"""The teams with their members, and the people, that the leader can choose from.
 
 	A leader of some churches gets the people of those churches, the teams that one of them is in, and the
-	team that the area has now. The others in such a team can be chosen too.
+	team that the area has now. The others in such a team can be chosen too, also Administrator.
 	"""
-	users = dict(
-		frappe.get_all(
-			"User",
-			filters={"enabled": 1, "name": ("not in", NOT_A_MEMBER)},
-			fields=["name", "full_name"],
-			order_by="full_name asc",
-			as_list=True,
-		)
-	)
+	filters = {"enabled": 1, "name": ("!=", "Guest")}
+	users = frappe.get_all("User", filters, pluck="name", order_by="full_name asc")
+	enabled = set(users)
 	churches = connections.get_leader_churches(frappe.session.user)
-	own = {
-		user for user in users if churches is None or any(is_in_church(user, church) for church in churches)
-	}
+	own = {user for user in users if churches is None or is_in_church(user, churches)} - {"Administrator"}
 	teams = {}
 	for team in frappe.get_all("User Group", pluck="name", order_by="name asc"):
-		members = [user for user in get_team_members(team) if user in users or user == "Administrator"]
+		members = [user for user in get_team_members(team) if user in enabled]
 		if churches is None or team == chosen_team or own.intersection(members):
 			teams[team] = members
 
 	known = own.union(*teams.values())
-	return teams, {user: full_name for user, full_name in users.items() if user in known}
+	return teams, [user for user in users if user in known]
 
 
 def get_form_values(area) -> dict:
@@ -305,7 +304,7 @@ def get_form_values(area) -> dict:
 		"assignment": {
 			"on": assignments[0]["on"],
 			"note": assignments[0]["note"],
-			"users": [assignment["user"] for assignment in assignments],
+			"users": [get_person_key(assignment["user"]) for assignment in assignments],
 		}
 		if assignments
 		else None,
@@ -368,13 +367,15 @@ def save_team(team: str, members: list[str], is_new: bool = False) -> str:
 	"""Make a team (a User Group), or change its members."""
 	check_leader()
 	team = team.strip()
-	members = list(dict.fromkeys(members))
 	if not team or not members:
 		frappe.throw(_("Give the team a name and at least one member."))
 
 	teams, people = get_choices()
-	if set(members) - set(people) - {"Administrator"}:
+	users = get_users_by_key(people)
+	if set(members) - set(users):
 		frappe.throw(_("Choose members from the list."))
+
+	members = [users[key] for key in dict.fromkeys(members)]
 
 	if is_new and frappe.db.exists("User Group", team):
 		frappe.throw(_("There is a team with this name already."), frappe.DuplicateEntryError)
@@ -400,7 +401,9 @@ def assign_area(area: str, users: list[str], on: str | None = None, note: str = 
 	"""Give an area to members of its team for one day. With no day, nobody has it."""
 	check_leader()
 	doc = get_checked_area(area, "write")
-	doc.assign(users, str(getdate(on)) if on else None, note)
+	members = get_users_by_key(doc.get_team_members())
+	# The key of somebody else gives None, which assign refuses.
+	doc.assign([members.get(key) for key in users], str(getdate(on)) if on else None, note)
 
 
 def check_leader() -> None:

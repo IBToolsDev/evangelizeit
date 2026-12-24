@@ -3,7 +3,7 @@ title: How Connections Work
 emoji: 🧩
 sidebar_position: 1
 ---
-Evangelizeit works on its own. If your church also uses Churchit or Missionsit, two other free apps, they can work together. A connection is off until a leader or a System Manager turns it on, and you can turn it off at any time. While it's off, Evangelizeit sends nothing new to that app.
+Evangelizeit works on its own. If your church also uses Churchit or Missionsit, two other free apps, they can work together. Each connection has a switch of its own, which is off until a leader or a System Manager turns it on. You can turn it off at any time. While it's off, Evangelizeit sends nothing new to that app.
 
 | App | What you get |
 | --- | --- |

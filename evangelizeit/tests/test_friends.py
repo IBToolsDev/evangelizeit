@@ -11,6 +11,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, today
 
 from evangelizeit.api import friends, logs
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import withdraw
 from evangelizeit.tests.users import MEMBER_A, MEMBER_B, make_test_users
 
 
@@ -72,6 +73,16 @@ class TestFriendEndpoints(IntegrationTestCase):
 			friends.update_friend(friend, {"link_sent_on": today()})
 			[row] = [row for row in friends.get_friends() if row["name"] == friend]
 		self.assertEqual(str(row["link_sent_on"]), today())
+
+	def test_the_team_has_no_name_after_the_friend_took_the_answer_back(self):
+		"""With a response_id the list says that the follow-up team has it."""
+		with self.set_user(MEMBER_A):
+			reply = frappe.get_doc(doctype="Eit Response", first_name="Marcus", wants="pray").insert().name
+			friend = add_friend(response_id=reply)
+			withdraw(reply)
+			[row] = [row for row in friends.get_friends() if row["name"] == friend]
+
+		self.assertIsNone(row["response_id"])
 
 	def test_keep_moves_the_keep_date_on(self):
 		with self.set_user(MEMBER_A):

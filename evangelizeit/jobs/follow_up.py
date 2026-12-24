@@ -9,6 +9,7 @@ goes through Apple and Google.
 
 from collections import defaultdict
 from datetime import datetime, timedelta
+from functools import partial
 
 import frappe
 from frappe import N_, _
@@ -18,16 +19,19 @@ from frappe.utils.user import get_users_with_role
 from evangelizeit import connections
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	CLOSED,
+	FAILED,
 	OPEN_STATUSES,
 	QUEUED,
 	SENT,
 	WITHDRAWING,
-	can_lead,
+	has_reply,
 )
 from evangelizeit.roles import LEADER, SYSTEM_MANAGER
 
 DOCTYPE = "Eit Response"
 KEEP_DAYS = 30
+# These wait for the job or for a person, however long that takes.
+UNFINISHED = (QUEUED, FAILED, WITHDRAWING)
 # How long after its due time a first contact counts as overdue, and how long a reply may wait for a taker.
 OVERDUE_AFTER = timedelta(hours=1)
 UNASSIGNED_AFTER = timedelta(hours=24)
@@ -36,6 +40,7 @@ UNASSIGNED_AFTER = timedelta(hours=24)
 OVERDUE = "overdue"
 UNASSIGNED = "unassigned"
 ASSIGNED = "assigned"
+NOT_SENT = "not sent"
 LINES = {
 	OVERDUE: (N_("1 first contact is overdue."), N_("{0} first contacts are overdue.")),
 	UNASSIGNED: (
@@ -43,6 +48,10 @@ LINES = {
 		N_("{0} friends have waited over a day for someone to contact them."),
 	),
 	ASSIGNED: (N_("1 friend waits for your first contact."), N_("{0} friends wait for your first contact.")),
+	NOT_SENT: (
+		N_("1 reply is not in the church's records yet."),
+		N_("{0} replies are not in the church's records yet."),
+	),
 }
 
 
@@ -52,12 +61,13 @@ def send_follow_up_reminders() -> None:
 	counts = defaultdict(lambda: defaultdict(int))
 	reminded = []
 	assignees = set()
-	leaders = {}
-	for reply in frappe.get_all(
+	replies = frappe.get_all(
 		DOCTYPE,
-		filters={"status": ("in", OPEN_STATUSES)},
-		fields=["name", "church", "helper", "creation", "due_at", "reminded_at"],
-	):
+		or_filters={"status": ("in", OPEN_STATUSES), "hand_over": FAILED},
+		fields=["name", "status", "church", "helper", "creation", "due_at", "closed_at", "reminded_at"],
+	)
+	leaders = get_leaders({reply.church for reply in replies})
+	for reply in replies:
 		kind = get_due_reminder(reply, now)
 		if not kind:
 			continue
@@ -66,8 +76,6 @@ def send_follow_up_reminders() -> None:
 		users = {reply.helper} if reply.helper else set()
 		assignees |= users
 		if kind != ASSIGNED:
-			if reply.church not in leaders:
-				leaders[reply.church] = get_leaders(reply.church)
 			users = users.union(leaders[reply.church])
 
 		for user in users:
@@ -81,11 +89,20 @@ def send_follow_up_reminders() -> None:
 			return
 
 	if reminded:
-		frappe.db.set_value(DOCTYPE, {"name": ("in", reminded)}, "reminded_at", now, update_modified=False)
+		# The hand-over job holds the reply at which the church app hangs: that one is due again in an hour. A
+		# friend can have taken a reply back meanwhile, and a withdrawal counts its own reminders.
+		filters = {"name": ("in", reminded), "hand_over": ("!=", WITHDRAWING)}
+		free = frappe.db.get_values(DOCTYPE, filters, for_update=True, skip_locked=True, pluck=True)
+		frappe.db.set_value(DOCTYPE, {"name": ("in", free)}, "reminded_at", now, update_modified=False)
 
 
 def get_due_reminder(reply, now: datetime) -> str | None:
 	"""The latest reminder whose time has come and that has not gone out: reminded_at is empty or older."""
+	if reply.status not in OPEN_STATUSES:
+		# It failed. The job empties reminded_at each time (jobs/hand_over.py), and a reminder from before the
+		# close was about the first contact.
+		return None if reply.reminded_at and reply.reminded_at > reply.closed_at else NOT_SENT
+
 	times = []
 	if reply.due_at:
 		times.append((OVERDUE, reply.due_at + OVERDUE_AFTER))
@@ -102,10 +119,14 @@ def get_due_reminder(reply, now: datetime) -> str | None:
 	return None
 
 
-def get_leaders(church: str | None) -> list[str]:
-	"""The leaders of a church who can sign in. The System Managers when it has none."""
-	leaders = [user for user in get_users_with_role(LEADER) if can_lead(user, church)]
-	return leaders or get_users_with_role(SYSTEM_MANAGER)
+def get_leaders(churches: set[str | None]) -> dict[str | None, list[str]]:
+	"""The leaders of each church who can sign in. The System Managers for one that has none."""
+	leads = {user: connections.get_leader_churches(user) for user in get_users_with_role(LEADER)}
+	managers = get_users_with_role(SYSTEM_MANAGER)
+	return {
+		church: [user for user, own in leads.items() if has_reply(own, home)] or managers
+		for church, home in connections.get_home_churches(churches).items()
+	}
 
 
 def send_reminder(user: str, counts: dict[str, int], is_assignee: bool) -> None:
@@ -134,18 +155,25 @@ def send_notice(account, subject: str, lines: list[str], url: str) -> None:
 
 def blank_closed_replies() -> None:
 	"""Daily: a reply keeps the friend's details for 30 days after its church got them, or after it closed here."""
+	# Imported here: evangelizeit.jobs.hand_over imports this module.
+	from evangelizeit.jobs.hand_over import work_on
+
 	cutoff = add_days(now_datetime(), -KEEP_DAYS)
 	for name in frappe.get_all(
 		DOCTYPE,
-		filters={"first_name": ("is", "set"), "hand_over": ("not in", (QUEUED, WITHDRAWING))},
+		filters={"first_name": ("is", "set"), "hand_over": ("not in", UNFINISHED)},
 		or_filters={"handed_over_at": ("<", cutoff), "closed_at": ("<", cutoff)},
 		pluck="name",
 	):
-		reply = frappe.get_doc(DOCTYPE, name, for_update=True)
-		kept_from = reply.handed_over_at if reply.hand_over == SENT else reply.closed_at
-		if reply.is_blank or not kept_from or kept_from >= cutoff:
-			continue
+		work_on(name, partial(blank_old, cutoff=cutoff))
 
-		reply.blank(keep_wants=True)
-		reply.status = CLOSED
-		reply.save(ignore_permissions=True)
+
+def blank_old(reply, cutoff: datetime) -> None:
+	# Another job or a leader can have changed the reply since the list was made.
+	kept_from = reply.handed_over_at if reply.hand_over == SENT else reply.closed_at
+	if reply.is_blank or reply.hand_over in UNFINISHED or not kept_from or kept_from >= cutoff:
+		return
+
+	reply.blank(keep_wants=True)
+	reply.status = CLOSED
+	reply.save(ignore_permissions=True)

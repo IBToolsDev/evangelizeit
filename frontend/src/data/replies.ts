@@ -54,8 +54,9 @@ export interface Reply {
 	source_label: string;
 	creation: string;
 	status: ReplyStatus;
-	/** The user who makes the first contact, or who made it. */
+	/** The key of the person who makes the first contact, or who made it. */
 	assigned_to: string | null;
+	/** Their full name, or words for a person without one. */
 	assigned_name: string;
 	/** A phone number or an email address. */
 	contact: string;
@@ -64,7 +65,7 @@ export interface Reply {
 	/** What the person who made the first contact wrote. */
 	result_note: string;
 	hand_over: HandOver;
-	/** Why the church did not take the reply, for leaders. */
+	/** Why the hand-over failed, for leaders. */
 	hand_over_error: string;
 	/** The church processed the reply, so it follows up from here. */
 	is_with_church: boolean;
@@ -80,7 +81,7 @@ export interface Withdrawal {
 	text: string;
 }
 
-/** A person who can make a first contact. */
+/** A person who can make a first contact: their key and their name. */
 export interface TeamMember {
 	value: string;
 	label: string;
@@ -100,8 +101,8 @@ const helpers = shallowRef<TeamMember[]>([]);
 
 /** The people who can take a reply, the signed-in member first as "Me". */
 export const team = computed<TeamMember[]>(() => [
-	{ value: boot.user.name, label: __("Me") },
-	...helpers.value.filter((member) => member.value !== boot.user.name),
+	{ value: boot.user.key, label: __("Me") },
+	...helpers.value.filter((member) => member.value !== boot.user.key),
 ]);
 
 /** Answers that leaders and the assignee see, newest first. They stay in memory: this phone keeps no friend's contact. */
@@ -154,14 +155,7 @@ export function getReplies(status: ReplyStatus): Reply[] {
 	return replies.filter((reply) => reply.status === status);
 }
 
-/** The full name of a user who can take a reply. */
-export function getFullName(user: string): string {
-	if (user === boot.user.name) return boot.user.full_name;
-	const helper = helpers.value.find((member) => member.value === user)?.label;
-	return helper ?? (replies.find((reply) => reply.assigned_to === user)?.assigned_name || user);
-}
-
-/** Give an answer to a person for the first contact. */
+/** Give an answer to a person, by their key, for the first contact. */
 export function assignReply(reply: Reply, user: string): Promise<SaveState> {
 	return change("assign", { name: reply.name, user });
 }
@@ -176,6 +170,11 @@ export function retryHandOver(reply: Reply): Promise<SaveState> {
 	return change("retry", { name: reply.name });
 }
 
+/** End a hand-over that failed: our own team follows up from here. */
+export function keepHere(reply: Reply): Promise<SaveState> {
+	return change("keep_here", { name: reply.name });
+}
+
 /** Note the first contact: how it went, a note for the leaders, and whether the church office gets the friend. */
 export async function markContacted(reply: Reply, outcome: Outcome, note: string, next: NextAfterContact, lastName = ""): Promise<SaveState> {
 	const id = newUuid();
@@ -187,13 +186,13 @@ export async function markContacted(reply: Reply, outcome: Outcome, note: string
 		return state;
 	} catch (error) {
 		await discardRefused(id);
-		throw error;
+		return reloadAfterRefusal(error);
 	}
 }
 
-/** The person asked to withdraw: the details are deleted. True when the church is told too. */
+/** The person asked to withdraw: the details are deleted here. True when the church is asked to delete them too. */
 export async function withdrawReply(reply: Reply): Promise<boolean> {
-	const isAtChurch = await call<boolean>(`${FOLLOW_UP_API}.withdraw_reply`, { name: reply.name });
+	const isAtChurch = await call<boolean>(`${FOLLOW_UP_API}.withdraw_reply`, { name: reply.name }).catch(reloadAfterRefusal);
 	await loadReplies();
 	return isAtChurch;
 }
@@ -235,9 +234,15 @@ export async function addPaperCard({ wants, is_minor, ...values }: PaperCard): P
 
 /** Only with a signal: another leader can work the same reply at this moment. */
 async function change(method: string, params: Record<string, unknown>): Promise<SaveState> {
-	await call(`${FOLLOW_UP_API}.${method}`, params);
+	await call(`${FOLLOW_UP_API}.${method}`, params).catch(reloadAfterRefusal);
 	await loadReplies();
 	return "sent";
+}
+
+/** Somebody else can have worked or deleted the reply that the server refuses to change, so show the replies as they are now. */
+async function reloadAfterRefusal(error: unknown): Promise<never> {
+	if (error instanceof ApiError && !error.isNetworkError) await loadReplies();
+	throw error;
 }
 
 /** The same color for the same reply every time. */

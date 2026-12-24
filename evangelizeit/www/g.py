@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import cint
 from frappe.utils.jinja_globals import is_rtl
 
-from evangelizeit import connections, sharing
+from evangelizeit import connections, member, sharing
 from evangelizeit.api.boot import get_verse_translation
 from evangelizeit.api.guest import get_opened_mark
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import (
@@ -35,6 +35,7 @@ def get_context(context):
 	key = frappe.form_dict.k or ""
 	sharer = sharing.get_sharer(key)
 	church = connections.get_member_church(sharer)
+	user = frappe.session.user
 	context.update(
 		{
 			"no_cache": 1,
@@ -43,7 +44,8 @@ def get_context(context):
 			"church_title": get_church_title(church),
 			"contact_line": connections.get_contact_line(church),
 			"adult_age": connections.get_adult_age(church),
-			"has_finder": connections.is_connected("church_finder"),
+			"is_minor": user != "Guest" and connections.get_age_status(user) == member.MINOR,
+			"has_finder": connections.has_church_finder(),
 			"palette_style": connections.get_palette_style(),
 			"icons": sharing.WANT_ICONS,
 			"john_link": None,
@@ -185,6 +187,8 @@ def get_settings(context, name: str, key: str) -> dict:
 		"language": context.language,
 		"opened": get_opened_mark(),
 		"csrf_token": frappe.session.data.csrf_token or "",
+		"consent": context.words["consent"],
+		"new_consent": _("The text above has changed. Please read it, then send your answer again."),
 		"thanks_to": context.words["thanks_to"],
 		"later": f"{later} {context.contact_line}" if context.contact_line else later,
 		"no_signal": _("No signal. Please try again when you have a signal."),

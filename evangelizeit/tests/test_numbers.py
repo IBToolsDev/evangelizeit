@@ -16,8 +16,15 @@ from evangelizeit import connections, numbers
 from evangelizeit.api import visits
 from evangelizeit.api.numbers import get_desk_total, get_numbers
 from evangelizeit.tests.fake_church_site import FakeChurchSite
-from evangelizeit.tests.fake_people_provider import use_fake_provider
-from evangelizeit.tests.users import LEADER_USER, MEMBER_A, SYSTEM_MANAGER_USER, make_test_users, make_user
+from evangelizeit.tests.fake_people import use_fake_people
+from evangelizeit.tests.users import (
+	LEADER_USER,
+	MEMBER_A,
+	SYSTEM_MANAGER_USER,
+	get_person_keys,
+	make_test_users,
+	make_user,
+)
 
 MEMBERS = tuple(f"eit-numbers-{number}@example.com" for number in range(1, 7))
 M1, M2, M3, M4, M5, M6 = MEMBERS
@@ -297,9 +304,8 @@ class TestChurchesAndTeams(NumbersTestCase):
 		add_reply(at(7), church="TEST-02")
 		add_reply(at(7))
 
-		self.set_switch("connect_people", 0)
-		churches = {M1: "TEST-01", M2: "TEST-02", M6: None}
-		with use_fake_provider(member_churches=churches, leader_churches={LEADER_USER: ["TEST-02"]}):
+		churches = {M1: "TEST-01", M2: "TEST-02"}
+		with use_fake_people(member_churches=churches, leader_churches={LEADER_USER: ["TEST-02"]}):
 			self.assertFalse(connections.is_connected("people"))
 			answer = self.get_answer()
 			self.assertEqual(
@@ -317,13 +323,28 @@ class TestChurchesAndTeams(NumbersTestCase):
 			with self.set_user(LEADER_USER):
 				self.assertRaises(frappe.PermissionError, get_numbers, "church:TEST-01")
 
+	def test_a_reply_that_names_no_church_of_the_app_counts_for_its_main_church(self):
+		for church, count in (("TEST-01", 1), (None, 2), ("TEST-09", 3), ("TEST-02", 5)):
+			for _reply in range(count):
+				add_reply(at(7), church=church)
+
+		with use_fake_people(leader_churches={LEADER_USER: ["TEST-01"]}):
+			for user, scope, replies in (
+				(SYSTEM_MANAGER_USER, "", 11),
+				(SYSTEM_MANAGER_USER, "church:TEST-01", 6),
+				(SYSTEM_MANAGER_USER, "church:TEST-02", 5),
+				(LEADER_USER, "", 6),
+			):
+				with self.subTest(user=user, scope=scope):
+					self.assertEqual(by_title(self.get_answer(user, scope)["totals"])["Replies"], replies)
+
 	def test_the_church_of_each_owner_is_asked_once_in_a_request(self):
 		add_logs(M1, "Prayed", 2, at(7))
 		add_logs(M1, "Talked", 2, at(6))
 		add_logs(M2, "Prayed", 3, at(5))
 		add_team(TEAM_OF_FIVE, MEMBERS[:5])
 		with (
-			use_fake_provider(member_churches={M1: "TEST-02"}, leader_churches={LEADER_USER: ["TEST-02"]}),
+			use_fake_people(member_churches={M1: "TEST-02"}, leader_churches={LEADER_USER: ["TEST-02"]}),
 			patch.object(connections, "get_member_church", wraps=connections.get_member_church) as asked,
 		):
 			self.get_answer(LEADER_USER)
@@ -361,7 +382,7 @@ class TestChurchesAndTeams(NumbersTestCase):
 			church.link(LEADER_USER, church="CHR-01", leader_churches=["CHR-01"])
 			grace = f"church:{church.id('CHR-01')}"
 			with self.set_user(SYSTEM_MANAGER_USER):
-				team = visits.save_team(TEAM_OF_FIVE, list(MEMBERS[:5]), is_new=True)
+				team = visits.save_team(TEAM_OF_FIVE, get_person_keys(*MEMBERS[:5]), is_new=True)
 				areas = [
 					self.save_area(street, church.id(church_id), team)
 					for street, church_id in (
@@ -394,13 +415,13 @@ class TestChurchesAndTeams(NumbersTestCase):
 	def test_a_leader_counts_only_the_team_members_of_the_own_church(self):
 		add_team(TEAM_OF_FIVE, MEMBERS[:5])
 		churches = {M1: "TEST-01", M2: "TEST-02", M3: "TEST-02", M4: "TEST-02", M5: "TEST-02"}
-		with use_fake_provider(member_churches=churches, leader_churches={LEADER_USER: ["TEST-02"]}):
+		with use_fake_people(member_churches=churches, leader_churches={LEADER_USER: ["TEST-02"]}):
 			self.assertEqual([scope["value"] for scope in self.get_answer(LEADER_USER)["scopes"]], [""])
 			self.assertIn(f"team:{TEAM_OF_FIVE}", [scope["value"] for scope in self.get_answer()["scopes"]])
 
 	def test_a_leader_of_no_church_gets_no_totals(self):
 		add_logs(M1, "Prayed", 5, at(7))
-		with use_fake_provider(member_churches={M1: "TEST-01"}, leader_churches={LEADER_USER: []}):
+		with use_fake_people(member_churches={M1: "TEST-01"}):
 			answer = self.get_answer(LEADER_USER)
 
 		self.assertEqual((answer["scopes"], answer["totals"], answer["groups"]), ([], [], []))

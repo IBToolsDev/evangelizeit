@@ -1,12 +1,17 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""A member's own settings, kept as Frappe user defaults. Every key name is here."""
+"""A member's own settings, kept as Frappe user defaults (every key name is here), and how the app names a
+member to other people: with a key and a name, never with the login."""
+
+import hmac
+from collections.abc import Iterable
 
 import frappe
 from frappe import _
 from frappe.cache_manager import clear_defaults_cache
 from frappe.utils import cint, getdate
+from frappe.utils.password import get_encryption_key
 
 PEOPLE_PER_DAY = "eit_people_per_day"
 REMINDER_HOUR = "eit_reminder_hour"
@@ -16,15 +21,12 @@ NAME_ON_LINKS = "eit_name_on_links"
 SHARE_KEY = "eit_share_key"
 # The member has been on the Start screen.
 STARTED = "eit_started"
-# What a church website last said of the member's age, kept when their link to it ends.
-AGE = "eit_age"
 CONNECT_HIDDEN_UNTIL = "eit_connect_hidden_until"
 LAST_DIGEST_ON = "eit_last_digest_on"
+EVERY_KEY = ("like", r"eit\_%")
 
 ADULT = "adult"
 MINOR = "minor"
-# While no church says from which age it counts someone as an adult.
-DEFAULT_ADULT_AGE = 18
 
 
 def get_value(user: str, key: str) -> str | None:
@@ -124,7 +126,40 @@ def new_share_key(user: str) -> str:
 	return key
 
 
+def get_person_key(user: str) -> str:
+	"""What stands for somebody in an answer to somebody else, because a login is an email address."""
+	return hmac.digest(get_encryption_key().encode(), user.encode(), "sha256").hex()[:20]
+
+
+def get_users_by_key(users: Iterable[str]) -> dict[str, str]:
+	"""The logins of the people who may be chosen, to find the one behind a key."""
+	return {get_person_key(user): user for user in users}
+
+
+def get_first_name(user: str) -> str:
+	"""The first name as a friend reads it, or "". Some sign-in services give the address as the name."""
+	name = frappe.db.get_value("User", user, "first_name") or ""
+	return "" if "@" in name else name
+
+
+def get_names(users: Iterable[str | None]) -> dict[str, str]:
+	"""How other people read the name of each of these users. Somebody can have none, or be gone, and some
+	sign-in services give the address as the name."""
+	users = [*filter(None, users)]
+	rows = frappe.get_all("User", {"name": ("in", users)}, ["name", "full_name"], as_list=True)
+	names = {user: name for user, name in rows if name and "@" not in name}
+	return {user: names.get(user) or _("(no name)") for user in users}
+
+
 def forget_member(user, method=None) -> None:
-	"""User on_trash. Frappe keeps a deleted user's defaults, and a new user with that address would get them."""
-	frappe.db.delete("DefaultValue", {"parent": user.name, "defkey": ("like", r"eit\_%")})
+	"""User on_trash, and the end of a data deletion request. Frappe keeps a deleted user's defaults, and a
+	new user with that address would get them."""
+	frappe.db.delete("DefaultValue", {"parent": user.name, "defkey": EVERY_KEY})
 	clear_defaults_cache(user.name)
+
+
+def move_settings(user, method, old_name, *args) -> None:
+	"""User after_rename. When two logins become one, the one that stays keeps each setting that it has."""
+	kept = frappe.get_all("DefaultValue", {"parent": user.name, "defkey": EVERY_KEY}, pluck="defkey")
+	moved = [["parent", "=", old_name], ["defkey", *EVERY_KEY], ["defkey", "not in", kept]]
+	frappe.db.set_value("DefaultValue", moved, "parent", user.name)

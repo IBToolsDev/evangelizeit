@@ -20,6 +20,8 @@
   "consent_version",
   "connections_section",
   "connect_people",
+  "people_app",
+  "connect_church_sites",
   "site_church",
   "connect_outreach",
   "connect_church_finder"
@@ -44,7 +46,7 @@
    "options": "Eit Page"
   },
   {
-   "description": "A phone number or email address that a guest sees when a reply cannot be sent.",
+   "description": "A phone number or email address. Friends see it at the bottom of every page, and when an answer cannot be sent. If your church has its own in the church app, friends see that one.",
    "fieldname": "contact_line",
    "fieldtype": "Data",
    "label": "Contact Line for Guests"
@@ -105,18 +107,33 @@
    "read_only": 1
   },
   {
-   "description": "A switch shows only when its app is on this site.",
+   "description": "A switch shows while the other app is on this site, or while this site knows a church website. You can always turn it off.",
    "fieldname": "connections_section",
    "fieldtype": "Section Break",
    "label": "Connections"
   },
   {
    "default": "0",
-   "depends_on": "eval:frappe.boot.evangelizeit_connections && frappe.boot.evangelizeit_connections.people",
-   "description": "Send each reply to a church after the first contact: to the people app of this site, or to a connected church website.",
+   "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_people\")",
+   "description": "Replies go to this app, with the friend's name, contact details and message. Reminders for members also reach their phones through it.",
    "fieldname": "connect_people",
    "fieldtype": "Check",
-   "label": "Connect People"
+   "label": "Connect the Church App"
+  },
+  {
+   "fieldname": "people_app",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Church App",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_church_sites\")",
+   "description": "Replies go to the website of their church, with the friend's name, contact details and message. This counts for every church website that a leader connected.",
+   "fieldname": "connect_church_sites",
+   "fieldtype": "Check",
+   "label": "Connect Church Websites"
   },
   {
    "description": "Replies of members who did not connect their own church go to this church. A leader sets it once. Only a System Manager can change it.",
@@ -127,26 +144,26 @@
   },
   {
    "default": "0",
-   "depends_on": "eval:frappe.boot.evangelizeit_connections && frappe.boot.evangelizeit_connections.outreach",
-   "description": "Show each member's own totals on the Outreach page of the missions app.",
+   "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_outreach\")",
+   "description": "The Outreach page of Missionsit shows members their own numbers, such as prayers and conversations. No name of a friend goes there.",
    "fieldname": "connect_outreach",
    "fieldtype": "Check",
-   "label": "Connect Outreach"
+   "label": "Connect to Missionsit: Outreach"
   },
   {
    "default": "0",
-   "depends_on": "eval:frappe.boot.evangelizeit_connections && frappe.boot.evangelizeit_connections.church_finder",
-   "description": "Show the nearest churches from the missions app on guest pages.",
+   "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_church_finder\")",
+   "description": "A friend on a guest page can look for a church near them. Missionsit then gets the place of their phone, and nothing else.",
    "fieldname": "connect_church_finder",
    "fieldtype": "Check",
-   "label": "Connect Church Finder"
+   "label": "Connect to Missionsit: Church Finder"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-22 19:50:47.000000",
+ "modified": "2026-12-23 23:54:11.000000",
  "modified_by": "Administrator",
- "module": "EvangelizeIT",
+ "module": "Evangelizeit",
  "name": "Eit Settings",
  "owner": "Administrator",
  "permissions": [

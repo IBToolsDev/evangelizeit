@@ -10,6 +10,7 @@ from frappe.utils import add_days, now_datetime
 
 from evangelizeit import connections, sharing
 from evangelizeit.api.boot import get_verse_translation
+from evangelizeit.contact import ON_THE_PAGE
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import (
 	COVER_ARTS,
 	DEFAULT_ART,
@@ -19,7 +20,7 @@ from evangelizeit.evangelizeit.doctype.eit_page.eit_page import (
 	pick_variant,
 	render_text,
 )
-from evangelizeit.evangelizeit.doctype.eit_response.eit_response import ON_THE_PAGE, get_status_word
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import get_status_word
 
 LIST_FIELDS = (
 	"name",

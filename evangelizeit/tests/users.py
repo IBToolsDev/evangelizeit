@@ -5,6 +5,7 @@
 
 import frappe
 
+from evangelizeit.member import get_person_key
 from evangelizeit.roles import LEADER
 
 MEMBER_A = "eit-member-a@example.com"
@@ -39,3 +40,8 @@ def make_test_users() -> None:
 	make_user(LEADER_USER, "Lydia", (LEADER,))
 	make_user(SYSTEM_MANAGER_USER, "Simon", ("System Manager",))
 	make_user(DESK_LEADER_USER, "Dorcas", (LEADER, DESK_ROLE))
+
+
+def get_person_keys(*users: str) -> list[str]:
+	"""How the app names these people."""
+	return [get_person_key(user) for user in users]

@@ -8,7 +8,7 @@ from typing import NamedTuple
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, escape_html, get_fullname, get_url, strip_html
+from frappe.utils import cint, escape_html, get_url, strip_html
 from frappe.utils.print_format_generator import get_qr_code
 
 from evangelizeit import connections
@@ -131,7 +131,6 @@ class EitArea(Document):
 		return [
 			{
 				"user": todo.allocated_to,
-				"full_name": get_fullname(todo.allocated_to),
 				"on": str(todo.date or ""),
 				"note": self.get_note(todo.description),
 			}

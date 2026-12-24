@@ -11,6 +11,7 @@ from frappe.utils import today
 
 from evangelizeit import numbers
 from evangelizeit.api import visits
+from evangelizeit.contact import check_contact
 from evangelizeit.setup import sample_data
 
 SAVEPOINT = "eit_sample_data_test"
@@ -94,7 +95,8 @@ class TestSampleData(IntegrationTestCase):
 		self.assertTrue(frappe.db.get_value("Eit Area", areas[0]["name"], "location"))
 
 	def check_the_replies(self):
-		"""A reply with a first contact is closed as the app closes it, and the paper card waits for somebody."""
+		"""A reply with a first contact is closed as the app closes it, and the paper card waits for somebody.
+		A church could take each of them."""
 		filters = {"shared_by": ("in", list(sample_data.MEMBERS)), "status": "Contacted"}
 		rows = frappe.get_all("Eit Response", filters, ["outcome", "helper", "closed_at", "contacted_at"])
 		self.assertEqual(len(rows), 6)
@@ -104,6 +106,9 @@ class TestSampleData(IntegrationTestCase):
 
 		card = frappe.get_all("Eit Response", {"owner": sample_data.LEADER_EMAIL}, ["status", "helper"])
 		self.assertEqual(card, [{"status": "Waiting", "helper": None}])
+		people = ("in", [sample_data.LEADER_EMAIL, *sample_data.MEMBERS])
+		for name in frappe.get_all("Eit Response", {"owner": people}, pluck="name"):
+			check_contact(frappe.get_doc("Eit Response", name).get_contact())
 
 	def test_every_sample_person_is_made_up(self):
 		for email in (sample_data.LEADER_EMAIL, *sample_data.MEMBERS):

@@ -5,9 +5,10 @@
 
 Each total is counted from the rows when someone asks. There is no totals record. A log counts for the
 church of its owner and for the teams of its owner, a door visit for the church and the team of its area,
-and a reply for its church and for the teams of its sharer. A log of a member with no church counts only
-for a leader who sees every church. A leader sees a value from 1 to 4 as "fewer than 5", no answer holds
-a user or a name, and a team of fewer than 5 members has no totals of its own.
+and a reply for the church that it belongs to (connections.get_home_church) and for the teams of its sharer.
+A log of a member with no church counts only for a leader who sees every church. A leader sees a value from
+1 to 4 as "fewer than 5", no answer holds a user or a name, and a team of fewer than 5 members has no totals
+of its own.
 """
 
 from collections import defaultdict
@@ -242,9 +243,10 @@ def count_replies(
 		.where((response.creation >= start) & (response.creation < end))
 		.run(as_dict=True)
 	)
+	churches = connections.get_home_churches({row.church for row in rows})
 	for row in rows:
 		in_team = row_filter.members is None or row.shared_by in row_filter.members
-		if not (in_team and row_filter.has_church(row.church)):
+		if not (in_team and row_filter.has_church(churches[row.church])):
 			continue
 
 		week = (get_datetime(row.creation) - start).days // 7

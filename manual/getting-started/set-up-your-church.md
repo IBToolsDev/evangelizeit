@@ -24,3 +24,7 @@ This page is for the System Manager who looks after the church's site. The [app'
 - Reminders go out by email, so the site needs an **Email Account** for outgoing mail. Without one, the app works, but nobody gets a reminder.
 
 - The app is in English and Spanish. Each person sees it in the language of their login.
+
+- If the site also reads the mail that comes in, untick **Create Contacts from Incoming Emails** in that Email Account. Otherwise, when a friend answers an email from your team, the site saves their address as a **Contact**, and it stays there even after they take their answer back.
+
+- You can't uninstall Evangelizeit while a church still has to hear that a friend took an answer back. The message tells you what to do.

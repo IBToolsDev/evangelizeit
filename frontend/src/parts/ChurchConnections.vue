@@ -1,6 +1,6 @@
 <template>
-	<!-- The member's own church, then the church websites of this site for leaders. Not when churchit is on this site. -->
-	<section v-if="people.other_sites && (link || people.switch_on)" class="mt-5" aria-labelledby="church-title">
+	<!-- The member's own church website, then those of this site for leaders. Nothing new connects while an app on this site is connected. -->
+	<section v-if="link || (people.other_sites && people.switch_on)" class="mt-5" aria-labelledby="church-title">
 		<h2 id="church-title" class="text-base-medium text-ink-gray-6">{{ __("Church") }}</h2>
 		<div class="mt-1 flex items-start gap-4 px-2 py-3">
 			<span :class="link?.status === 'Linked' ? 'lucide-link' : 'lucide-church'" class="mt-0.5 size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
@@ -13,9 +13,9 @@
 		</div>
 	</section>
 
-	<section v-if="people.other_sites && boot.is_leader" class="mt-5" aria-labelledby="church-sites-title">
+	<section v-if="boot.is_leader && (!people.connected || hasSites)" class="mt-5" aria-labelledby="church-sites-title">
 		<h2 id="church-sites-title" class="text-base-medium text-ink-gray-6">{{ __("Church connections") }}</h2>
-		<div v-if="people.sites.length" class="mt-1 grid gap-1">
+		<div v-if="hasSites" class="mt-1 grid gap-1">
 			<Switch
 				:model-value="people.switch_on"
 				class="you-row"
@@ -23,10 +23,10 @@
 				padded
 				icon="lucide-send"
 				:label="__('Send replies to the church')"
-				:description="__('After the first contact')"
-				@update:model-value="(value: boolean) => run('switch', () => setConnection('people', value))"
+				:description="switchHelp"
+				@update:model-value="(value: boolean) => run('switch', () => setConnection('church_sites', value))"
 			/>
-			<div v-if="siteChurchOptions.length" class="px-2 py-2">
+			<div v-if="!people.connected && siteChurchOptions.length" class="px-2 py-2">
 				<Select
 					v-if="canChooseSiteChurch"
 					:model-value="people.site_church?.church ?? null"
@@ -85,7 +85,7 @@
 					</div>
 				</div>
 			</li>
-			<li>
+			<li v-if="!people.connected">
 				<button class="flex min-h-14 w-full items-start gap-4 px-2 py-3 text-start" @click="openSheet('churchsite', { kind: 'site' })">
 					<span class="lucide-plus mt-0.5 size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
 					<span class="min-w-0 flex-1">
@@ -108,6 +108,7 @@ import { computed, ref } from "vue";
 import { type ChurchSite, type ChurchSiteStatus, boot } from "@/data/boot";
 import { STATUS_LABELS, checkChurchSite, setSiteChurch, startConnect, stopChurchSite, unlink } from "@/data/churchSites";
 import { setConnection } from "@/data/member";
+import { loadReplies } from "@/data/replies";
 import { __ } from "@/data/translate";
 import { openSheet, showError } from "@/ui";
 
@@ -116,8 +117,31 @@ const CHECKED: ChurchSiteStatus[] = ["Waiting", "Connected", "Stopped by the chu
 const STOPPABLE: ChurchSiteStatus[] = ["Waiting", "Connected"];
 const AGAIN: ChurchSiteStatus[] = ["Registered", "Stopped here", "Removed by the church"];
 
+const NOT_CHURCHIT = __("the website does not answer as a Churchit site now.");
+const BUSY = __("the website was busy.");
+/** The last problem of a church website, by its code (church_sites/errors.py). Every other code is a refusal. */
+const PROBLEMS: Record<string, string> = {
+	unreachable: __("the website did not answer."),
+	interface: NOT_CHURCHIT,
+	redirect: NOT_CHURCHIT,
+	answer: NOT_CHURCHIT,
+	DailyCapReached: BUSY,
+	TooManyWaiting: BUSY,
+	RateLimitExceededError: BUSY,
+	WrongClock: __("the clocks of the website and of this site are more than 5 minutes apart."),
+	SignatureRefused: __("the website did not accept the key of this site."),
+	UnknownSite: __("the website does not know this site."),
+};
+
 const people = computed(() => boot.connections.people);
 const link = computed(() => people.value.church_link);
+/** There is something to turn off or to stop, also while an app on this site is connected. */
+const hasSites = computed(() => people.value.switch_on || people.value.sites.length > 0);
+const switchHelp = computed(() =>
+	people.value.connected
+		? __("Replies now go to {0} on this site.", [people.value.title])
+		: __("With the friend's name, contact details and message"),
+);
 /** The button that waits for the server. */
 const busy = ref("");
 
@@ -152,21 +176,20 @@ const siteChurchHelp = computed(() => {
 });
 
 function canConnectAgain(site: ChurchSite): boolean {
-	return AGAIN.includes(site.status) || site.last_error === "SignatureRefused";
+	return !people.value.connected && (AGAIN.includes(site.status) || site.last_error === "SignatureRefused");
 }
 
 /** The code of the last problem in plain words. */
 function getProblem(code: string): string {
-	if (code === "unreachable") return __("the website did not answer.");
-	if (code === "SignatureRefused") return __("the website did not accept the key of this site.");
-	if (code === "UnknownSite") return __("the website does not know this site.");
-	return __("the website refused the last request ({0}).", [code]);
+	return PROBLEMS[code] ?? __("the website refused the last request ({0}).", [code]);
 }
 
 async function run(name: string, action: () => Promise<void>): Promise<void> {
 	busy.value = name;
 	try {
 		await action();
+		// It says which replies can go to the church, and Follow-up can be open behind this sheet.
+		await loadReplies();
 	} catch (error) {
 		showError(error);
 	} finally {

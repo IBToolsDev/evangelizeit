@@ -3,23 +3,28 @@
 
 """The guest page, the reply form, the withdraw page and the Share tab."""
 
+import json
 import re
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, now_datetime, set_request
+from frappe.utils.error import get_error_metadata
 from frappe.utils.verified_command import get_signed_params
 from frappe.website.serve import get_response
 
-from evangelizeit import member, sharing
+from evangelizeit import connections, member, sharing
 from evangelizeit.api import guest, pages
 from evangelizeit.api.boot import get_member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import EitResponse
+from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import CONSENT_TEXT
 from evangelizeit.tests.fake_church_site import FakeChurchSite
-from evangelizeit.tests.fake_people_provider import use_fake_provider
+from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
+from evangelizeit.tests.transactions import use_savepoints
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
 
 LIMIT = 100 * 1024
@@ -30,18 +35,34 @@ def get_mark(seconds_ago: int = 10) -> str:
 	return get_signed_params({"opened": int(time.time()) - seconds_ago})
 
 
+def make_form(**values) -> dict:
+	return {
+		"reference": str(uuid4()),
+		"token": frappe.generate_hash(length=32),
+		"opened": get_mark(),
+		"first_name": "Maria",
+		"wants": ["pray"],
+		"consent": sharing.get_consent(values.get("language", "en")),
+		"page": "romans-road",
+		"key": KEY,
+		**values,
+	}
+
+
 def send(**values) -> dict:
-	return guest.send_reply(
-		**{
-			"reference": str(uuid4()),
-			"opened": get_mark(),
-			"first_name": "Maria",
-			"wants": ["pray"],
-			"page": "romans-road",
-			"key": KEY,
-			**values,
-		}
-	)
+	return guest.send_reply(**make_form(**values))
+
+
+def send_with_link(**values) -> str:
+	"""Send a reply. The answer does not hold the delete link, because the page of the friend made it."""
+	token = frappe.generate_hash(length=32)
+	send(token=token, **values)
+	return f"/g/withdraw/{token}"
+
+
+def get_page_settings(html: str) -> dict:
+	"""What the script of a guest page works with."""
+	return json.loads(re.search(r'id="page">(.*?)</script>', html)[1])
 
 
 class ShareTestCase(IntegrationTestCase):
@@ -60,16 +81,23 @@ class ShareTestCase(IntegrationTestCase):
 		)
 		frappe.db.set_single_value(
 			"Eit Settings",
-			{"safe_mode_for_everyone": 0, "ministry_name": "Test Ministry", "contact_line": "Call 555-0100"},
+			{
+				"safe_mode_for_everyone": 0,
+				"ministry_name": "Test Ministry",
+				"contact_line": "Call 555-0100",
+				"consent_text": CONSENT_TEXT,
+			},
 		)
 		member.set_value(MEMBER_A, member.SHARE_KEY, KEY)
 		member.set_settings(MEMBER_A, safe_mode=False, name_on_links=True)
+		# A reply is saved before the church app hears of it.
+		self.enterContext(use_savepoints())
 
-	def open(self, path: str, **params) -> str:
-		"""The HTML that a guest gets."""
+	def open(self, path: str, user: str = "Guest", **params) -> str:
+		"""The HTML that a guest gets, or somebody who is signed in."""
 		language = frappe.local.lang
 		self.addCleanup(setattr, frappe.local, "lang", language)
-		with self.set_user("Guest"):
+		with self.set_user(user):
 			set_request(path=path, query_string=params)
 			frappe.local.form_dict = frappe._dict(params)
 			frappe.local.lang = params.get("_lang", "en")
@@ -125,19 +153,38 @@ class TestGuestPage(ShareTestCase):
 		frappe.db.set_single_value("Eit Settings", "safe_mode_for_everyone", 1)
 		self.assertNotIn("Shared by", self.open("/g/romans-road", k=KEY))
 
+	def test_an_address_is_no_name_of_the_sharer(self):
+		"""Some sign-in services give the address as the first name."""
+		frappe.db.set_value("User", MEMBER_A, "first_name", MEMBER_A)
+		self.addCleanup(frappe.db.set_value, "User", MEMBER_A, "first_name", "Anna")
+		for path in ("/g/romans-road", "/g/yes"):
+			with self.subTest(path):
+				html = self.open(path, k=KEY)
+				self.assertNotIn(MEMBER_A, html)
+				self.assertNotIn("Shared by", html)
+				self.assertNotIn("Your friend", html)
+
 	def test_until_a_member_chooses_the_name_shows_unless_they_are_under_the_adult_age(self):
 		member.set_value(MEMBER_A, member.NAME_ON_LINKS, None)
-		member.set_value(MEMBER_A, member.AGE, None)
 		for age, is_shown in (("adult", True), ("minor", False), (None, True)):
-			with self.subTest(age=age), use_fake_provider(ages={MEMBER_A: age}):
+			with self.subTest(age=age), use_fake_people(ages={MEMBER_A: age}):
 				self.assertEqual(get_member(MEMBER_A)["name_on_links"], is_shown)
 				self.assertEqual("Shared by Anna" in self.open("/g/romans-road", k=KEY), is_shown)
 
 	def test_a_member_under_18_can_turn_the_name_on(self):
-		with use_fake_provider(ages={MEMBER_A: "minor"}):
+		with use_fake_people(ages={MEMBER_A: "minor"}):
 			member.set_settings(MEMBER_A, name_on_links=True)
 			self.assertTrue(get_member(MEMBER_A)["name_on_links"])
 			self.assertIn("Shared by Anna", self.open("/g/romans-road", k=KEY))
+
+	def test_the_box_is_ticked_for_somebody_whom_the_church_counts_as_a_minor(self):
+		"""Only for the person who opens the page. Nothing asks the church app about a guest."""
+		minors = {MEMBER_A: "minor", "Guest": "minor"}
+		for user, is_ticked in ((MEMBER_A, True), (MEMBER_B, False), ("Guest", False)):
+			for path in ("/g/romans-road", "/g/yes"):
+				with self.subTest(user=user, path=path), use_fake_people(ages=minors):
+					box = re.search(r'<input[^>]*name="is_minor"[^>]*>', self.open(path, user=user, k=KEY))[0]
+					self.assertEqual("checked" in box, is_ticked)
 
 	def test_after_new_link_the_old_link_has_no_sharer(self):
 		self.assertEqual(sharing.get_sharer(KEY), MEMBER_A)
@@ -182,6 +229,20 @@ class TestGuestPage(ShareTestCase):
 		frappe.db.set_value("Eit Page", {"name": ("like", "romans-road%")}, "is_published", 0)
 		self.assertIn("This page is no longer shared", self.open("/g/romans-road"))
 
+	def test_a_page_names_no_church_that_is_not_public(self):
+		"""Not above the page, beside the consent text, after the answer, or at the end."""
+		paths = ("/g/romans-road", "/g/reality", "/g/all-of-grace", "/g/all-of-grace/1", "/g/yes")
+		for church, name in (("TEST-01", "Test Church"), ("TEST-02", "Test Ministry")):
+			with self.subTest(church=church), use_fake_people(member_churches={MEMBER_A: church}):
+				for path in paths:
+					html = self.open(path, k=KEY)
+					self.assertIn(name, html)
+					self.assertNotIn("Test North", html)
+				self.assertNotIn("Test North", self.open("/g/no-such-page", k=KEY))
+
+				with self.set_user(MEMBER_A):
+					self.assertEqual(pages.get_share_tab()["church"]["name"], name)
+
 	def test_text_from_a_church_on_another_site_is_escaped(self):
 		self.enterContext(self.patch_hooks({"ibt_people_provider": []}))
 
@@ -202,13 +263,12 @@ class TestGuestPage(ShareTestCase):
 
 class TestReplyForm(ShareTestCase):
 	def test_a_double_submit_makes_one_reply_and_two_guests_make_two(self):
-		reference = str(uuid4())
+		form = make_form()
 		with self.set_user("Guest"):
-			first = send(reference=reference)
-			second = send(reference=reference)
-		self.assertEqual(first, second)
+			for _tap in range(2):
+				self.assertEqual(guest.send_reply(**form), {})
 		self.assertEqual(frappe.db.count("Eit Response"), 1)
-		reply = frappe.get_doc("Eit Response", reference)
+		reply = frappe.get_doc("Eit Response", form["reference"])
 		self.assertEqual((reply.shared_by, reply.status), (MEMBER_A, "Assigned"))
 		self.assertEqual((reply.source, reply.page, reply.wants), ("Personal link", "romans-road", "pray"))
 		self.assertIn("The church and the person who shared this page", reply.consent_wording)
@@ -217,6 +277,74 @@ class TestReplyForm(ShareTestCase):
 			send(key="")
 			send(key="")
 		self.assertEqual(frappe.db.count("Eit Response", {"source": "Church link", "status": "Waiting"}), 2)
+
+	def test_two_taps_at_the_same_moment(self):
+		"""Newer versions of MariaDB call the second insert a deadlock. Somebody who only knows the reference,
+		as the church does, gets the same answer, and the delete link stays with the friend."""
+		form = make_form()
+		guest.send_reply(**form)
+		insert = EitResponse.db_insert
+		for fault in (insert, frappe.QueryDeadlockError):
+			with (
+				self.subTest(fault=fault),
+				patch.object(EitResponse, "db_insert", autospec=True, side_effect=fault),
+				patch.object(frappe.db, "rollback", side_effect=frappe.db.rollback) as roll_back,
+			):
+				self.assertEqual(
+					guest.send_reply(**make_form(reference=form["reference"], first_name="Eve")), {}
+				)
+				# All of it: a rollback to a savepoint would keep the lock on the first reply.
+				roll_back.assert_called_once_with()
+				self.assertEqual(frappe.get_message_log(), [])
+
+		reply = frappe.get_doc("Eit Response", form["reference"])
+		self.assertEqual((reply.first_name, reply.withdraw_token), ("Maria", form["token"]))
+
+	def test_a_deadlock_of_the_first_tap_is_no_thank_you(self):
+		with patch.object(EitResponse, "db_insert", side_effect=frappe.QueryDeadlockError):
+			self.assertRaises(frappe.QueryDeadlockError, send)
+		self.assertEqual(frappe.db.count("Eit Response"), 0)
+
+	def test_a_reply_is_saved_before_anything_is_asked(self):
+		"""The leaders have it, whatever happens after that. The friend sees nothing of a fault."""
+
+		def break_down(user):
+			frappe.msgprint("The church app broke.")
+			raise frappe.QueryDeadlockError
+
+		form = make_form()
+		with (
+			patch.object(connections, "get_member_church", side_effect=break_down) as get_church,
+			patch.object(connections, "log_fault") as log_fault,
+			self.set_user("Guest"),
+		):
+			for _tap in range(2):
+				self.assertEqual(guest.send_reply(**form), {})
+				self.assertEqual(frappe.local.message_log, [])
+
+		reply = frappe.get_doc("Eit Response", form["reference"])
+		self.assertEqual((reply.status, reply.church, reply.hand_over), ("Waiting", None, "Not needed"))
+		log_fault.assert_called_once()
+		# The second submit asks nothing.
+		get_church.assert_called_once()
+
+	def test_a_reply_that_the_friend_deletes_meanwhile_stays_deleted(self):
+		"""After a second submit the friend has the link, while the first one still asks for the church."""
+
+		def delete_now(user):
+			guest.withdraw_reply(frappe.get_last_doc("Eit Response").withdraw_token)
+			frappe.db.commit()
+
+		with (
+			patch.object(connections, "get_member_church", side_effect=delete_now),
+			patch.object(connections, "log_fault"),
+			self.set_user("Guest"),
+		):
+			send()
+
+		reply = frappe.get_last_doc("Eit Response")
+		self.assertEqual((reply.status, reply.outcome, reply.helper), ("Closed", "Withdrawn", None))
+		self.assertEqual(frappe.db.count("ToDo", {"reference_name": reply.name}), 0)
 
 	def test_a_program_gets_no_reply_in(self):
 		for reason, values in (
@@ -230,6 +358,71 @@ class TestReplyForm(ShareTestCase):
 				send(**values)
 		self.assertEqual(frappe.db.count("Eit Response"), 0)
 
+	def test_a_form_that_lacks_a_value_is_refused_in_words(self):
+		"""An older page can be open. A missing argument would put the whole form into the Error Log."""
+		for name, refusal in (
+			("reference", "Please try again later."),
+			("opened", "Please try again later."),
+			("first_name", "Please give a first name."),
+			("wants", "Please give a phone number"),
+			("consent", "Please load it again"),
+			("token", "Please load it again"),
+		):
+			form = make_form()
+			del form[name]
+			with self.subTest(name), self.assertRaisesRegex(frappe.ValidationError, refusal):
+				guest.send_reply(**form)
+
+	def test_the_page_makes_the_secret_of_the_delete_link(self):
+		"""32 characters, 0 to 9 and a to f, as the server makes it for a reply from the app."""
+		for token in ("", "1", "a" * 31, "a" * 33, "A" * 32, "g" * 32, "a" * 32 + "\n", str(uuid4())):
+			with self.subTest(token=token), self.assertRaisesRegex(frappe.ValidationError, "load it again"):
+				send(token=token)
+		self.assertEqual(frappe.db.count("Eit Response"), 0)
+
+	def test_a_friend_agrees_to_the_text_that_the_site_has_now(self):
+		"""It can change while the page is open. Nothing is kept until the friend sends the new one."""
+		new = "Only Test Ministry reads your answer."
+		page = get_page_settings(self.open("/g/romans-road", _lang="es"))
+		self.assertIn("La iglesia", page["consent"])
+		frappe.db.set_single_value("Eit Settings", "consent_text", new)
+		with self.set_user("Guest"):
+			answer = send(language="es", consent=page["consent"])
+			self.assertEqual(answer, {"consent": new})
+			self.assertEqual(frappe.db.count("Eit Response"), 0)
+			send(language="es", consent=new)
+
+		self.assertTrue(frappe.get_last_doc("Eit Response").consent_wording.startswith(f"{new} [es, "))
+
+	def test_the_text_is_the_one_in_the_language_of_the_page(self):
+		english, spanish = sharing.get_consent("en"), sharing.get_consent("es")
+		self.assertNotEqual(english, spanish)
+		self.assertEqual(send(language="es", consent=english), {"consent": spanish})
+		self.assertEqual(send(language="es", consent=spanish), {})
+
+	def test_a_reply_that_waited_on_a_phone_keeps_the_text_that_the_friend_saw(self):
+		"""The friend is gone when the phone has a signal again."""
+		with self.set_user(MEMBER_A):
+			wording = pages.get_page("romans-road")["languages"][0]["words"]["consent_wording"]
+			frappe.db.set_single_value("Eit Settings", "consent_text", "Another text.")
+			reply = {"first_name": "Ivy", "wants": "pray", "consent_method": "On the page"}
+			frappe.get_doc(doctype="Eit Response", consent_wording=wording, **reply).insert()
+
+		self.assertEqual(frappe.get_last_doc("Eit Response").consent_wording, wording)
+
+	def test_a_fault_leaves_no_form_in_the_error_log(self):
+		"""Frappe writes the form of the request there."""
+		set_request(method="POST", path="/api/method/evangelizeit.api.guest.send_reply")
+		self.addCleanup(setattr, frappe.local, "request", None)
+		self.addCleanup(setattr, frappe.local, "request_ip", frappe.local.request_ip)
+		frappe.local.request_ip = f"test-{uuid4()}"
+		frappe.local.form_dict = frappe._dict(make_form(contact="maria@example.com"))
+		with patch.object(guest, "get_family", side_effect=KeyError):
+			self.assertRaises(KeyError, guest.send_reply, **frappe.local.form_dict)
+
+		self.assertIn("send_reply", get_error_metadata())
+		self.assertNotIn("maria", get_error_metadata().lower())
+
 	def test_a_message_with_a_web_address_is_refused(self):
 		for message in ("See https://example.com", "www.example.com", "example.com/offer"):
 			with self.subTest(message=message), self.assertRaises(frappe.ValidationError):
@@ -238,7 +431,7 @@ class TestReplyForm(ShareTestCase):
 		self.assertEqual(frappe.db.count("Eit Response"), 1)
 
 	def test_a_friend_counts_as_an_adult_until_they_say_they_are_younger(self):
-		with use_fake_provider(adult_age=21):
+		with use_fake_people(get_adult_age=lambda: 21):
 			html = self.open("/g/romans-road", k=KEY)
 		self.assertIn("Under 21?", html)
 		self.assertNotIn("Under 18", html)
@@ -277,7 +470,7 @@ class TestReplyForm(ShareTestCase):
 
 	def test_the_link_deletes_the_reply_at_once(self):
 		with self.set_user("Guest"):
-			link = send(wants=["question"], contact="maria@example.com")["withdraw_link"]
+			link = send_with_link(wants=["question"], contact="maria@example.com")
 		self.assertIn("Delete your answer?", self.open(link, token=link.split("/")[-1]))
 		self.assertEqual(frappe.get_last_doc("Eit Response").first_name, "Maria")
 
@@ -288,28 +481,55 @@ class TestReplyForm(ShareTestCase):
 		self.assertIn("Your answer is deleted", self.open(link))
 		self.assertIn("Your answer is deleted", self.open("/g/withdraw/no-such-token"))
 
-	def test_the_withdraw_page_says_that_the_church_will_hear(self):
-		with use_fake_provider(
-			member_churches={MEMBER_A: "TEST-01"}, contact_lines={"TEST-01": "church@example.com"}
-		):
-			link = send(contact="maria@example.com")["withdraw_link"]
-			frappe.get_last_doc("Eit Response").db_set("hand_over", "Sent")
+	def test_what_people_add_while_the_friend_waits_goes_too(self):
+		"""The job can hold the reply for long. Only a new transaction shows what others saved meanwhile."""
+		token = send_with_link().split("/")[-1]
+		reply = frappe.get_last_doc("Eit Response")
+		others = Mock(side_effect=lambda: reply.add_comment("Comment", "Maria is kind"))
+		with patch.object(frappe.db, "commit", others), self.set_user("Guest"):
+			guest.withdraw_reply(token)
+		others.assert_called_once()
+		self.assertFalse(frappe.db.exists("Comment", {"reference_name": reply.name}))
+
+	def test_the_withdraw_page_says_who_is_asked_to_delete_the_answer_too(self):
+		"""Only a church that has the answer or may have it, by name only when it is public."""
+		with use_fake_people(member_churches={MEMBER_A: "TEST-01"}):
+			link = send_with_link(contact="maria@example.com")
+			reply = frappe.get_last_doc("Eit Response")
+			html = self.open(link)
+			self.assertIn("Your name and everything you wrote will be deleted.", html)
+
+			reply.db_set({"hand_over": "Failed", "record_app": APP})
+			html = self.open(link)
+			self.assertIn("will be deleted here, and Test Church will be asked to delete it too.", html)
+
 			guest.withdraw_reply(link.split("/")[-1])
 			html = self.open(link)
-		self.assertIn("We will tell Test Church.", html)
-		self.assertIn("You can also tell them: church@example.com", html)
+			self.assertIn("It is deleted here, and Test Church is asked to delete it too.", html)
+			self.assertIn("You can also tell them: Test Church, 555 0100", html)
+
+			reply.db_set("church", "TEST-02")
+			html = self.open(link)
+			self.assertIn("It is deleted here, and the church is asked to delete it too.", html)
+			self.assertNotIn("Test North", html)
+
+			reply.db_set("hand_over", "Withdrawn")
+			html = self.open(link)
+			self.assertIn("We keep nothing that you wrote.", html)
+			self.assertNotIn("asked", html)
 
 	def test_churches_near_a_friend_come_only_from_a_connected_finder(self):
-		self.assertEqual(guest.get_nearby_churches(1.0, 2.0), [])
-		finder = "evangelizeit.tests.fake_people_provider.get_nearby_churches"
-		with self.patch_hooks({"ibt_church_finder": [finder]}):
-			self.assertEqual(guest.get_nearby_churches(1.0, 2.0), [])
+		button = "Find a church near you"
+		self.assertRaises(frappe.ValidationError, guest.get_nearby_churches, 1.0, 2.0)
+		with use_fake_people({**HOOKS, "ibt_church_finder": [f"{APP}.get_nearby_churches"]}):
+			self.assertRaises(frappe.ValidationError, guest.get_nearby_churches, 1.0, 2.0)
+			self.assertNotIn(button, self.open("/g/romans-road"))
 			with (
 				patch.dict(frappe.local.flags),
 				self.change_settings("Eit Settings", {"connect_church_finder": 1}),
 			):
 				self.assertTrue(guest.get_nearby_churches(1.0, 2.0))
-				self.assertIn("Find a church near you", self.open("/g/romans-road"))
+				self.assertIn(button, self.open("/g/romans-road"))
 
 
 class TestShareTab(ShareTestCase):
@@ -371,6 +591,6 @@ class TestShareTab(ShareTestCase):
 		reply.db_set("closed_at", add_to_date(now_datetime(), days=-8))
 		self.assertEqual(pages.get_answers(MEMBER_A), [])
 
-		link = send()["withdraw_link"]
+		link = send_with_link()
 		guest.withdraw_reply(link.split("/")[-1])
 		self.assertEqual(pages.get_answers(MEMBER_A), [])

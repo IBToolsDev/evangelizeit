@@ -29,10 +29,10 @@ export const CONNECTION_BENEFITS: Record<ConnectionName, string> = {
 /** True when the member may connect or disconnect another app: a leader or a System Manager. */
 export const canConnect = computed(() => boot.is_leader || boot.is_system_manager);
 
-/** True when the connect card shows on Follow-up: the people app is on the site, not connected, and not put off. */
+/** True when the connect card shows on Follow-up: the people app is on the site and can answer, not connected, and not put off. */
 export const isConnectOffered = computed(() => {
 	const people = boot.connections.people;
-	return canConnect.value && people.available && !people.connected && !isConnectCardHidden.value;
+	return canConnect.value && people.available && !people.problem && !people.connected && !isConnectCardHidden.value;
 });
 
 /** Save some of the member's settings on the server, then show the server's answer everywhere. */
@@ -51,8 +51,8 @@ export async function signOutOtherDevices(): Promise<void> {
 	await call("evangelizeit.api.member.sign_out_other_devices");
 }
 
-/** Connect or disconnect another IBTools app on the site. Leaders and System Managers only. */
-export async function setConnection(name: ConnectionName, connected: boolean): Promise<void> {
+/** Connect or disconnect another IBTools app on the site, or the church websites. Leaders and System Managers only. */
+export async function setConnection(name: ConnectionName | "church_sites", connected: boolean): Promise<void> {
 	boot.connections = await call<Boot["connections"]>("evangelizeit.api.settings.set_connection", { name, connected });
 	keepBoot();
 }

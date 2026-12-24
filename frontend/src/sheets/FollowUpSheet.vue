@@ -19,7 +19,7 @@
 				v-if="reply.hand_over === 'Failed' && boot.is_leader"
 				class="mt-4"
 				theme="red"
-				:title="__('This reply did not go to the church')"
+				:title="__('Not in the church\'s records yet')"
 				:description="reply.hand_over_error"
 			/>
 			<dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-lg">
@@ -39,7 +39,7 @@
 				</template>
 				<template v-if="reply.assigned_to">
 					<dt class="text-ink-gray-6">{{ reply.status === "Contacted" ? __("Contacted by") : __("Assigned to") }}</dt>
-					<dd class="text-ink-gray-8">{{ isMine ? __("You") : getFullName(reply.assigned_to) }}</dd>
+					<dd class="text-ink-gray-8">{{ isMine ? __("You") : reply.assigned_name }}</dd>
 				</template>
 				<template v-if="result">
 					<dt class="text-ink-gray-6">{{ __("Result") }}</dt>
@@ -83,17 +83,20 @@
 				</p>
 			</div>
 		</template>
-		<template v-if="reply && (reply.status !== 'Contacted' || canRetry)" #actions>
-			<Button
-				v-if="canRetry"
-				size="lg"
-				variant="solid"
-				class="min-h-12 w-full text-lg-medium"
-				icon-left="lucide-refresh-cw"
-				:label="__('Send it again')"
-				:loading="isSaving"
-				@click="save(() => retryHandOver(reply!), __('It goes to the church in a few minutes.'))"
-			/>
+		<template v-if="reply && (reply.status !== 'Contacted' || isStuck)" #actions>
+			<div v-if="isStuck" class="button-pair">
+				<Button
+					v-if="reply.can_hand_over"
+					size="lg"
+					variant="solid"
+					class="min-h-12 text-lg-medium"
+					icon-left="lucide-refresh-cw"
+					:label="__('Send it again')"
+					:loading="isSaving"
+					@click="save(() => retryHandOver(reply!), __('It goes to the church in a few minutes.'))"
+				/>
+				<Button size="lg" variant="subtle" class="min-h-12 text-lg-medium" :label="__('Keep it here')" @click="keep()" />
+			</div>
 			<Button
 				v-else-if="isChoosing"
 				size="lg"
@@ -134,7 +137,18 @@ import { computed, ref, watch } from "vue";
 
 import { boot } from "@/data/boot";
 import type { SaveState } from "@/data/outbox";
-import { OUTCOMES, WANTS, assignReply, getFullName, getReply, getWithdrawLink, retryHandOver, team, unassignReply, withdrawReply } from "@/data/replies";
+import {
+	OUTCOMES,
+	WANTS,
+	assignReply,
+	getReply,
+	getWithdrawLink,
+	keepHere,
+	retryHandOver,
+	team,
+	unassignReply,
+	withdrawReply,
+} from "@/data/replies";
 import { __ } from "@/data/translate";
 import { getAgoLabel } from "@/dates";
 import FormSheet from "@/parts/FormSheet.vue";
@@ -148,9 +162,10 @@ const isReassigning = ref(false);
 const isLinkShown = ref(false);
 const isSaving = ref(false);
 
-const isMine = computed(() => reply.value?.assigned_to === boot.user.name);
+const isMine = computed(() => reply.value?.assigned_to === boot.user.key);
 const isChoosing = computed(() => reply.value?.status === "Waiting" || isReassigning.value);
-const canRetry = computed(() => boot.is_leader && reply.value?.status === "Contacted" && reply.value.hand_over === "Failed" && reply.value.can_hand_over);
+/** The hand-over failed after the first contact, so it waits until a leader sends it again or keeps it here. */
+const isStuck = computed(() => boot.is_leader && reply.value?.status === "Contacted" && reply.value.hand_over === "Failed");
 const contactLink = computed(() => {
 	const contact = reply.value?.contact ?? "";
 	return contact.includes("@") ? `mailto:${contact}` : `tel:${contact.replace(/[^\d+*#]/g, "")}`;
@@ -195,7 +210,8 @@ async function save(task: () => Promise<SaveState>, message: string, undo?: () =
 function assign(): Promise<void> {
 	const item = reply.value!;
 	const user = helper.value;
-	const message = user === boot.user.name ? __("It is yours. It shows under Next.") : __("{0} gets an email about it within the hour", [getFullName(user)]);
+	const name = team.value.find((member) => member.value === user)!.label;
+	const message = user === boot.user.key ? __("It is yours. It shows under Next.") : __("{0} gets an email about it within the hour", [name]);
 	const before = item.assigned_to;
 	const undo = () => (before ? assignReply(item, before) : unassignReply(item));
 	return save(() => assignReply(item, user), message, undo);
@@ -203,6 +219,17 @@ function assign(): Promise<void> {
 
 async function copyWithdrawLink(): Promise<void> {
 	isLinkShown.value = !(await copyLink(getWithdrawLink(reply.value!)));
+}
+
+/** The app cannot tell whether the church has the reply all the same, so the words name both cases. */
+function keep(): void {
+	const item = reply.value!;
+	dialog.confirm({
+		title: __("Keep this reply here?"),
+		message: __("Your team follows up, and the app does not send it again. If the church has it already, it stays there too."),
+		confirmLabel: __("Keep it here"),
+		onConfirm: () => save(() => keepHere(item), __("It stays with your team.")),
+	});
 }
 
 function withdraw(): void {
@@ -215,7 +242,7 @@ function withdraw(): void {
 			try {
 				const isAtChurch = await withdrawReply(item);
 				closeSheet();
-				toast.success(isAtChurch ? __("Deleted here. The church is told too.") : __("Withdrawn. The details are deleted."));
+				toast.success(isAtChurch ? __("Deleted here, and the church is asked to delete it too.") : __("Withdrawn. The details are deleted."));
 			} catch (error) {
 				showError(error);
 			}

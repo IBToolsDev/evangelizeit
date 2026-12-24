@@ -182,7 +182,7 @@ interface NextItem {
 }
 
 /** The replies that wait for this member's first contact. */
-const myReplies = computed(() => replies.filter((reply) => reply.status === "Assigned" && reply.assigned_to === boot.user.name));
+const myReplies = computed(() => replies.filter((reply) => reply.status === "Assigned" && reply.assigned_to === boot.user.key));
 const next = computed<NextItem[]>(() => [...getWaiting(), ...getMyReplies(), ...getAnswers(), ...getNextSteps(), ...getVisits()]);
 
 function getWaiting(): NextItem[] {

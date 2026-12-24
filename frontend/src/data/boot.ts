@@ -3,7 +3,7 @@ import { reactive } from "vue";
 import { ApiError, call } from "./api";
 import { setTranslations } from "./translate";
 
-/** The other IBTools apps that Evangelizeit can connect to (connections.py on the server). */
+/** The other IBTools apps that Evangelizeit can connect to on this site (connections.py on the server). */
 export type ConnectionName = "people" | "outreach" | "church_finder";
 
 /** Another IBTools app on the site, found through its ibt_* hook. */
@@ -40,10 +40,13 @@ export interface ChurchSite {
 	checked_at: string | null;
 }
 
-/** churchit, on this site or on church websites. No key and no token is ever in here. */
+/** The app on this site that gives people, and the church websites. No key and no token is ever in here. */
 export interface PeopleConnection extends Connection {
+	/** Why the app on this site cannot answer now, in one sentence for those who can connect it, or "". */
+	problem: string;
+	/** The switch of the church websites, a yes of its own ("church_sites" in setConnection). */
 	switch_on: boolean;
-	/** False when churchit is on this site: then no church website is needed. */
+	/** The church websites answer for this site. They never do while an app on this site is connected. */
 	other_sites: boolean;
 	site_church: (Church & { host: string }) | null;
 	/** The member's own link to a church website. */
@@ -58,7 +61,7 @@ export interface PeopleConnection extends Connection {
 	sites: ChurchSite[];
 }
 
-/** The member's own settings, kept in user defaults on the server. */
+/** The member's own settings, and what their church said last about ages. */
 export interface MemberSettings {
 	people_per_day: number;
 	reminder_hour: number;
@@ -68,9 +71,9 @@ export interface MemberSettings {
 	share_key: string;
 	/** The member has been on the Start screen. */
 	has_started: boolean;
-	/** What the member's church knows. The app never asks: null counts as an adult. */
+	/** What the member's church said. The app never asks: null counts as an adult. */
 	age: "adult" | "minor" | null;
-	/** The age from which the member's church counts someone as an adult: 18, or what its People Settings say. */
+	/** The age from which the member's church counts someone as an adult, or 18 when no church gave one. */
 	adult_age: number;
 	/** The connect card on Follow-up stays hidden until this date (YYYY-MM-DD). */
 	connect_hidden_until: string | null;
@@ -78,7 +81,11 @@ export interface MemberSettings {
 
 /** What evangelizeit.api.boot.get_boot answers. It holds no private data, so the phone keeps a copy. */
 export interface Boot {
-	user: { name: string; first_name: string; full_name: string; image: string | null };
+	/**
+	 * name is the member's own login. An answer that names people holds a key for each, and key is the member's
+	 * own. first_name is what a friend reads, "" when there is none.
+	 */
+	user: { name: string; key: string; first_name: string; full_name: string; image: string | null };
 	csrf_token: string;
 	is_leader: boolean;
 	is_page_editor: boolean;

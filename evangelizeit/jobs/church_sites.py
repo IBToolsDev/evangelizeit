@@ -13,7 +13,7 @@ import frappe
 from frappe.utils import now_datetime
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client
+from evangelizeit.church_sites import client, errors
 from evangelizeit.roles import is_leader
 
 MEMBER_BATCH = 100
@@ -48,7 +48,7 @@ def refresh_site(host: str) -> None:
 		answer = client.get_connection(site)
 		if site.status == connections.STOPPED_HERE and answer["status"] in OPEN_STATUSES:
 			answer["status"] = client.disconnect(site)
-	except connections.ChurchError as error:
+	except errors.ChurchError as error:
 		code = error.code
 
 	current = frappe.get_doc(connections.SITE, host, for_update=True)
@@ -83,7 +83,7 @@ def send_unlinks() -> None:
 		try:
 			if site.status != connections.REMOVED_BY_THE_CHURCH:
 				client.unlink_member(site, link.member_key)
-		except connections.ChurchError as error:
+		except errors.ChurchError as error:
 			if error.code != "UnknownSite":
 				continue
 
@@ -99,7 +99,7 @@ def refresh_members(host: str, waiting_only: bool = False) -> None:
 	for start in range(0, len(keys), MEMBER_BATCH):
 		try:
 			members = client.get_members(site, keys[start : start + MEMBER_BATCH])
-		except connections.ChurchError as error:
+		except errors.ChurchError as error:
 			site.note_error(error.code)
 			commit()
 			return

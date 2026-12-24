@@ -41,7 +41,7 @@
 										<span class="mt-2 flex flex-wrap gap-1.5 empty:hidden">
 											<Badge v-if="!reply.is_adult" theme="gray" size="md" :label="__('Under {0}', [reply.adult_age])" />
 											<Badge v-if="reply.status === 'Waiting' && isOverDay(reply)" theme="amber" size="md" :label="__('Waiting over a day')" />
-											<Badge v-if="reply.hand_over === 'Failed'" theme="red" size="md" :label="__('Not sent to the church')" />
+											<Badge v-if="reply.hand_over === 'Failed'" theme="red" size="md" :label="__('Not in the church\'s records yet')" />
 										</span>
 									</span>
 								</span>
@@ -68,7 +68,6 @@ import {
 	type ReplyStatus,
 	WANTS,
 	finishWithdrawal,
-	getFullName,
 	getReplies,
 	isLoadingReplies,
 	loadReplies,
@@ -107,7 +106,7 @@ function isOverDay(reply: Reply): boolean {
 function getWithLine(reply: Reply): string {
 	if (reply.is_with_church) return reply.church_title ? __("With {0}", [reply.church_title]) : __("With the church");
 	if (!reply.assigned_to) return reply.source_label;
-	return reply.assigned_to === boot.user.name ? __("With you") : __("With {0}", [getFullName(reply.assigned_to)]);
+	return reply.assigned_to === boot.user.key ? __("With you") : __("With {0}", [reply.assigned_name]);
 }
 
 async function run(task: () => Promise<unknown>): Promise<void> {

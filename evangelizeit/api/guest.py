@@ -51,10 +51,12 @@ def get_seconds_on_page(mark: str) -> int:
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=REPLIES_AN_HOUR, seconds=HOUR)
 def send_reply(
-	reference: str,
-	opened: str,
-	first_name: str,
-	wants: list[str],
+	reference: str = "",
+	token: str = "",
+	opened: str = "",
+	first_name: str = "",
+	wants: list[str] | None = None,
+	consent: str = "",
 	page: str = "",
 	key: str = "",
 	language: str = "en",
@@ -65,10 +67,19 @@ def send_reply(
 	church_news: bool = False,
 	homepage: str = "",
 ) -> dict:
-	"""Keep one reply of a friend. The browser makes the reference, so a double submit makes one reply.
+	"""Keep one reply of a friend. The page makes the reference (a UUID), so a double submit makes one reply.
+	It also makes the token of the delete link (32 characters, 0 to 9 and a to f). No answer holds the token,
+	because the church knows the reference too.
 
 	`homepage` is a honeypot: no person sees the field. A reply with no page comes from /g/yes.
+
+	`consent` is the consent text that the friend saw. A leader can change it while the page is open. Then
+	nothing is kept, and {"consent"} is the new text, which the page shows before the friend sends again.
+
+	When a request fails, Frappe writes its form into the Error Log, so this forgets the form first. Each
+	argument has a default, because a call that lacks one, as from an older page, would fail before that.
 	"""
+	frappe.local.form_dict.clear()
 	if homepage or get_seconds_on_page(opened) < SECONDS_ON_PAGE:
 		frappe.throw(_("Please try again later."), ReplyRefused)
 
@@ -76,8 +87,15 @@ def send_reply(
 		frappe.throw(_("Please write your message without a web address."))
 
 	check_reference(reference)
+	if not consent or not re.fullmatch("[0-9a-f]{32}", token):
+		frappe.throw(_("This page has changed. Please load it again, then send your answer."))
+
 	if not frappe.db.exists("Language", language):
 		language = ""
+
+	consent_text = sharing.get_consent(language or "en")
+	if consent != consent_text:
+		return {"consent": consent_text}
 
 	family = get_family(page) if page else []
 	if page and not family:
@@ -88,11 +106,12 @@ def send_reply(
 		{
 			"doctype": "Eit Response",
 			"name": reference,
+			"withdraw_token": token,
 			"first_name": first_name[:FIRST_NAME_LENGTH],
 			"contact": contact,
 			"address": address[:ADDRESS_LENGTH],
 			"message": message[:MESSAGE_LENGTH],
-			"wants": "\n".join(wants),
+			"wants": "\n".join(wants or []),
 			"language": language or None,
 			"is_adult": cint(is_adult),
 			"church_news": cint(church_news),
@@ -104,7 +123,8 @@ def send_reply(
 		}
 	)
 	reply.flags.from_guest_page = True
-	return {"withdraw_link": f"/g/withdraw/{keep_once(reply)}"}
+	keep_once(reply)
+	return {}
 
 
 def check_reference(reference: str) -> None:
@@ -117,25 +137,46 @@ def check_reference(reference: str) -> None:
 		frappe.throw(_("Please try again later."), ReplyRefused)
 
 
-def keep_once(reply) -> str:
-	"""Insert the reply and return its withdraw token. A second submit gets the token of the first one."""
-	savepoint = "eit_reply"
-	frappe.db.savepoint(savepoint)
+def keep_once(reply) -> None:
 	try:
 		reply.insert(ignore_permissions=True)
-	except frappe.DuplicateEntryError:
-		frappe.db.rollback(save_point=savepoint)
-		frappe.clear_messages()
-		# A locking read sees the row of a submit that was saved at the same moment.
-		return frappe.db.get_value("Eit Response", reply.name, "withdraw_token", for_update=True)
+	except (frappe.DuplicateEntryError, frappe.QueryDeadlockError):
+		# A second submit, which MariaDB 11.6.2 and later call a deadlock. All of it goes back, because the
+		# failed insert left a lock on the reply that the first submit still changes.
+		frappe.db.rollback()
+		if not frappe.db.exists("Eit Response", reply.name):
+			raise
 
-	return reply.withdraw_token
+		frappe.clear_messages()
+		return
+
+	# Before anything is asked. Whatever happens now, the leaders have the reply.
+	frappe.db.commit()
+	ask_church(reply)
+
+
+def ask_church(reply) -> None:
+	"""The second step of a new reply. The friend sees nothing of a fault here."""
+	try:
+		reply.ask_church()
+		# Refused when somebody changed the reply since, such as the friend who took it back.
+		reply.save(ignore_permissions=True)
+		if reply.status == "Assigned":
+			reply.assign_to_sharer()
+
+		frappe.db.commit()
+	except Exception as error:
+		frappe.db.rollback()
+		frappe.clear_messages()
+		connections.log_fault("A new reply", error)
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def withdraw_reply(token: str) -> None:
 	"""The friend deletes the reply. An unknown token does nothing, because the reply is gone already."""
 	if name := get_reply_name(token):
+		frappe.db.get_value("Eit Response", name, for_update=True)
+		frappe.db.commit()  # withdraw has to come first in a transaction, after the wait for the job.
 		withdraw(name)
 
 
@@ -145,7 +186,16 @@ def get_reply_name(token: str) -> str | None:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=SEARCHES_AN_HOUR, seconds=HOUR)
-def get_nearby_churches(latitude: float, longitude: float) -> list[dict]:
-	"""The nearest churches of the missions app, while it is connected. A POST keeps the place out of the logs."""
-	finder = connections.get_church_finder()
-	return finder(latitude, longitude) if finder else []
+def get_nearby_churches(latitude: float | None = None, longitude: float | None = None) -> list[dict]:
+	"""The nearest churches of the missions app, while it is connected.
+
+	A POST keeps the place out of the web server's log. This forgets the form first, as send_reply does.
+	"""
+	frappe.local.form_dict.clear()
+	if latitude is None or longitude is None:
+		frappe.throw(_("Please try again later."))
+
+	try:
+		return connections.get_nearby_churches(latitude, longitude)
+	except connections.NoAnswer:
+		frappe.throw(_("We cannot look for churches now. Please try again later."))

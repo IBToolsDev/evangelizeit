@@ -7,10 +7,10 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client
+from evangelizeit.church_sites import client, errors
 
-# The fields that hold a church id or a record name, which can start with "<host>/".
-ID_FIELDS = (("Eit Response", "church"), ("Eit Response", "record"), ("Eit Area", "church"))
+# The fields that hold a church id, which can start with "<host>/".
+ID_FIELDS = (("Eit Response", "church"), ("Eit Area", "church"))
 # The status here for each status of the registration on the church website. An Approved one that takes no
 # replies now counts as stopped by the church.
 APPROVED = "Approved"
@@ -39,12 +39,13 @@ class EitChurchSite(Document):
 
 		try:
 			client.disconnect(self)
-		except connections.ChurchError:
+		except errors.ChurchError:
 			pass
 
 	def apply_connection(self, answer: dict) -> None:
-		"""Take over the answer of get_connection or connect. Only an approved site gets its churches, so any
-		other answer keeps the rows, their titles and the count of the churches (V3).
+		"""Take over the answer of get_connection or connect. What it does not say (None) stays as it is. Only
+		an approved site gets its churches, so any other answer keeps the rows, their titles and the count of
+		the churches.
 		"""
 		self.checked_at = now_datetime()
 		self.last_error = None
@@ -55,8 +56,8 @@ class EitChurchSite(Document):
 		before = self.get_connection()
 		self.status = status
 		self.title = answer["title"] or self.title
-		self.adult_age = answer["adult_age"]
-		if answer["status"] == APPROVED:
+		self.adult_age = answer["adult_age"] or self.adult_age
+		if answer["status"] == APPROVED and answer["churches"] is not None:
 			self.set_churches(answer["churches"])
 
 		if self.get_connection() != before:
@@ -68,7 +69,10 @@ class EitChurchSite(Document):
 
 	def get_connection(self) -> tuple:
 		"""The values that an answer of the church website can change."""
-		churches = [(row.church_id, row.title, row.contact_line, row.is_listed) for row in self.churches]
+		churches = [
+			(row.church_id, row.title, row.contact_line, row.is_public, row.is_listed)
+			for row in self.churches
+		]
 		return self.status, self.title, self.adult_age, churches
 
 	def set_churches(self, churches: list[dict]) -> None:
@@ -81,6 +85,7 @@ class EitChurchSite(Document):
 			row = rows.get(church["church"]) or self.append("churches", {"church_id": church["church"]})
 			row.title = church["title"] or church["church"]
 			row.contact_line = church["contact_line"]
+			row.is_public = int(church["is_public"])
 			row.is_listed = 1
 
 	def note_error(self, code: str) -> None:
@@ -99,7 +104,7 @@ class EitChurchSite(Document):
 		self.save(ignore_permissions=True)
 		try:
 			client.disconnect(self)
-		except connections.ChurchError as error:
+		except errors.ChurchError as error:
 			self.note_error(error.code)
 
 	def check_unused(self) -> None:
@@ -107,7 +112,7 @@ class EitChurchSite(Document):
 		prefix = f"{self.name}/"
 		is_used = any(
 			frappe.db.exists(doctype, {fieldname: ("like", f"{prefix}%")}) for doctype, fieldname in ID_FIELDS
-		)
+		) or frappe.db.exists("Eit Response", {"record_app": self.name})
 		if is_used or (connections.get_site_church() or "").startswith(prefix):
 			frappe.throw(
 				_("You cannot delete {0}. Replies, areas or the church of this site still use it.").format(

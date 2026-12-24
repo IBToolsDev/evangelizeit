@@ -51,13 +51,15 @@ after_migrate = [
 	"evangelizeit.evangelizeit.doctype.eit_settings.eit_settings.save_defaults",
 ]
 
-before_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
+after_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
 
-extend_bootinfo = ["evangelizeit.connections.extend_bootinfo"]
+# When the church app that took replies leaves the site. The first one also when this app leaves.
+before_app_uninstall = "evangelizeit.jobs.hand_over.send_withdrawals"
+after_app_uninstall = "evangelizeit.jobs.hand_over.close_connection"
 
 # Permissions
 # -----------
-# Private records (Eit Friend, Eit Log): the owner only. The others: stubs of the phase that owns them.
+# Private records (Eit Friend, Eit Log): the owner only. Each of the others has a rule of its own.
 
 has_permission = {
 	"Eit Friend": "evangelizeit.private.has_permission",
@@ -102,17 +104,33 @@ doc_events = {
 			"evangelizeit.member.forget_member",
 			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.forget_sharer",
 			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
-		]
+			"evangelizeit.connections.forget_login",
+		],
+		"before_rename": "evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.keep_one_link",
+		"after_rename": ["evangelizeit.member.move_settings", "evangelizeit.connections.move_login"],
+	},
+	# By the end of a deletion, the login and the address have the name of this request.
+	"Personal Data Deletion Request": {
+		"on_change": [
+			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.withdraw_own",
+			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.forget_sharer",
+			"evangelizeit.member.forget_member",
+			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
+			"evangelizeit.connections.forget_login",
+		],
 	},
 }
 
 # A log keeps its owner, kind, date and page when its friend goes.
 ignore_links_on_delete = ["Eit Log"]
 
-# Download My Data gives a member the list. A data deletion request blanks the text.
+# Download My Data gives a member the list and the replies with their own address. A data deletion request
+# blanks the text of the list, and takes these replies back (doc_events). The owner of a reply says nothing
+# here, because a member also saves replies for friends.
 user_data_fields = [
 	{"doctype": "Eit Friend", "redact_fields": ["first_name", "how_known", "next_step", "response_id"]},
 	{"doctype": "Eit Log", "redact_fields": ["note"]},
+	{"doctype": "Eit Response", "filter_by": "email", "redact_fields": ["email"]},
 ]
 
 # Days that Log Settings keeps a row, through each controller's clear_old_logs.
@@ -137,6 +155,7 @@ scheduler_events = {
 		"evangelizeit.jobs.follow_up.blank_closed_replies",
 	],
 	"hourly_long": ["evangelizeit.jobs.church_sites.refresh"],
+	"daily_long": ["evangelizeit.jobs.hand_over.run_daily"],
 }
 
 # IBTools connections (AGENTS.md, "Connections")

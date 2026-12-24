@@ -34,7 +34,7 @@ export const STATUS_LABELS: Record<ChurchSiteStatus, string> = {
 /** True when this site reaches a church on another website, or the member does. */
 export const hasChurchWebsite = computed(() => {
 	const people = boot.connections.people;
-	return people.other_sites && (people.switch_on || people.sites.length > 0 || people.church_link !== null);
+	return people.switch_on || people.sites.length > 0 || people.church_link !== null;
 });
 
 /** Look for a church website at an address that the person typed. */

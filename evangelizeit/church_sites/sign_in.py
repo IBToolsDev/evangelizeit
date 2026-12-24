@@ -20,11 +20,10 @@ from frappe import N_, _
 from frappe.utils import add_to_date, get_url, now_datetime
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client, web
+from evangelizeit.church_sites import client, errors, web
 from evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link import link_member
 from evangelizeit.roles import is_leader
 
-INTERFACE = 1
 CALLBACK = "/evangelize/church-connected"
 MEMBER_SCOPE = "ibt.member"
 CHURCH_SCOPE = "ibt.member ibt.church"
@@ -37,9 +36,9 @@ SIGN_IN_TEXTS = {
 	"unreachable": N_("We cannot reach {0} now. Please try again later."),
 	"RateLimitExceededError": N_("{0} is busy now. Please try again later."),
 	"ConnectedSitesOff": N_("{0} does not take connections now."),
-	"interface": connections.CANNOT_CONNECT,
-	"redirect": connections.CANNOT_CONNECT,
-	"answer": connections.CANNOT_CONNECT,
+	"interface": errors.CANNOT_CONNECT,
+	"redirect": errors.CANNOT_CONNECT,
+	"answer": errors.CANNOT_CONNECT,
 }
 
 
@@ -48,7 +47,7 @@ def shown_refusals(name: str) -> Generator[None, None, None]:
 	"""Show a problem with a church website to the person who waits for it, in words for them."""
 	try:
 		yield
-	except connections.ChurchError as error:
+	except errors.ChurchError as error:
 		text = SIGN_IN_TEXTS.get(error.code)
 		frappe.throw(_(text).format(name) if text else str(error), error)
 
@@ -58,20 +57,13 @@ def find(user: str, address: str) -> dict:
 
 	status is the status of this site there as far as this site knows, None when it is new.
 	"""
-	check_no_provider()
-	if not is_leader(user):
-		check_member_can_connect()
-
+	check_not_connected_here()
 	host = web.check_address(address)
+	if not is_leader(user):
+		check_member_can_connect(host)
+
 	with shown_refusals(host):
 		info = client.get_site_info(host)
-
-	if info["interface"] != INTERFACE:
-		frappe.throw(
-			_(
-				"This church website uses another version of the connection. Ask the church office to update it."
-			)
-		)
 
 	return {
 		"host": host,
@@ -87,7 +79,7 @@ def start(user: str, host: str, for_site: bool = False) -> str:
 	for_site: a leader connects the church of this site and asks the church website to approve it. Without
 	it, a member only links their own account.
 	"""
-	check_no_provider()
+	check_not_connected_here()
 	host = web.check_address(host)
 	if not for_site:
 		check_member_can_connect(host)
@@ -142,7 +134,7 @@ def finish(user: str, code: str, state: str) -> bool:
 		token, scope = client.exchange_code(site, code, sign_in["verifier"], sign_in["redirect_uri"])
 		if set(scope.split()) != set(sign_in["scope"].split()):
 			drop_token(site, token)
-			raise connections.get_error("answer", client.get_title(site))
+			raise errors.get_error("answer", client.get_title(site))
 
 		answer = client.connect(site, token, sign_in["member_key"])
 
@@ -161,7 +153,7 @@ def drop_token(site, token: str) -> None:
 	"""End a token that this site did not ask for, best effort."""
 	try:
 		client.revoke_token(site, token)
-	except connections.ChurchError:
+	except errors.ChurchError:
 		pass
 
 
@@ -171,17 +163,21 @@ def get_challenge(verifier: str) -> str:
 	return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
 
 
-def check_no_provider() -> None:
-	provider = connections.get_people_provider()
-	if provider:
-		frappe.throw(_("{0} is on this site already, so it needs no church website.").format(provider.TITLE))
+def check_not_connected_here() -> None:
+	"""While an app on this site has the yes, it answers and no church website does."""
+	if connections.is_on():
+		frappe.throw(
+			_("This site is connected to {0} already, so it needs no church website.").format(
+				connections.get_people_state()["title"]
+			)
+		)
 
 
-def check_member_can_connect(host: str | None = None) -> None:
-	"""A member connects only after a leader turned the connection on, and only to the church of this site
-	when there is one. host None: before the member chose a church website.
+def check_member_can_connect(host: str) -> None:
+	"""A member connects only to a church website that a leader connected, because the replies of the member's
+	link go there. When this site has a church, it is the only one.
 	"""
-	if not frappe.db.get_single_value("Eit Settings", "connect_people"):
+	if not connections.is_switch_on("church_sites"):
 		frappe.throw(
 			_("This site does not connect to a church website now. Ask a leader."), frappe.PermissionError
 		)
@@ -192,18 +188,25 @@ def check_member_can_connect(host: str | None = None) -> None:
 			_("The church of this site is on another website: {0}.").format(parts[0]), frappe.PermissionError
 		)
 
+	# Registered: a leader began, and never came back from the church website.
+	not_connected = (None, connections.REGISTERED, connections.REMOVED_BY_THE_CHURCH)
+	if frappe.db.get_value(connections.SITE, host, "status") in not_connected:
+		frappe.throw(
+			_("A leader has to connect {0} to this site first.").format(host), frappe.PermissionError
+		)
+
 
 def get_registered_site(user: str, host: str, redirect_uri: str, for_site: bool):
 	"""The Eit Church Site of a host. A new one registers at the church website first.
 
-	It registers again when the church website removed this site, and for a leader also when it refuses the
-	key of this site. Then the old key is lost, so a member cannot cause that.
+	It registers again when the church website removed this site or refuses its key. Then the old key is lost.
+	Only a leader's sign-in registers.
 	"""
 	site = frappe.get_doc(connections.SITE, host) if frappe.db.exists(connections.SITE, host) else None
 	if site:
 		check_site_can_connect(site, for_site)
-		is_lost = site.last_error == "SignatureRefused" and for_site
-		if site.status != connections.REMOVED_BY_THE_CHURCH and not is_lost:
+		is_lost = site.status == connections.REMOVED_BY_THE_CHURCH or site.last_error == "SignatureRefused"
+		if not (for_site and is_lost):
 			return site
 	else:
 		check_new_sites_today()
@@ -226,7 +229,7 @@ def get_registered_site(user: str, host: str, redirect_uri: str, for_site: bool)
 
 def check_site_can_connect(site, for_site: bool) -> None:
 	if site.status == connections.NOT_APPROVED:
-		frappe.throw(_(connections.ERROR_TEXTS["SiteRefused"]).format(client.get_title(site)))
+		frappe.throw(_(errors.ERROR_TEXTS["SiteRefused"]).format(client.get_title(site)))
 
 	if site.status == connections.STOPPED_HERE and not for_site:
 		frappe.throw(
@@ -244,7 +247,7 @@ def check_new_sites_today() -> None:
 def use_for_this_site(site) -> None:
 	"""A leader's sign-in turns the hand-over on, and gives this site its church when there is only one."""
 	settings = frappe.get_doc("Eit Settings")
-	settings.connect_people = 1
+	settings.connect_church_sites = 1
 	churches = [row.church_id for row in site.churches if row.is_listed]
 	if site.status == connections.CONNECTED and len(churches) == 1 and not settings.site_church:
 		settings.site_church = f"{site.name}/{churches[0]}"

@@ -117,6 +117,7 @@ const areaId = computed(() => (route.params.area === "new" ? null : String(route
 const options = ref<AreaForm | null>(null);
 const form = ref({ area_name: "", town: "", church: "", team: "", streets: [] as StreetValues[] });
 const newTeam = ref("");
+/** The keys of the team's members. */
 const members = ref<string[]>([]);
 const day = ref("");
 /** Members who do not go on the visit day. */
@@ -196,7 +197,7 @@ function setGoes(user: string, goes: boolean): void {
 }
 
 function getPersonName(user: string): string {
-	return options.value?.people.find((person) => person.user === user)?.full_name ?? user;
+	return options.value!.people.find((person) => person.user === user)!.full_name;
 }
 
 function countDoors(street: StreetValues): number {

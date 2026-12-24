@@ -23,13 +23,13 @@ from frappe.utils import now_datetime
 from frappe.utils.password import delete_all_passwords_for
 
 from evangelizeit import connections
-from evangelizeit.church_sites import client, sign_in, web
+from evangelizeit.church_sites import client, errors, sign_in, web
+from evangelizeit.contact import REFERENCE, get_invalid_field
 
 CARD = "Cit Connection Card"
 PATH = "/api/method/ibt_people."
 # A documentation address (RFC 5737): never a real server.
 ADDRESS = "203.0.113.7"
-APPS = ("Evangelizeit",)
 MAX_BODY = 64 * 1024
 MAX_NAMES = 100
 CLOCK_WINDOW = 300
@@ -44,17 +44,9 @@ HTTP_STATUSES = {
 		("ConnectedSitesOff", "NotAConnectToken", "SiteWaiting", "SiteStopped", "SiteRefused", "NotInChurch"),
 		403,
 	),
-	**dict.fromkeys(("UnknownSite", "SignatureRefused"), 401),
+	**dict.fromkeys(("UnknownSite", "SignatureRefused", "WrongClock"), 401),
 	**dict.fromkeys(
-		(
-			"UnknownApp",
-			"InvalidRedirect",
-			"InvalidCall",
-			"ContactRefused",
-			"ChurchNotInConnection",
-			"AppNotAllowed",
-		),
-		417,
+		("InvalidRedirect", "InvalidCall", "ContactRefused", "ChurchNotInConnection", "AppNotAllowed"), 417
 	),
 	"CardOfAnotherSite": 409,
 	**dict.fromkeys(("TooManyWaiting", "DailyCapReached", "RateLimitExceededError"), 429),
@@ -104,12 +96,14 @@ class FakeChurchSite:
 		host: str = "church.example.org",
 		churches: Iterable[tuple[str, str]] = (("CHR-01", "Grace Church"),),
 		contact_lines: dict[str, str] | None = None,
+		not_public: Iterable[str] = (),
 		switch_on: bool = True,
 		cards_per_day: int = 100,
 	):
 		self.host = host
 		self.churches = list(churches)
 		self.contact_lines = contact_lines or {}
+		self.not_public = set(not_public)
 		self.switch_on = switch_on
 		self.cards_per_day = cards_per_day
 		self.title = self.churches[0][1] if self.churches else "Test Church Website"
@@ -123,7 +117,10 @@ class FakeChurchSite:
 		self.lose_answers = False
 		# The registration was approved at least once. Only then can it have sent a card.
 		self.was_approved = True
+		# By reference. A card that was taken back stays, with the status "gone" and no contact.
 		self.cards: dict[str, dict] = {}
+		# The church website does not speak about these references, such as those of another registration.
+		self.left_out: set[str] = set()
 		self.calls: list[str] = []
 		self.members: dict[str, dict | None] = {}
 		self.tokens: dict[str, dict] = {}
@@ -152,14 +149,19 @@ class FakeChurchSite:
 				"site_key": self.key,
 				"checked_at": now_datetime(),
 				"churches": [
-					{"church_id": church, "title": title, "contact_line": self.contact_lines.get(church)}
-					for church, title in self.churches
+					{
+						"church_id": row["church"],
+						"title": row["title"],
+						"contact_line": row["contact_line"],
+						"is_public": row["is_public"],
+					}
+					for row in self.get_churches()
 				],
 			}
 		).insert(ignore_permissions=True)
-		self.old_switch = frappe.db.get_single_value("Eit Settings", "connect_people")
+		self.old_switch = frappe.db.get_single_value("Eit Settings", "connect_church_sites")
 		if self.switch_on:
-			frappe.db.set_single_value("Eit Settings", "connect_people", 1)
+			frappe.db.set_single_value("Eit Settings", "connect_church_sites", 1)
 
 		self.previous_send, self.previous_resolve = web.send, web.resolve
 		self.patches = [patch.object(web, "send", self.send), patch.object(web, "resolve", self.resolve)]
@@ -172,7 +174,7 @@ class FakeChurchSite:
 		for patcher in reversed(self.patches):
 			patcher.stop()
 
-		frappe.db.set_single_value("Eit Settings", "connect_people", self.old_switch or 0)
+		frappe.db.set_single_value("Eit Settings", "connect_church_sites", self.old_switch or 0)
 		if (connections.get_site_church() or "").startswith(f"{self.host}/"):
 			frappe.db.set_single_value("Eit Settings", "site_church", None)
 
@@ -181,9 +183,6 @@ class FakeChurchSite:
 
 	def id(self, church_id: str) -> str:
 		return f"{self.host}/{church_id}"
-
-	def record(self, name: str) -> str:
-		return f"{self.host}/{name}"
 
 	def link(self, user: str, church: str | None = "CHR-01", age: str | None = "adult", leader_churches=()):
 		"""A Linked Eit Church Link for the user with these facts. church=None and age=None are allowed."""
@@ -237,18 +236,18 @@ class FakeChurchSite:
 		}
 		return {"code": code, "state": values["state"]}
 
-	def process(self, name: str) -> None:
-		self.cards[name]["status"] = "done"
+	def process(self, reference: str) -> None:
+		self.cards[reference]["status"] = "done"
 
-	def remove(self, name: str) -> None:
-		self.cards[name]["status"] = "gone"
+	def remove(self, reference: str) -> None:
+		self.cards[reference]["status"] = "gone"
 
 	def resolve(self, host: str) -> str:
 		if host != self.host:
 			return self.previous_resolve(host)
 
 		if self.down:
-			raise connections.get_error("unreachable", host)
+			raise errors.get_error("unreachable", host)
 
 		return ADDRESS
 
@@ -264,7 +263,7 @@ class FakeChurchSite:
 		function = path.removeprefix(PATH)
 		self.calls.append(f"ibt_people.{function}")
 		if self.down:
-			raise connections.get_error("unreachable", host)
+			raise errors.get_error("unreachable", host)
 
 		headers = headers or {}
 		assert headers.get("Accept") == "application/json", "Every call asks for JSON."
@@ -274,14 +273,14 @@ class FakeChurchSite:
 			return HTTP_STATUSES.get(refusal.exc_type, 417), get_error_body(refusal.exc_type)
 
 		if function == "receive_contact" and self.lose_answers:
-			raise connections.get_error("unreachable", host)
+			raise errors.get_error("unreachable", host)
 
 		return 200, {"message": message}
 
 	def answer_oauth(self, function: str, method: str, body: bytes, headers: dict) -> tuple[int, dict]:
 		"""Frappe's own get_token and revoke_token: a form in, and an answer with no message."""
 		if self.down:
-			raise connections.get_error("unreachable", self.host)
+			raise errors.get_error("unreachable", self.host)
 
 		assert method == "POST" and headers["Content-Type"] == "application/x-www-form-urlencoded"
 		values = dict(parse_qsl(body.decode()))
@@ -339,6 +338,9 @@ class FakeChurchSite:
 		if not is_signature_shape(moment, nonce, signature):
 			raise Refusal("SignatureRefused")
 
+		if abs(int(time.time()) - int(moment)) > CLOCK_WINDOW:
+			raise Refusal("WrongClock")
+
 		# Exactly as register_site gave it, also in its letter case.
 		if site_id != self.site_id:
 			raise Refusal("UnknownSite")
@@ -359,7 +361,12 @@ class FakeChurchSite:
 
 	def get_churches(self) -> list[dict]:
 		return [
-			{"church": church, "title": title, "contact_line": self.contact_lines.get(church)}
+			{
+				"church": church,
+				"title": title,
+				"contact_line": None if church in self.not_public else self.contact_lines.get(church),
+				"is_public": church not in self.not_public,
+			}
 			for church, title in self.churches
 		]
 
@@ -371,8 +378,9 @@ class FakeChurchSite:
 		if not self.accepts:
 			raise Refusal("ConnectedSitesOff")
 
-		if data.get("app") not in APPS:
-			raise Refusal("UnknownApp")
+		app = data.get("app")
+		if not (isinstance(app, str) and 1 <= len(app) <= 40):
+			raise Refusal("InvalidCall")
 
 		redirect = urlsplit(str(data.get("redirect_uri") or ""))
 		if redirect.scheme not in ("http", "https") or not redirect.hostname:
@@ -383,6 +391,7 @@ class FakeChurchSite:
 		return {"site": self.site_id, "key": self.key, "title": self.title, "interface": 1}
 
 	def connect(self, data: dict, headers: dict) -> dict:
+		"""With no member_key it links nobody: only the church office speaks with this app."""
 		grant = self.tokens.pop((headers.get("Authorization") or "").removeprefix("Bearer "), None)
 		if not grant:
 			raise Refusal("NotAConnectToken")
@@ -393,7 +402,8 @@ class FakeChurchSite:
 		if self.status in ("Refused", "Stopped"):
 			raise Refusal(CLOSED_STATUSES[self.status])
 
-		if not MEMBER_KEY.fullmatch(str(data.get("member_key") or "")):
+		member_key = data.get("member_key")
+		if member_key is not None and not MEMBER_KEY.fullmatch(str(member_key)):
 			raise Refusal("InvalidCall")
 
 		if "ibt.church" in grant["scope"].split() and grant["is_approver"]:
@@ -401,7 +411,9 @@ class FakeChurchSite:
 		elif self.status in ("Registered", "Stopped by the app"):
 			self.status = "Waiting"
 
-		self.members[data["member_key"]] = grant["facts"]
+		if member_key:
+			self.members[member_key] = grant["facts"]
+
 		is_approved = self.status == "Approved"
 		return {
 			"status": self.status,
@@ -409,7 +421,7 @@ class FakeChurchSite:
 			"title": self.title,
 			"adult_age": self.adult_age,
 			"churches": self.get_churches() if is_approved else [],
-			"member": grant["facts"] if is_approved else None,
+			"member": grant["facts"] if member_key and is_approved else None,
 		}
 
 	def get_connection(self, data: dict) -> dict:
@@ -431,47 +443,47 @@ class FakeChurchSite:
 		"""receive_contact of churchit, in its order: the check, the church, the reference, the daily cap."""
 		self.check_open()
 		contact = data.get("contact")
-		if connections.get_invalid_field(contact):
+		if get_invalid_field(contact):
 			raise Refusal("ContactRefused")
 
-		if contact.get("church") not in {church for church, _title in self.churches}:
+		# Without a church it belongs to the main church there.
+		churches = [church for church, _title in self.churches]
+		if (contact.get("church") or next(iter(churches), None)) not in churches:
 			raise Refusal("ChurchNotInConnection")
 
-		name = self.find_card(reference=contact["reference"])
-		if not name:
+		reference = contact["reference"]
+		if reference not in self.cards:
 			if len(self.cards) >= self.cards_per_day:
 				raise Refusal("DailyCapReached")
 
 			name = f"CONN-{len(self.cards) + 1:05d}"
-			self.cards[name] = {
-				"contact": contact,
-				"reference": contact["reference"],
-				"status": "waiting",
-				"withdrawn": False,
-			}
+			self.cards[reference] = {"name": name, "contact": contact, "status": "waiting"}
 
-		return {"doctype": CARD, "name": name}
+		return {"doctype": CARD, "name": self.cards[reference]["name"]}
 
 	def get_contact_statuses(self, data: dict) -> dict:
-		names = get_names(data, "names")
+		references = get_names(data, "references")
+		if not self.was_approved:
+			raise Refusal(CLOSED_STATUSES[self.status])
+
 		return {
-			"statuses": {name: self.cards[name]["status"] if name in self.cards else "gone" for name in names}
+			"statuses": {
+				reference: self.cards[reference]["status"] if reference in self.cards else "unknown"
+				for reference in references
+				if reference not in self.left_out
+			}
 		}
 
 	def withdraw_contact(self, data: dict) -> dict:
-		"""By the card name or by the reference of its reply, never both. No card still answers withdrawn."""
-		name, reference = data.get("name"), data.get("reference")
-		if bool(name) == bool(reference):
+		"""A reference that never came still answers withdrawn."""
+		if not REFERENCE.fullmatch(str(data.get("reference") or "")):
 			raise Refusal("InvalidCall")
 
 		if not self.was_approved:
 			raise Refusal(CLOSED_STATUSES[self.status])
 
-		card = self.cards.get(name or self.find_card(reference=reference))
-		if card and card["status"] == "waiting":
-			card["status"] = "gone"
-		elif card and card["status"] == "done":
-			card["withdrawn"] = True
+		if card := self.cards.get(data["reference"]):
+			card.update({"contact": None, "status": "gone"})
 
 		return {"withdrawn": True}
 
@@ -485,18 +497,10 @@ class FakeChurchSite:
 
 		return {"status": self.status}
 
-	def find_card(self, reference: str) -> str | None:
-		return next((name for name, card in self.cards.items() if card["reference"] == reference), None)
-
 
 def is_signature_shape(moment: str, nonce: str, signature: str) -> bool:
-	"""The headers of a signature: a whole number of seconds near now, a nonce and a v1 signature."""
-	return (
-		moment.isdigit()
-		and abs(int(time.time()) - int(moment)) <= CLOCK_WINDOW
-		and bool(NONCE.fullmatch(nonce))
-		and bool(SIGNATURE.fullmatch(signature))
-	)
+	"""The headers of a signature: a whole number of seconds, a nonce and a v1 signature."""
+	return moment.isdigit() and bool(NONCE.fullmatch(nonce)) and bool(SIGNATURE.fullmatch(signature))
 
 
 def get_body(body: bytes, method: str) -> dict:
@@ -541,7 +545,7 @@ def remove_site(host: str) -> None:
 
 
 def make_contact(church: str | None = None, **values) -> dict:
-	"""A valid interface 1 contact with invented data, a new reference and is_adult True."""
+	"""A valid contact with invented data, a new reference and is_adult True."""
 	contact = {
 		"reference": str(uuid.uuid4()),
 		"source_app": "Evangelizeit",

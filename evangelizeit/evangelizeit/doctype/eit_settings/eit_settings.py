@@ -18,11 +18,36 @@ CONSENT_TEXT = N_(
 class EitSettings(Document):
 	"""Evangelizeit settings for the whole site."""
 
+	def onload(self):
+		"""The form shows a switch while the other party is there or the switch is on, so that it can always
+		go off. people has the name of the app and what is wrong with it."""
+		self.set_onload("people", connections.get_people_state())
+		self.set_onload(
+			"switches",
+			[
+				switch
+				for name, switch in connections.SWITCHES.items()
+				if self.get(switch) or connections.is_available(name)
+			],
+		)
+
 	def validate(self):
 		if self.has_value_changed("consent_text"):
 			self.consent_version = cint(self.consent_version) + 1
 
+		self.set_people_app()
 		self.check_site_church()
+
+	def set_people_app(self) -> None:
+		"""connect_people is a yes to one app, and people_app keeps its name, never one that a form sends. An
+		app that comes to the site later gets nothing until a leader turns the switch off and on again."""
+		if not self.connect_people:
+			self.people_app = None
+			return
+
+		self.people_app = (connections.get_people_state() or {}).get("app")
+		if not self.people_app:
+			frappe.throw(_("{0} is not on this site.").format(connections.CONNECTIONS["people"].title))
 
 	def check_site_church(self) -> None:
 		"""A leader sets the church of this site while it is empty. Only a System Manager changes or clears it.
