@@ -85,14 +85,14 @@ def get_wrong_field(contact: dict) -> str | None:
 	names = " ".join(filter(None, [contact.get("first_name"), contact.get("last_name")]))
 	email, phone, method = (contact.get(field) for field in ("email", "phone", "consent_method"))
 	churches = {church["name"] for church in get_churches()}
-	day = (contact.get("consented_at") or "")[:10]
+	day, wants = (contact.get("consented_at") or "")[:10], contact.get("wants") or []
 	rules = {
 		"reference": re.fullmatch("[0-9a-f-]{36}", contact.get("reference") or ""),
 		"source_app": contact.get("source_app"),
 		"first_name": contact.get("first_name") and len(names) <= 140,
 		"email": not email or ("," not in email and validate_email_address(email) == email),
 		"phone": not phone or validate_phone_number(phone),
-		"wants": all(re.fullmatch("[a-z][a-z_]{0,39}", code) for code in contact.get("wants") or []),
+		"wants": type(wants) is list and all(re.fullmatch("[a-z][a-z_]{0,39}", code) for code in wants),
 		"church": not contact.get("church") or contact["church"] in churches,
 		"is_adult": contact.get("is_adult") in (None, "", 0, 1),
 		"church_news": contact.get("church_news") in (None, "", 0, 1),

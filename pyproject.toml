@@ -67,5 +67,3 @@ typing-modules = ["frappe.types.DF"]
 quote-style = "double"
 indent-style = "tab"
 docstring-code-format = true
-# An unchanged copy, the same in every IBTools app.
-exclude = ["evangelizeit/tests/people_contract.py"]
