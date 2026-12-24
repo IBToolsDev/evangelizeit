@@ -126,17 +126,17 @@ msgstr "2 Corintios 5:20"
 msgid "2 Peter 3:9"
 msgstr "2 Pedro 3:9"
 
-#. Header text in the EvangelizeIT Workspace
+#. Header text in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json
 msgid "<span class=\"h4\">Follow up</span>"
 msgstr "<span class=\"h4\">Seguimiento</span>"
 
-#. Header text in the EvangelizeIT Workspace
+#. Header text in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json
 msgid "<span class=\"h4\">Settings</span>"
 msgstr "<span class=\"h4\">Configuración</span>"
 
-#. Header text in the EvangelizeIT Workspace
+#. Header text in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json
 msgid "<span class=\"h4\">Share and visit</span>"
 msgstr "<span class=\"h4\">Compartir y visitar</span>"
@@ -847,7 +847,7 @@ msgid "Church of this site: {0}"
 msgstr "Iglesia de este sitio: {0}"
 
 #. Label of a Sidebar Item
-#. Label of a Link in the EvangelizeIT Workspace
+#. Label of a Link in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:148
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:27
 msgid "Church websites"
@@ -1033,7 +1033,7 @@ msgstr "Conectando…"
 
 #. Label of the connections_section (Section Break) field in DocType 'Eit
 #. Settings'
-#. Label of a Card Break in the EvangelizeIT Workspace
+#. Label of a Card Break in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/doctype/eit_settings/eit_settings.json:113
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:19
 #: frontend/src/parts/ConnectionsList.vue:5
@@ -1129,7 +1129,7 @@ msgstr "Perseverad en oración, velando en ella con hacimiento de gracias:"
 msgid "Continue steadfastly in prayer, watching in it with thanksgiving,"
 msgstr "Perseverad en oración, velando en ella con hacimiento de gracias:"
 
-#. Label of a number card in the EvangelizeIT Workspace
+#. Label of a number card in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:55
 #: evangelizeit/numbers.py:298 evangelizeit/numbers.py:384
 #: frontend/src/screens/Numbers.vue:50
@@ -1281,7 +1281,7 @@ msgstr "Desconectado de {0}"
 
 #. Option for the 'Outcome' (Select) field in DocType 'Eit Door Visit'
 #. Label of a Sidebar Item
-#. Label of a shortcut in the EvangelizeIT Workspace
+#. Label of a shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/doctype/eit_door_visit/eit_door_visit.json:42
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:132
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:107
@@ -1325,7 +1325,7 @@ msgstr "Puerta"
 msgid "Door, {0}"
 msgstr "Puerta, {0}"
 
-#. Label of a number card in the EvangelizeIT Workspace
+#. Label of a number card in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:67
 #: evangelizeit/numbers.py:388
 msgid "Doors knocked"
@@ -1459,13 +1459,10 @@ msgstr "Efesios 6:19"
 msgid "Evangelism Leader"
 msgstr "Líder de evangelismo"
 
-#. Name of a Workspace
-#: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:14
-msgid "EvangelizeIT"
-msgstr "Evangelizeit"
-
 #. Title of a Sidebar
+#. Name of a Workspace
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:194
+#: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:14
 msgid "Evangelizeit"
 msgstr "Evangelizeit"
 
@@ -1754,13 +1751,13 @@ msgid "Gospel"
 msgstr "Evangelio"
 
 #. Label of a Sidebar Item
-#. Label of a shortcut in the EvangelizeIT Workspace
+#. Label of a shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:67
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:113
 msgid "Gospel pages"
 msgstr "Páginas del evangelio"
 
-#. Label of a number card in the EvangelizeIT Workspace
+#. Label of a number card in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:59
 #: evangelizeit/numbers.py:299 evangelizeit/numbers.py:385
 msgid "Gospel shared"
@@ -2210,7 +2207,7 @@ msgid "Let’s not be weary in doing good, for we will reap in due season if we 
 msgstr "No nos cansemos, pues, de hacer bien; que á su tiempo segaremos, si no hubiéremos desmayado."
 
 #. Label of a Sidebar Item
-#. Label of a shortcut in the EvangelizeIT Workspace
+#. Label of a shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:84
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:120
 #: frontend/src/screens/Share.vue:45 frontend/src/screens/Share.vue:46
@@ -2329,7 +2326,7 @@ msgid "Make {0} the church of this site?"
 msgstr "¿Hacer de {0} la iglesia de este sitio?"
 
 #. Label of a Sidebar Item
-#. Label of a shortcut in the EvangelizeIT Workspace
+#. Label of a shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:116
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:126
 msgid "Map of areas"
@@ -2786,7 +2783,7 @@ msgid "Open in Maps"
 msgstr "Abrir en Mapas"
 
 #. Label of a Sidebar Item
-#. Label of a shortcut in the EvangelizeIT Workspace
+#. Label of a shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:180
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:131
 msgid "Open the app"
@@ -3039,7 +3036,7 @@ msgstr "Guía de oración"
 msgid "Prayer reminder"
 msgstr "Recordatorio de oración"
 
-#. Label of a number card in the EvangelizeIT Workspace
+#. Label of a number card in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:51
 #: evangelizeit/numbers.py:297 evangelizeit/numbers.py:383
 msgid "Prayers"
@@ -3221,8 +3218,8 @@ msgstr "Quitado por la iglesia"
 
 #. Label of the replies_section (Section Break) field in DocType 'Eit Settings'
 #. Label of a Sidebar Item
-#. Label of a number card in the EvangelizeIT Workspace
-#. Label of a shortcut in the EvangelizeIT Workspace
+#. Label of a number card in the Evangelizeit Workspace
+#. Label of a shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/doctype/eit_settings/eit_settings.json:57
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:34
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:71
@@ -3279,7 +3276,7 @@ msgid "Reply"
 msgstr "Respuesta"
 
 #. Label of a Sidebar Item
-#. Label of a shortcut in the EvangelizeIT Workspace
+#. Label of a shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:50
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:101
 msgid "Reply board"
@@ -3467,7 +3464,7 @@ msgid "Set on save, at 200 words a minute."
 msgstr "Se calcula al guardar, a 200 palabras por minuto."
 
 #. Label of a Sidebar Item
-#. Label of a shortcut in the EvangelizeIT Workspace
+#. Label of a shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/sidebar/evangelizeit/evangelizeit.json:164
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:136
 msgid "Settings"
@@ -3728,7 +3725,7 @@ msgstr "Como Juan 3:16."
 msgid "Summary"
 msgstr "Resumen"
 
-#. Label of a Link in the EvangelizeIT Workspace
+#. Label of a Link in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:37
 msgid "Switches for other apps"
 msgstr "Interruptores de otras aplicaciones"
@@ -4403,7 +4400,7 @@ msgstr "Ya es tarde para deshacer. Está guardado."
 msgid "Totals for the whole church, when a number is 5 or more"
 msgstr "Totales de toda la iglesia, cuando un número es 5 o más"
 
-#. Paragraph text in the EvangelizeIT Workspace
+#. Paragraph text in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json
 msgid "Totals of the last 8 full weeks. A number from 1 to 4 shows as “fewer than 5”."
 msgstr "Totales de las últimas 8 semanas completas. Un número del 1 al 4 se muestra como “menos de 5”."
@@ -4426,7 +4423,7 @@ msgstr "Folleto"
 msgid "Tract or Page"
 msgstr "Folleto o página"
 
-#. Label of a number card in the EvangelizeIT Workspace
+#. Label of a number card in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:63
 #: evangelizeit/numbers.py:352 evangelizeit/numbers.py:386
 msgid "Tracts given"
@@ -5808,7 +5805,7 @@ msgstr "{0}: el primer número no debe ser mayor que el último."
 msgid "{0}: {1}"
 msgstr "{0}: {1}"
 
-#. Count format of shortcut in the EvangelizeIT Workspace
+#. Count format of shortcut in the Evangelizeit Workspace
 #: evangelizeit/evangelizeit/workspace/evangelizeit/evangelizeit.json:92
 #, python-brace-format
 msgid "{} open"

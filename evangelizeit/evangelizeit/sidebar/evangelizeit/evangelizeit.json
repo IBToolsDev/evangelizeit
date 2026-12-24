@@ -16,7 +16,7 @@
    "is_default_module": 0,
    "keep_closed": 0,
    "label": "Home",
-   "link_to": "EvangelizeIT",
+   "link_to": "Evangelizeit",
    "link_type": "Workspace",
    "open_in_new_tab": 0,
    "show_arrow": 0,
@@ -185,10 +185,10 @@
    "url": "/evangelize"
   }
  ],
- "modified": "2026-12-22 19:50:47.000000",
+ "modified": "2026-12-23 23:54:11.000000",
  "modified_by": "Administrator",
- "module": "EvangelizeIT",
- "name": "EvangelizeIT",
+ "module": "Evangelizeit",
+ "name": "Evangelizeit",
  "owner": "Administrator",
  "standard": 1,
  "title": "Evangelizeit"

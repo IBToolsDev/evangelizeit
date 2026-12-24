@@ -4,12 +4,14 @@
 """The patches, on data as an older state of the app left it."""
 
 import uuid
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
 from evangelizeit import connections
 from evangelizeit.patches.v0_1 import move_connection_data
+from evangelizeit.patches.v0_1 import rename_records_to_evangelizeit as rename_patch
 from evangelizeit.patches.v0_1 import write_the_name_evangelizeit as name_patch
 from evangelizeit.tests.fake_church_site import FakeChurchSite
 from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
@@ -48,6 +50,39 @@ class TestWriteTheNameEvangelizeit(IntegrationTestCase):
 			("Written for Evangelizeit", "Written for Evangelizeit. KJV."),
 		)
 		self.assertEqual(frappe.db.get_value("Eit Page", "john-3-16", "source_note"), own)
+
+
+class TestRenameRecordsToEvangelizeit(IntegrationTestCase):
+	def test_a_site_keeps_its_own_arrangement_under_the_new_name(self):
+		make_test_users()
+		old, new = rename_patch.OLD, rename_patch.NEW
+		cards = sorted(f"{new} {card}" for card in rename_patch.CARDS)
+		user = frappe.get_doc("User", SYSTEM_MANAGER_USER)
+		user.append("block_modules", {"module": new})
+		user.save()
+		frappe.get_doc({"doctype": "Custom Workspace", "workspace": new}).insert()
+		with patch.object(rename_patch, "OLD", new), patch.object(rename_patch, "NEW", old):
+			rename_patch.execute()
+
+		self.assertEqual(get_names("Module Def"), [old])
+
+		for _run in range(2):
+			rename_patch.execute()
+
+		for doctype in ("Module Def", "Workspace", "Custom Workspace", "Sidebar"):
+			self.assertEqual(get_names(doctype), [new], doctype)
+		self.assertEqual(get_names("Number Card"), cards)
+
+		workspace = frappe.get_doc("Workspace", new)
+		self.assertEqual((workspace.label, workspace.module), (new, new))
+		self.assertEqual(sorted(row.number_card_name for row in workspace.number_cards), cards)
+		self.assertEqual(frappe.get_doc("Dock", "evangelizeit").items[0].link_to, new)
+		self.assertEqual(frappe.get_doc("DocType", "Eit Page").module, new)
+		self.assertEqual([row.module for row in user.reload().block_modules], [new])
+
+
+def get_names(doctype: str) -> list[str]:
+	return sorted(frappe.get_all(doctype, {"name": ("like", f"{rename_patch.NEW}%")}, pluck="name"))
 
 
 class TestMoveConnectionData(IntegrationTestCase):
