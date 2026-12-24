@@ -19,7 +19,7 @@ If you find out later that a friend is under 18, tell a leader. It's a good idea
 
 ## A member under 18
 
-Every member counts as an adult, unless your church uses Churchit and its records say that you are younger. A line at the top of [Your Settings](../members/your-settings.md) then says so, and the church office can change it. A few things are different, and you don't have to do anything for it:
+Every member counts as an adult, unless your church uses Churchit and its records say that you are younger. A line at the top of [Your Settings](../members/your-settings.md) then says so. The church office can change that. A few things are different, and you don't have to do anything for it:
 
 - Your list stays on your phone only, and nobody else has a copy. Signing out deletes it.
 
@@ -29,7 +29,9 @@ Every member counts as an adult, unless your church uses Churchit and its record
 
 - You can't send a friend's details to the church, and a leader can't give you a friend to contact.
 
-- When you open a page for friends while you're signed in, **Under 18?** is ticked already. Untick it if an adult answers on your phone.
+- When you open a page for friends in your browser while you're signed in, **Under 18?** is ticked already. Untick it if an adult answers on your phone.
+
+- **Present** has no reply form for you.
 
 While the app can't ask your church, for example after you disconnect your account, what your church said last still counts. If your site has no church left to ask, everyone counts as an adult again.
 
