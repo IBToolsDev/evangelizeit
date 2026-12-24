@@ -59,7 +59,7 @@ after_app_uninstall = "evangelizeit.jobs.hand_over.close_connection"
 
 # Permissions
 # -----------
-# Private records (Eit Friend, Eit Log): the owner only. The others: stubs of the phase that owns them.
+# Private records (Eit Friend, Eit Log): the owner only. Each of the others has a rule of its own.
 
 has_permission = {
 	"Eit Friend": "evangelizeit.private.has_permission",
