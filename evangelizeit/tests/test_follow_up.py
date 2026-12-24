@@ -152,15 +152,20 @@ class TestWhoMayWorkAReply(FollowUpTestCase):
 			self.assertEqual(titles, {"Test Church"})
 
 	def test_no_church_on_a_church_website_is_the_main_one(self):
-		"""So a reply of no church, or of one that is not listed any more, waits for the System Managers."""
+		"""So every leader has a reply of no church, such as one from before the connection. One of a church that
+		is not listed any more, or of an app that is gone, waits for the System Managers."""
 		self.enterContext(self.patch_hooks({"ibt_people_provider": []}))
 		with FakeChurchSite(churches=[("CHR-01", "Grace Church"), ("CHR-02", "Grace North")]) as church:
 			church.link(LEADER_USER, leader_churches=["CHR-01"])
 			unlisted = {"parent": church.host, "church_id": "CHR-02"}
 			frappe.db.set_value("Eit Church Site Church", unlisted, "is_listed", 0)
-			grace, *others = self.make_replies_of(church.id("CHR-01"), church.id("CHR-02"), None, "TEST-01")
-			self.assert_works(LEADER_USER, [grace], not_these=others)
-			self.assert_works(SYSTEM_MANAGER_USER, [grace, *others])
+			churches = (church.id("CHR-01"), None, church.id("CHR-02"), "TEST-01")
+			grace, before, *others = self.make_replies_of(*churches)
+			self.assert_works(LEADER_USER, [grace, before], not_these=others)
+			self.assert_works(NORTH_LEADER, [before], not_these=[grace, *others])
+			self.assert_works(MEMBER_A, [], not_these=[grace, before, *others])
+			self.assert_works(SYSTEM_MANAGER_USER, [grace, before, *others])
+			self.assertLessEqual({LEADER_USER, NORTH_LEADER}, {*get_leaders({None})[None]})
 
 			frappe.db.set_value("Eit Church Site", church.host, "adult_age", 21)
 			with self.set_user(SYSTEM_MANAGER_USER):

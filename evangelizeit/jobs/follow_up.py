@@ -24,6 +24,7 @@ from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	QUEUED,
 	SENT,
 	WITHDRAWING,
+	has_reply,
 )
 from evangelizeit.roles import LEADER, SYSTEM_MANAGER
 
@@ -123,7 +124,7 @@ def get_leaders(churches: set[str | None]) -> dict[str | None, list[str]]:
 	leads = {user: connections.get_leader_churches(user) for user in get_users_with_role(LEADER)}
 	managers = get_users_with_role(SYSTEM_MANAGER)
 	return {
-		church: [user for user, own in leads.items() if own is None or home in own] or managers
+		church: [user for user, own in leads.items() if has_reply(own, home)] or managers
 		for church, home in connections.get_home_churches(churches).items()
 	}
 

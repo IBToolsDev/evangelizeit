@@ -141,6 +141,9 @@ screen that ends a sign-in. churchit can approve an app only after somebody sign
 - Someone under the adult age can answer like anyone else. `EitResponse.is_for_sharer` makes the reply
   wait for the leaders, they see a notice, and the church gets it with `is_adult` false. The notice
   recommends talking with a parent or guardian first. It never requires that, so keep it gray.
+- Leaders work the replies of their own churches (`eit_response.can_lead`). While church websites answer, a
+  reply that names no church is for every leader, such as one from before the connection. An app on this site
+  gives it to its main church.
 - Sent and Contacted means that the church has the record. Sent and Closed means that the church has also
   processed it. Failed waits for a leader (`retry` or `keep_here`), or ends by itself when the church
   processes the reply after all. `record_app` names the app or the church website that has the reply, or may

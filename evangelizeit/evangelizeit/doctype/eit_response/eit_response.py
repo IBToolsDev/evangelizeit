@@ -596,13 +596,19 @@ def forget_sharer(user, method=None) -> None:
 
 
 def can_lead(user: str, church: str | None) -> bool:
-	"""The user leads the church that the reply belongs to. A reply that belongs to no church is for leaders
-	of every church."""
-	if not is_leader(user):
-		return False
+	"""The user leads the church that the reply belongs to."""
+	return is_leader(user) and has_reply(
+		connections.get_leader_churches(user), connections.get_home_church(church)
+	)
 
-	churches = connections.get_leader_churches(user)
-	return churches is None or connections.get_home_church(church) in churches
+
+def has_reply(churches: list[str] | None, home: str | None) -> bool:
+	"""A reply of the church *home* is for a leader of *churches* (None: of every church).
+
+	With church websites, a reply that names no church is for every leader, such as one from before the
+	connection. An app on this site gives it to its main church, and is silent when home is None.
+	"""
+	return churches is None or home in churches or (not home and connections.uses_church_sites())
 
 
 def has_permission(doc, ptype=None, user=None) -> bool:
@@ -637,14 +643,16 @@ def get_permission_query_conditions(user: str | None = None, doctype: str | None
 	if churches is None:
 		return ""
 
-	if not churches:
-		return assigned
+	options = [assigned]
+	if churches:
+		options.append(f"{table}.church in ({escape_all(churches)})")
 
-	options = [assigned, f"{table}.church in ({escape_all(churches)})"]
+	# See has_reply.
 	ids = connections.get_church_ids()
 	if ids and ids[0] in churches:
-		# The main church also has the replies that name no church of the app.
 		options.append(f"ifnull({table}.church, '') not in ({escape_all(ids)})")
+	elif connections.uses_church_sites():
+		options.append(f"ifnull({table}.church, '') = ''")
 
 	return f"({' or '.join(options)})"
 
