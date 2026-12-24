@@ -1,7 +1,6 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-from collections import defaultdict
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -91,12 +90,12 @@ APP_FIELDS = (
 	"withdraw_token",
 )
 # What people and Frappe add to a reply, or to something that was added. It can name the friend, so it goes
-# when the reply is blanked. The files come first, because Frappe writes a comment for each one that goes.
+# when the reply is blanked.
 ADDED_DOCTYPES = (
 	("File", "attached_to_doctype", "attached_to_name"),
 	("Communication", "reference_doctype", "reference_name"),
 	("Communication", "timeline_links.link_doctype", "timeline_links.link_name"),
-	# When somebody deletes an email, Frappe takes the reference off its answers, and leaves this field.
+	# When somebody deletes an email by hand, Frappe takes its answers off it. This field keeps the name.
 	("Communication", None, "in_reply_to"),
 	("Email Queue", "reference_doctype", "reference_name"),
 	("Email Queue", None, "communication"),
@@ -416,12 +415,8 @@ class EitResponse(Document):
 		for fieldname in optional_fields:
 			self.set(fieldname, None)
 
-		start = now_datetime()
 		sync_global_search()  # A text that waits for the search index would come back after this.
-		delete_added(self.doctype, [self.name], self.creation)
-		# For each of them Frappe notes who deleted it, and that can be the friend.
-		notes = {"comment_type": "Deleted", "owner": frappe.session.user, "creation": (">=", start)}
-		frappe.db.delete("Comment", {"name": ("in", frappe.get_all("Comment", notes, pluck="name"))})
+		delete_added(self.name, self.creation)
 
 		# A save does not write these, and a tag can name the friend.
 		desk_fields = {"_user_tags": None, "_comments": None, "_assign": None}
@@ -438,53 +433,78 @@ class EitResponse(Document):
 			)
 
 
-def delete_added(doctype: str, names: list[str], since: datetime) -> None:
-	"""Delete what people and Frappe added to these records, and to that: an answer sent from the form of an
-	email names the email, not the reply. Nothing about the reply is older than *since*.
+def delete_added(reply: str, since: datetime) -> None:
+	"""Delete everything that people and Frappe added to a reply that came at *since*.
 
 	What others save meanwhile is not visible here. It keeps its reference, so the daily job finds it
 	(jobs/hand_over.py). Frappe's delete_dynamic_links would only unlink such an email.
-	"""
-	for added_doctype, type_field, name_field in ADDED_DOCTYPES:
-		# In its on_trash, Frappe lets nobody but Administrator delete an email that was sent.
-		options = {"ignore_on_trash": added_doctype == "Email Queue", "delete_permanently": True}
-		filters = {name_field: ("in", names)} | ({type_field: doctype} if type_field else {})
-		if added := frappe.get_all(added_doctype, filters, pluck="name"):
-			delete_added(added_doctype, added, since)
 
-		for name in added:
-			frappe.delete_doc(added_doctype, name, force=True, ignore_permissions=True, **options)
+	A delete that has to search can lock the whole table, and somebody else can take a reply back right now. So
+	search first and delete by name.
+	"""
+	added = get_added(reply, since)
+	doctypes, names = zip(*added, strict=True)
+	for doctype, name in reversed(added[1:]):  # The reply itself stays.
+		# In its on_trash, Frappe lets nobody but Administrator delete an email that was sent.
+		options = {"ignore_on_trash": doctype == "Email Queue", "delete_permanently": True}
+		frappe.delete_doc(doctype, name, force=True, ignore_permissions=True, **options)
 
 	for log_doctype, type_field, name_field in LOG_DOCTYPES:
-		# A delete that searches can lock the whole table, and somebody else can take a reply back right now.
-		filters = {type_field: doctype, name_field: ("in", names)}
-		if logs := frappe.get_all(log_doctype, filters, pluck="name"):
-			frappe.db.delete(log_doctype, {"name": ("in", logs)})
-	frappe.db.delete("__global_search", {"doctype": doctype, "name": ("in", names)})
+		filters = {type_field: ("in", doctypes), name_field: ("in", names)}
+		for log in frappe.get_all(log_doctype, filters, pluck="name"):
+			frappe.db.delete(log_doctype, {"name": log})
 
-	# A form that failed, and what somebody deleted by hand, name these records only inside their JSON.
-	if logs := search("Error Log", "metadata", names, since):
-		frappe.db.delete("Error Log", {"name": ("in", logs)})
+	frappe.db.delete("__global_search", {"doctype": ("in", doctypes), "name": ("in", names)})
 
-	copies = {
-		"name": ("in", search("Deleted Document", "data", names, since)),
-		"deleted_doctype": ("in", [kind for kind, *_fields in (*ADDED_DOCTYPES, *LOG_DOCTYPES)]),
-	}
-	deleted = defaultdict(list)
-	for copy in frappe.get_all("Deleted Document", copies, ["name", "deleted_doctype", "deleted_name"]):
-		frappe.db.delete("Deleted Document", {"name": copy.name})
-		deleted[copy.deleted_doctype].append(copy.deleted_name)
-
-	for deleted_doctype, deleted_names in deleted.items():
-		delete_added(deleted_doctype, deleted_names, since)
+	# Frappe noted the name of each file, and who deleted the rest. That can be the friend.
+	subjects = [f"{_(doctype)} {name}" for doctype, name in added]
+	notes = {"reference_name": ("in", names), "subject": ("in", subjects)}
+	about = {"reference_doctype": ("in", doctypes)}
+	for note in frappe.get_all("Comment", about, or_filters=notes, pluck="name"):
+		frappe.db.delete("Comment", {"name": note})
 
 
-def search(doctype: str, field: str, names: list[str], since: datetime) -> list[str]:
-	"""The rows since then whose text holds one of these names. The names are random, so nothing else holds
-	them. One search for all of them, because it reads every row, and the friend waits for it."""
+def get_added(reply: str, since: datetime) -> list[tuple[str, str]]:
+	"""The reply, what was added to it, and what was added to that, each as doctype and name: an answer sent
+	from the form of an email names the email, not the reply. Also what somebody deleted by hand, and the copy
+	that Frappe kept of it.
+
+	Each round finds in one go what names anything from the last round, because a search in a text reads every
+	row, and the friend waits for it.
+	"""
+	kinds = [row[0] for row in (*ADDED_DOCTYPES, *LOG_DOCTYPES)]
+	added, new = [], [("Eit Response", reply)]
+	while new:
+		added += new
+		doctypes, names = zip(*new, strict=True)
+		new = []
+		for doctype, type_field, name_field in ADDED_DOCTYPES:
+			filters = {name_field: ("in", names)}
+			if type_field:
+				filters[type_field] = ("in", doctypes)
+			elif name_field == "in_reply_to":
+				# An answer on another record, such as a Contact, stays.
+				filters["reference_name"] = ("is", "not set")
+
+			new += [(doctype, name) for name in frappe.get_all(doctype, filters, pluck="name")]
+
+		for log in search_text("Error Log", "metadata", names, since):  # A form that failed.
+			new.append(("Error Log", log.name))
+
+		for copy in search_text("Deleted Document", "data", names, since):
+			if copy.deleted_doctype in kinds:
+				new += [("Deleted Document", copy.name), (copy.deleted_doctype, copy.deleted_name)]
+
+		new = [row for row in dict.fromkeys(new) if row not in added]
+
+	return added
+
+
+def search_text(doctype: str, field: str, names: tuple[str, ...], since: datetime) -> list[dict]:
+	"""The rows since then whose text holds one of these names. A name is random, so nothing else holds it."""
 	table = frappe.qb.DocType(doctype)
-	is_found = (table.creation >= since) & table[field].rlike(f'"({"|".join(names)})')
-	return frappe.qb.from_(table).select(table.name).where(is_found).run(pluck=True)
+	query = frappe.qb.from_(table).select("*").where(table.creation >= since)
+	return query.where(table[field].rlike(f'"({"|".join(names)})')).run(as_dict=True)
 
 
 def is_contact(value: str) -> bool:

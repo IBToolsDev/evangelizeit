@@ -33,10 +33,10 @@ from frappe.website.doctype.personal_data_download_request.personal_data_downloa
 
 from evangelizeit import member
 from evangelizeit.api import follow_up, guest
-from evangelizeit.evangelizeit.doctype.eit_response import eit_response
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	ADDED_DOCTYPES,
 	LOG_DOCTYPES,
+	search_text,
 	withdraw,
 )
 from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
@@ -391,14 +391,14 @@ class TestWholeDatabase(HandOverTestCase):
 		"""It reads the database as it was when it began, and others work on the reply meanwhile."""
 		reply = make_reply(**DETAILS)
 		self.work_on(reply.name)
-		unseen = {"Deleted Document", *(doctype for doctype, *_fields in ADDED_DOCTYPES)}
-		get_all = frappe.get_all
+		get_all, unseen = frappe.get_all, {doctype for doctype, *_fields in ADDED_DOCTYPES}
 
 		def get_old(doctype, *args, **kwargs):
 			return [] if doctype in unseen else get_all(doctype, *args, **kwargs)
 
-		with patch("frappe.get_all", get_old):
+		with patch("frappe.get_all", get_old), patch(f"{withdraw.__module__}.search_text", return_value=[]):
 			withdraw(reply.name)
+
 		self.assertIn("Communication", find(*WORDS))
 
 		run_daily()
@@ -442,6 +442,19 @@ class TestEveryFieldAndTable(HandOverTestCase):
 		left = {way for way, table, name in planted if frappe.db.exists(table, name)}
 		self.assertEqual(left, get_kept_ways())
 
+	def test_an_answer_on_another_record_stays(self):
+		"""Frappe lists the emails of a reply on the Contact with this address too. What a leader sends from the
+		form of the Contact belongs there."""
+		reply = make_reply()
+		email = plant("Communication", reply.name, reference_doctype=DOCTYPE, reference_name=reply.name)
+		on_the_contact = {"reference_doctype": "Contact", "reference_name": "Lydia", "in_reply_to": email}
+		answer = plant("Communication", reply.name, **on_the_contact)
+
+		withdraw(reply.name)
+
+		self.assertFalse(frappe.db.exists("Communication", email))
+		self.assertTrue(frappe.db.exists("Communication", answer))
+
 	def test_a_withdrawal_names_each_row_that_it_deletes(self):
 		"""A delete that searches a table locks all of it. Then the database stops one of two friends who take
 		their replies back at the same moment."""
@@ -468,8 +481,9 @@ class TestEveryFieldAndTable(HandOverTestCase):
 			for _comment in range(number):
 				reply.add_comment("Comment", WORD)
 
-			with patch.object(eit_response, "search", wraps=eit_response.search) as search:
+			with patch(f"{withdraw.__module__}.search_text", side_effect=search_text) as search:
 				withdraw(reply.name)
+
 			counts.append(search.call_count)
 
 		self.assertEqual(counts[0], counts[1])
