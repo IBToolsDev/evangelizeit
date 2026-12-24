@@ -50,6 +50,6 @@ When the link was yours, Today tells you that someone answered and how far your 
 
 - The app deletes the details of a reply 30 days after you close it, or 30 days after the church office gets it.
 
-- If your friend takes the answer back while you have it open, the app says that there is nothing more to do.
+- If your friend takes the answer back while you have it open, the app doesn't save what you do next. There is nothing more for you to do.
 
 - Some sites don't let people share records with each other. There, every answer goes to the leaders.
