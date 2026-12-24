@@ -3391,7 +3391,7 @@ msgstr "Enviar cada respuesta a la iglesia antes del primer contacto. Así el sp
 
 #: frontend/src/sheets/FollowUpSheet.vue:94
 msgid "Send it again"
-msgstr "Enviarlo de nuevo"
+msgstr "Enviarla de nuevo"
 
 #: frontend/src/parts/StatusLine.vue:56 frontend/src/sheets/YouSheet.vue:98
 msgid "Send now"
