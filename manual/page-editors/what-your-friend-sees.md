@@ -3,7 +3,7 @@ title: What Your Friend Sees
 emoji: 👀
 sidebar_position: 2
 ---
-A friend who opens your link gets the page at once, with no app and no login. It's in the language of their phone when the page has that language. The bottom of the page says who shared it, names your ministry and tells how to reach you. If Churchit knows the church of that member, and **Publish** is ticked on the church there, the page shows the church's name, phone and email instead.
+A friend who opens your link gets the page at once, with no app and no login. It's in the language of their phone when the page has that language. The bottom of the page says who shared it, names your ministry and tells how to reach you. If your church uses Churchit, and **Publish** is ticked on the church there, friends see that church's phone and email instead. A link from a member of that church also shows the church's name in place of your ministry's.
 
 <picture>
   <source srcset="../../evangelizeit/public/manual/page-editors/what-your-friend-sees-dark.webp" media="(prefers-color-scheme: dark)">

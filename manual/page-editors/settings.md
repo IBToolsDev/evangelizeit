@@ -14,7 +14,7 @@ sidebar_position: 4
 | --- | --- |
 | **Ministry Name** | The name that friends see on each page. |
 | **Default Page** | The page that is chosen first when a member shares with a friend from People. |
-| **Contact Line for Guests** | A phone number or an email address. Friends see it at the bottom of each page, and when an answer can't be sent. |
+| **Contact Line for Guests** | A phone number or an email address. Friends see it at the bottom of each page, and when an answer can't be sent. If **Publish** is ticked on your church in Churchit, friends see its phone and email instead (see [What Your Friend Sees](what-your-friend-sees.md)). |
 | **Hours to First Contact** | How soon someone should contact a friend who answered. 48 at first. |
 | **Hand Over as Soon as It Arrives** | Sends each reply to the church office right away, not after the first contact. Spam that gets past the form then goes there too. |
 | **Days to Keep a Friend** | When a friend leaves a member's list, counted from the last prayer, note or change. 90 at first. |
