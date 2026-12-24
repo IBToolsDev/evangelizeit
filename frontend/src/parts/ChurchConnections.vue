@@ -23,7 +23,7 @@
 				padded
 				icon="lucide-send"
 				:label="__('Send replies to the church')"
-				:description="people.connected ? __('Replies now go to {0} on this site.', [people.title]) : __('After the first contact')"
+				:description="switchHelp"
 				@update:model-value="(value: boolean) => run('switch', () => setConnection('church_sites', value))"
 			/>
 			<div v-if="!people.connected && siteChurchOptions.length" class="px-2 py-2">
@@ -137,6 +137,11 @@ const people = computed(() => boot.connections.people);
 const link = computed(() => people.value.church_link);
 /** There is something to turn off or to stop, also while an app on this site is connected. */
 const hasSites = computed(() => people.value.switch_on || people.value.sites.length > 0);
+const switchHelp = computed(() =>
+	people.value.connected
+		? __("Replies now go to {0} on this site.", [people.value.title])
+		: __("With the friend's name, contact details and message"),
+);
 /** The button that waits for the server. */
 const busy = ref("");
 

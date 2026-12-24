@@ -81,7 +81,7 @@ function getDoneView(): { title: string; text?: string; more?: string } {
 			more: isForSite.value ? __("They have a notice in Churchit. You can look for the answer in Church connections, under your name.") : "",
 		};
 	}
-	const text = isForSite.value ? __("Replies now go to the church after the first contact.") : "";
+	const text = isForSite.value ? __("Replies now go to the church.") : "";
 	const more = isForSite.value && !people.site_church ? __("One more step: choose the church of this site in Church connections, under your name.") : "";
 	return { title: __("You are connected to {0}", [title]), text, more };
 }

@@ -69,6 +69,18 @@ const APP_BENEFITS: Partial<Record<ConnectionName, string>> = {
 	outreach: __("Your outreach totals can go to your missions team, and a friend far away can find a church near them."),
 };
 
+/** For a connected app: what it gives now. */
+const CONNECTED_BENEFITS: Record<ConnectionName, string> = {
+	people: __("Each friend you reach goes to your church's follow-up as a Connection Card."),
+	outreach: __("Your own outreach totals show on your missions page."),
+	church_finder: __("A friend who lives far away can find a church near them."),
+};
+/** What ends when a leader disconnects an app that gets nothing to keep. */
+const DISCONNECT_MESSAGES: Partial<Record<ConnectionName, string>> = {
+	outreach: __("Members will no longer see their outreach totals on the missions page."),
+	church_finder: __("Your pages will no longer help a friend find a church near them."),
+};
+
 const rows = computed<Row[]>(() => [...getSiteRows(), ...getMissingRows()]);
 
 /** Connected apps for everyone; apps on the site that are not connected, for those who may connect them. */
@@ -80,7 +92,8 @@ function getSiteRows(): Row[] {
 		const problem = key === "people" && canConnect.value ? boot.connections.people.problem : "";
 		if (connection.connected) {
 			const action = canConnect.value ? "disconnect" : null;
-			rows.push({ key, app, icon: "lucide-link", title: __("Connected to {0}", [app]), line: problem, learnMore: "", action });
+			const line = problem || CONNECTED_BENEFITS[key];
+			rows.push({ key, app, icon: "lucide-link", title: __("Connected to {0}", [app]), line, learnMore: "", action });
 		} else if (connection.available && canConnect.value) {
 			const title = __("{0} is on this site", [app]);
 			rows.push({ key, app, icon: "lucide-link-2", title, line: problem || CONNECTION_BENEFITS[key], learnMore: "", action: "connect" });
@@ -121,10 +134,10 @@ async function connect(key: ConnectionName, connected: boolean): Promise<void> {
 }
 
 function confirmDisconnect(key: ConnectionName, app: string): void {
-	const message = __("Evangelizeit stops sending anything to {0}. What it sent before stays there.", [app]);
+	const sent = __("Evangelizeit stops sending anything to {0}. What it sent before stays there.", [app]);
 	dialog.danger({
 		title: __("Disconnect {0}?", [app]),
-		message: key === "people" ? `${message} ${__("Withdrawals still go to the church.")}` : message,
+		message: DISCONNECT_MESSAGES[key] ?? `${sent} ${__("Withdrawals still go to the church.")}`,
 		confirmLabel: __("Disconnect"),
 		onConfirm: () => connect(key, false),
 	});

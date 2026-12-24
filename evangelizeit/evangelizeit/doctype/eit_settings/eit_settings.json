@@ -46,7 +46,7 @@
    "options": "Eit Page"
   },
   {
-   "description": "A phone number or email address that a guest sees when a reply cannot be sent.",
+   "description": "A phone number or email address. Friends see it at the bottom of every page, and when an answer cannot be sent. If your church has its own in the church app, friends see that one.",
    "fieldname": "contact_line",
    "fieldtype": "Data",
    "label": "Contact Line for Guests"
@@ -115,7 +115,7 @@
   {
    "default": "0",
    "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_people\")",
-   "description": "After the first contact, replies go to this app, with the friend's name, contact details and message. Reminders for members also reach their phones through it.",
+   "description": "Replies go to this app, with the friend's name, contact details and message. Reminders for members also reach their phones through it.",
    "fieldname": "connect_people",
    "fieldtype": "Check",
    "label": "Connect the Church App"
@@ -130,7 +130,7 @@
   {
    "default": "0",
    "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_church_sites\")",
-   "description": "After the first contact, replies go to the website of their church, with the friend's name, contact details and message. This counts for every church website that a leader or a member connected.",
+   "description": "Replies go to the website of their church, with the friend's name, contact details and message. This counts for every church website that a leader connected.",
    "fieldname": "connect_church_sites",
    "fieldtype": "Check",
    "label": "Connect Church Websites"
@@ -161,7 +161,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 19:08:00.000000",
+ "modified": "2026-12-23 20:12:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Settings",
