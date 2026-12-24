@@ -107,7 +107,7 @@ class TestSameSite(HandOverTestCase):
 				(contact["reference"], contact["last_name"], contact["wants"], contact["church"]),
 				(reply.name, "Lopez", ["question", "visit"], "TEST-02"),
 			)
-			self.assertEqual(contact["how_heard"], "EvangelizeIT: The Romans Road")
+			self.assertEqual(contact["how_heard"], "Evangelizeit: The Romans Road")
 
 			fake_people.process(reply.name)
 			self.run_job(reply)

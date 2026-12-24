@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-19 23:00:00.000000",
- "description": "EvangelizeIT settings for the whole site: replies, privacy, consent and connections to other IBTools apps.",
+ "description": "Evangelizeit settings for the whole site: replies, privacy, consent and connections to other IBTools apps.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -145,23 +145,23 @@
   {
    "default": "0",
    "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_outreach\")",
-   "description": "The Outreach page of MissionsIT shows members their own numbers, such as prayers and conversations. No name of a friend goes there.",
+   "description": "The Outreach page of Missionsit shows members their own numbers, such as prayers and conversations. No name of a friend goes there.",
    "fieldname": "connect_outreach",
    "fieldtype": "Check",
-   "label": "Connect to MissionsIT: Outreach"
+   "label": "Connect to Missionsit: Outreach"
   },
   {
    "default": "0",
    "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_church_finder\")",
-   "description": "A friend on a guest page can look for a church near them. MissionsIT then gets the place of their phone, and nothing else.",
+   "description": "A friend on a guest page can look for a church near them. Missionsit then gets the place of their phone, and nothing else.",
    "fieldname": "connect_church_finder",
    "fieldtype": "Check",
-   "label": "Connect to MissionsIT: Church Finder"
+   "label": "Connect to Missionsit: Church Finder"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 00:20:14.000000",
+ "modified": "2026-12-23 19:08:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Settings",

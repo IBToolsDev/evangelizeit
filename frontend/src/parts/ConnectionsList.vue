@@ -121,7 +121,7 @@ async function connect(key: ConnectionName, connected: boolean): Promise<void> {
 }
 
 function confirmDisconnect(key: ConnectionName, app: string): void {
-	const message = __("EvangelizeIT stops sending anything to {0}. What it sent before stays there.", [app]);
+	const message = __("Evangelizeit stops sending anything to {0}. What it sent before stays there.", [app]);
 	dialog.danger({
 		title: __("Disconnect {0}?", [app]),
 		message: key === "people" ? `${message} ${__("Withdrawals still go to the church.")}` : message,

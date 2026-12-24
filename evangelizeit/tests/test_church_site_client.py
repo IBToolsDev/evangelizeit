@@ -468,7 +468,7 @@ def make_certificates(directory: Path, name: str) -> tuple[Path, ssl.SSLContext]
 	"""A test CA file, and a TLS server context with a certificate of that CA for the name."""
 	now = datetime.datetime.now(datetime.UTC)
 	ca_key = ec.generate_private_key(ec.SECP256R1())
-	ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "EvangelizeIT test CA")])
+	ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Evangelizeit test CA")])
 	ca = (
 		x509.CertificateBuilder()
 		.subject_name(ca_name)

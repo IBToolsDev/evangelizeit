@@ -3,17 +3,17 @@ title: Set Up Your Church
 emoji: ⛪
 sidebar_position: 3
 ---
-This page is for the System Manager who looks after the church's site. The [app's page on GitHub](https://github.com/IBToolsDev/evangelizeit#install) tells how to install EvangelizeIT. These steps make it ready for your church:
+This page is for the System Manager who looks after the church's site. The [app's page on GitHub](https://github.com/IBToolsDev/evangelizeit#install) tells how to install Evangelizeit. These steps make it ready for your church:
 
 1. Give each member a login. Anyone who can sign in to the site can use the app, and nobody needs a role or access to the desk for it.
 
 2. Choose who leads. In the desk, open the **User** of your pastor and of each person in charge of outreach, and tick the role **Evangelism Leader**. [What Leaders Do](../leaders/what-leaders-do.md) tells you more.
 
-3. Open **EvangelizeIT** in the desk, then **Settings**. Type your **Ministry Name**, which friends see on every page you share, and a **Contact Line for Guests**, such as the church's phone number. [Settings](../page-editors/settings.md) explains the other choices.
+3. Open **Evangelizeit** in the desk, then **Settings**. Type your **Ministry Name**, which friends see on every page you share, and a **Contact Line for Guests**, such as the church's phone number. [Settings](../page-editors/settings.md) explains the other choices.
 
 4. Read the pages that came with the app, under **Gospel pages** and **Library**. Untick **Published** on any page that you don't want your members to share.
 
-5. If your church uses Churchit or MissionsIT, [connect them](../connections/how-connections-work.md).
+5. If your church uses Churchit or Missionsit, [connect them](../connections/how-connections-work.md).
 
 6. Try it yourself. Share a page with your own phone, answer it as a friend would, and see the reply arrive on [Today](../members/today.md).
 

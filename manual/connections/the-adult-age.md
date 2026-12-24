@@ -37,4 +37,4 @@ Put the app on the home screen before you add names. A list that stays on the ph
 
 ## Choose another age
 
-Your church chooses the age in Churchit, under **Adult Age** in **People Settings**. EvangelizeIT then uses the same one, in the app and on the pages for friends. Without Churchit, the age is 18.
+Your church chooses the age in Churchit, under **Adult Age** in **People Settings**. Evangelizeit then uses the same one, in the app and on the pages for friends. Without Churchit, the age is 18.

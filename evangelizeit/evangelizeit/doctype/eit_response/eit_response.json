@@ -268,7 +268,7 @@
   },
   {
    "default": "Not needed",
-   "description": "Not needed: the reply stays in EvangelizeIT. Waiting: it goes to the church after the first contact. The job hands over Queued replies and sends the withdrawal of Withdrawing replies.",
+   "description": "Not needed: the reply stays in Evangelizeit. Waiting: it goes to the church after the first contact. The job hands over Queued replies and sends the withdrawal of Withdrawing replies.",
    "fieldname": "hand_over",
    "fieldtype": "Select",
    "in_standard_filter": 1,
@@ -317,7 +317,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-23 02:27:30.000000",
+ "modified": "2026-12-23 19:08:00.000000",
  "modified_by": "Administrator",
  "module": "EvangelizeIT",
  "name": "Eit Response",

@@ -16,7 +16,7 @@ CONSENT_TEXT = N_(
 
 
 class EitSettings(Document):
-	"""EvangelizeIT settings for the whole site."""
+	"""Evangelizeit settings for the whole site."""
 
 	def onload(self):
 		"""The form shows a switch while the other party is there or the switch is on, so that it can always

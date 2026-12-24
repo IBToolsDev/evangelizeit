@@ -27,7 +27,7 @@ The text above **Send** says who will read the answer. You can change it under *
 
 ## After they send it
 
-The page thanks your friend and offers John 1 to read. It also gives them a link that deletes the answer at any time, with the buttons **Copy the link** and **Delete my answer**. If your site has [MissionsIT connected](../connections/missionsit.md), they can also tap **Find a church near you**.
+The page thanks your friend and offers John 1 to read. It also gives them a link that deletes the answer at any time, with the buttons **Copy the link** and **Delete my answer**. If your site has [Missionsit connected](../connections/missionsit.md), they can also tap **Find a church near you**.
 
 **Good to know**
 

@@ -170,7 +170,7 @@ class NumbersTestCase(IntegrationTestCase):
 				kind="Tract",
 				audience="For a friend",
 				language="en",
-				rights="Written for EvangelizeIT",
+				rights="Written for Evangelizeit",
 			)
 
 	def tearDown(self):

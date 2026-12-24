@@ -98,7 +98,7 @@ self.addEventListener("push", (event) => {
 		// A push that is not JSON still shows, with the default words.
 	}
 	event.waitUntil(
-		self.registration.showNotification(message.title || "EvangelizeIT", {
+		self.registration.showNotification(message.title || "Evangelizeit", {
 			body: message.body || "",
 			icon: ICON,
 			badge: BADGE,

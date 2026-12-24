@@ -2,7 +2,7 @@
 # and is licensed under MIT No Attribution (MIT-0).
 
 """Each state of another app on this site: absent, gone, too old, broken, refusing, slow and well.
-EvangelizeIT works in all of them, nothing is lost, and nothing about a friend goes out without a yes."""
+Evangelizeit works in all of them, nothing is lost, and nothing about a friend goes out without a yes."""
 
 import re
 from contextlib import contextmanager

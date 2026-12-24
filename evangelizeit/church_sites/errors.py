@@ -1,14 +1,14 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""What can go wrong with a church website, each with EvangelizeIT's own text."""
+"""What can go wrong with a church website, each with Evangelizeit's own text."""
 
 import frappe
 from frappe import N_, _
 
 
 class ChurchError(frappe.ValidationError):
-	"""A church could not take a call. The message is EvangelizeIT's own translated text and holds no friend data.
+	"""A church could not take a call. The message is Evangelizeit's own translated text and holds no friend data.
 
 	skip_error_log: in developer mode Frappe would else keep the locals of the call, with the contact or
 	the token of a sign-in, in an Error Log.
@@ -35,7 +35,7 @@ class ChurchRefused(ChurchError):
 BUSY_CODES = ("DailyCapReached", "TooManyWaiting", "RateLimitExceededError")
 UNREACHABLE_CODES = ("unreachable", "WrongClock", "interface", "redirect", "answer", *BUSY_CODES)
 NOT_AN_ANSWER = N_("{0} does not answer as a Churchit site that can connect.")
-CANNOT_CONNECT = N_("This website cannot connect to EvangelizeIT.")
+CANNOT_CONNECT = N_("This website cannot connect to Evangelizeit.")
 # {0} is a church website, a church or a field of a reply: never a value that a friend gave.
 ERROR_TEXTS = {
 	"unreachable": N_("We cannot reach {0} now."),
@@ -68,6 +68,6 @@ ERROR_TEXTS = {
 
 
 def get_error(code: str, name: str) -> ChurchError:
-	"""The error of a code with EvangelizeIT's own text. name is a church website, a church or a field."""
+	"""The error of a code with Evangelizeit's own text. name is a church website, a church or a field."""
 	error_class = ChurchUnreachable if code in UNREACHABLE_CODES else ChurchRefused
 	return error_class(_(ERROR_TEXTS[code]).format(name), code)

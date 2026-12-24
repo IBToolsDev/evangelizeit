@@ -27,4 +27,4 @@ sidebar_position: 4
 
 - **Desk**: the part of the site for office work. Members don't need it.
 
-- **Churchit** and **MissionsIT**: two other free apps, one for running a church and one for missionaries. EvangelizeIT works with them, and without them too (see [How Connections Work](../connections/how-connections-work.md)).
+- **Churchit** and **Missionsit**: two other free apps, one for running a church and one for missionaries. Evangelizeit works with them, and without them too (see [How Connections Work](../connections/how-connections-work.md)).

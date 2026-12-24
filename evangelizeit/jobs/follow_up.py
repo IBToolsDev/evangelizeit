@@ -148,7 +148,7 @@ def send_reminder(user: str, counts: dict[str, int], is_assignee: bool) -> None:
 
 def send_notice(account, subject: str, lines: list[str], url: str) -> None:
 	message = "".join(f"<p>{escape_html(line)}</p>" for line in lines)
-	message += f'<p><a href="{url}">{_("Open EvangelizeIT", account.language)}</a></p>'
+	message += f'<p><a href="{url}">{_("Open Evangelizeit", account.language)}</a></p>'
 	frappe.sendmail(recipients=[account.email], subject=subject, message=message, add_unsubscribe_link=0)
 
 

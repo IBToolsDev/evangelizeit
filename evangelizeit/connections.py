@@ -136,7 +136,7 @@ def log_fault(title: str, error: Exception) -> None:
 
 
 # Above this line the file is the same in every app, but for the imports and the values of APP, SETTINGS and NEEDS.
-# Below is what EvangelizeIT asks.
+# Below is what Evangelizeit asks.
 
 # Two parties can take a reply: the app on this site that gives people, and churchit on another website, which
 # is an Eit Church Site. Only evangelizeit.church_sites calls such a church website. Each party has a switch
@@ -186,10 +186,10 @@ class Connection(NamedTuple):
 CONNECTIONS = {
 	"people": Connection("connect_people", PEOPLE, "Churchit", "https://churchit.app"),
 	"outreach": Connection(
-		"connect_outreach", "ibt_outreach_page", "MissionsIT", "https://github.com/IBToolsDev/missionsit"
+		"connect_outreach", "ibt_outreach_page", "Missionsit", "https://github.com/IBToolsDev/missionsit"
 	),
 	"church_finder": Connection(
-		"connect_church_finder", FINDER, "MissionsIT", "https://github.com/IBToolsDev/missionsit"
+		"connect_church_finder", FINDER, "Missionsit", "https://github.com/IBToolsDev/missionsit"
 	),
 }
 # The switch of each party in Eit Settings. The one of the church websites is the yes for each of them.
@@ -260,7 +260,7 @@ def get_people_state() -> dict | None:
 
 
 def is_working() -> bool:
-	"""The app that gives people knows all that EvangelizeIT needs, and answers a small question now."""
+	"""The app that gives people knows all that Evangelizeit needs, and answers a small question now."""
 	try:
 		for function in NEEDS:
 			find(f"{PEOPLE}.{function}")
@@ -272,7 +272,7 @@ def is_working() -> bool:
 
 def get_age_status(user: str) -> str | None:
 	"""The age of a member: "adult" (from the adult age of the church), "minor" or None for unknown.
-	EvangelizeIT never asks a member, so unknown counts as an adult.
+	Evangelizeit never asks a member, so unknown counts as an adult.
 
 	It is a safety rule, so the app on this site is asked with its switch off too. The church website of the
 	member's link says it as well. The one that answers for this site comes first. While neither can tell,

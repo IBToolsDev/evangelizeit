@@ -147,7 +147,7 @@ def clean_up() -> None:
 
 
 def get_ways_to_name(doctype: str) -> Iterator[tuple[str, str | None, str]]:
-	"""(table, type field, name field) of each way in which a row of Frappe or EvangelizeIT names a record."""
+	"""(table, type field, name field) of each way in which a row of Frappe or Evangelizeit names a record."""
 	modules = frappe.get_all("Module Def", {"app_name": ("in", ("frappe", "evangelizeit"))}, pluck="name")
 	tables = {"module": ("in", modules), "issingle": 0, "is_virtual": 0}
 	for table in frappe.get_all("DocType", tables, pluck="name"):
