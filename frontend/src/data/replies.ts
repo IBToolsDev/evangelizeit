@@ -186,13 +186,13 @@ export async function markContacted(reply: Reply, outcome: Outcome, note: string
 		return state;
 	} catch (error) {
 		await discardRefused(id);
-		throw error;
+		return reloadAfterRefusal(error);
 	}
 }
 
 /** The person asked to withdraw: the details are deleted here. True when the church is asked to delete them too. */
 export async function withdrawReply(reply: Reply): Promise<boolean> {
-	const isAtChurch = await call<boolean>(`${FOLLOW_UP_API}.withdraw_reply`, { name: reply.name });
+	const isAtChurch = await call<boolean>(`${FOLLOW_UP_API}.withdraw_reply`, { name: reply.name }).catch(reloadAfterRefusal);
 	await loadReplies();
 	return isAtChurch;
 }
@@ -234,9 +234,15 @@ export async function addPaperCard({ wants, is_minor, ...values }: PaperCard): P
 
 /** Only with a signal: another leader can work the same reply at this moment. */
 async function change(method: string, params: Record<string, unknown>): Promise<SaveState> {
-	await call(`${FOLLOW_UP_API}.${method}`, params);
+	await call(`${FOLLOW_UP_API}.${method}`, params).catch(reloadAfterRefusal);
 	await loadReplies();
 	return "sent";
+}
+
+/** Somebody else can have worked or deleted the reply that the server refuses to change, so show the replies as they are now. */
+async function reloadAfterRefusal(error: unknown): Promise<never> {
+	if (error instanceof ApiError && !error.isNetworkError) await loadReplies();
+	throw error;
 }
 
 /** The same color for the same reply every time. */
