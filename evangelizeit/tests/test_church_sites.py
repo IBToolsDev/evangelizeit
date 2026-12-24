@@ -211,6 +211,19 @@ class TestAnotherSite(ChurchSiteTestCase):
 			self.assertEqual(church.calls, ["ibt_people.receive_contact"] * 2)
 			self.assertFalse(connections.send_push(MEMBER_A, "2 replies", "Open the app", "/evangelize"))
 
+	def test_an_answer_that_names_no_record_is_no_answer(self):
+		"""So the reply goes again, and the same reference makes no second record."""
+		with FakeChurchSite() as church:
+			for answer in (None, {}, "Welcome", {"doctype": "Cit Connection Card", "name": None}):
+				with (
+					self.subTest(answer=answer),
+					patch.object(church, "receive_contact", lambda data: answer),
+				):
+					with self.assertRaises(errors.ChurchUnreachable) as context:
+						send_reply(make_contact(church.id("CHR-01")))
+
+					self.assertEqual(context.exception.code, "answer")
+
 	def test_a_refusal_gives_its_code_and_this_sites_own_text(self):
 		cases = [
 			({"refuse": "SiteStopped"}, errors.ChurchRefused, "SiteStopped"),

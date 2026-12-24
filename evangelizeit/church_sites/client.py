@@ -330,7 +330,12 @@ def unlink_member(site, member_key: str) -> None:
 
 def receive_contact(site, contact: dict) -> None:
 	"""Send one contact, whose church is the church website's own id. Its reference is the only key to it."""
-	call(site, "receive_contact", {"contact": contact})
+	call(
+		site,
+		"receive_contact",
+		{"contact": contact},
+		is_valid=lambda answer: isinstance(answer, dict) and bool(answer.get("name")),
+	)
 
 
 def get_contact_statuses(site, references: list[str]) -> dict[str, str]:
