@@ -12,12 +12,12 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
+from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
 import frappe
-import urllib3
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -464,6 +464,21 @@ class LocalServer:
 		self.httpd.server_close()
 
 
+def answer_slowly(server: socket.socket, start: bytes | None) -> None:
+	"""Send start and then a byte every 0.05 seconds, for as long as the other side listens. None: send nothing."""
+	connection, _address = server.accept()
+	with connection, suppress(OSError):
+		if start is None:
+			connection.recv(1)
+			time.sleep(3)
+			return
+
+		connection.sendall(start)
+		while True:
+			connection.sendall(b" ")
+			time.sleep(0.05)
+
+
 def make_certificates(directory: Path, name: str) -> tuple[Path, ssl.SSLContext]:
 	"""A test CA file, and a TLS server context with a certificate of that CA for the name."""
 	now = datetime.datetime.now(datetime.UTC)
@@ -638,22 +653,31 @@ class TestGuardedSend(IntegrationTestCase):
 				self.assertEqual(context.exception.code, "answer")
 
 	def test_a_slow_answer_times_out(self):
-		def reply(path):
-			time.sleep(1)
-			return json_reply({})
-
-		timeout = urllib3.Timeout(connect=1, read=0.2)
-		with LocalServer(reply) as server:
-			host = f"church.localhost:{server.port}"
+		"""Also one that sends a byte now and then: in a TLS handshake, the status, a header or the body."""
+		answers = {
+			"nothing": ("church.localhost", None),
+			"handshake": ("church.example.org", b"\x16\x03\x03\x40\x00"),
+			"status": ("church.localhost", b"HTTP/1.1"),
+			"header": ("church.localhost", b"HTTP/1.1 200 OK\r\nX-Slow:"),
+			"body": ("church.localhost", b"HTTP/1.1 200 OK\r\nContent-Length: 9000\r\n\r\n"),
+			"body with no length": ("church.localhost", b"HTTP/1.1 200 OK\r\n\r\n"),
+		}
+		for part, (name, start) in answers.items():
 			with (
+				self.subTest(part=part),
+				socket.create_server(("127.0.0.1", 0)) as server,
 				answer_with("127.0.0.1"),
 				patch.dict(frappe.local.conf, LOCAL),
-				patch.object(web, "TIMEOUT", timeout),
+				patch.object(web, "CALL_LIMIT", 0.3),
 			):
+				threading.Thread(target=answer_slowly, args=(server, start), daemon=True).start()
+				began = time.monotonic()
 				with self.assertRaises(errors.ChurchUnreachable) as context:
-					web.send(host, "GET", "/")
+					web.send(f"{name}:{server.getsockname()[1]}", "GET", "/")
 
-		self.assertEqual(context.exception.code, "unreachable")
+				self.assertEqual(context.exception.code, "unreachable")
+				self.assertGreaterEqual(time.monotonic() - began, 0.3)
+				self.assertLess(time.monotonic() - began, 2)
 
 	def test_a_closed_port_is_unreachable(self):
 		with LocalServer(lambda path: json_reply({})) as server:

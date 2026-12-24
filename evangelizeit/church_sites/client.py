@@ -136,7 +136,7 @@ def request(
 		raise errors.get_error("unreachable", title)
 
 	try:
-		status, answer = web.send(host, method, path, body, headers)
+		status, answer = web.send(host, method, path, body, {"User-Agent": APP, **(headers or {})})
 		message = get_message(status, {"message": answer} if is_oauth and status == 200 else answer, title)
 		if is_valid and not is_valid(message):
 			raise errors.get_error("answer", title)

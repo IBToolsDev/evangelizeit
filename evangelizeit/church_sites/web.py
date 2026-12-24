@@ -4,23 +4,29 @@
 """The guarded way to a church website: host names only, public addresses only, https on port 443.
 
 A person types the address, so this site must not reach its own network (SSRF), or a new address after
-the check (DNS rebinding). requests has no such guard, so a call goes to the checked address with the TLS
-name check of the host, with no redirect, short timeouts and a size limit. It never writes an
-Integration Request, which would keep the whole call.
+the check (DNS rebinding). requests has no such guard, and no limit for a whole call: a website that sends
+a byte now and then would hold it for hours. So a call goes to the checked address with the TLS name check
+of the host, with no redirect, and with a limit for its time and its size. It never writes an Integration
+Request, which would keep the whole call.
 
 The site config key eit_allow_local_church_sites (never developer_mode or allow_tests) also allows http,
 a port and localhost names, for a check with two local sites.
 """
 
+import http.client
 import ipaddress
 import json
 import re
 import socket
+import ssl
+import threading
+import time
+from collections.abc import Generator
+from contextlib import contextmanager, suppress
 from urllib.parse import urlsplit
 
 import certifi
 import frappe
-import urllib3
 from frappe import _
 
 from evangelizeit.church_sites import errors
@@ -30,7 +36,9 @@ MAX_ANSWER = 256 * 1024
 LABEL = re.compile(r"[a-z0-9-]+")
 LOCAL_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa", ".onion", ".test", ".invalid")
 PORTS = {"https": 443, "http": 80}
-TIMEOUT = urllib3.Timeout(connect=5, read=15)
+# In seconds: to connect, and for the whole call.
+CONNECT_LIMIT = 5
+CALL_LIMIT = 20
 # IPv6 forms that carry an IPv4 address in their last 32 bits: IPv4-compatible, IPv4-translated and NAT64.
 IPV4_CARRIERS = tuple(map(ipaddress.IPv6Network, ("::/96", "::ffff:0:0:0/96", "64:ff9b::/96")))
 
@@ -168,26 +176,19 @@ def send(
 	"""Send one call to a church website, pinned to an address that resolve checked.
 
 	Returns the HTTP status and the JSON object of the answer ({} when the body is not a JSON object). Raises
-	ChurchUnreachable: with the code unreachable for no answer, a timeout, a DNS or TLS failure or an address
-	that is not public, and with the code answer for a body over 256 KB. The caller logs.
+	ChurchUnreachable: with the code unreachable for no answer, a call over its time, a DNS or TLS failure or an
+	address that is not public, and with the code answer for a body over 256 KB. The caller logs.
 	"""
 	if get_host(host, is_local_allowed()) != host:
 		raise errors.get_error("unreachable", host)
 
 	address = resolve(host)
 	try:
-		with get_pool(host, address) as pool:
-			response = pool.urlopen(
-				method,
-				path,
-				body=body or None,
-				headers={**(headers or {}), "Host": host},
-				redirect=False,
-				preload_content=False,
-				retries=False,
-			)
-			data = response.read(MAX_ANSWER + 1)
-	except (urllib3.exceptions.HTTPError, OSError) as error:
+		with connect(host, address) as connection:
+			connection.request(method, path, body or None, {**(headers or {}), "Host": host})
+			with connection.getresponse() as response:
+				data = response.read(MAX_ANSWER + 1)
+	except (http.client.HTTPException, OSError) as error:
 		raise errors.get_error("unreachable", host) from error
 
 	if len(data) > MAX_ANSWER:
@@ -196,24 +197,41 @@ def send(
 	return response.status, get_object(data)
 
 
-def get_pool(host: str, address: str) -> urllib3.HTTPConnectionPool:
-	"""A pool of one connection to the checked address, with the TLS name check of the host."""
+@contextmanager
+def connect(host: str, address: str) -> Generator[http.client.HTTPConnection, None, None]:
+	"""A connection to the checked address, with the TLS name check of the host. It ends after CALL_LIMIT seconds,
+	also in the middle of an answer: the timeout of a socket starts again with each byte.
+	"""
 	parts = urlsplit(get_url(host))
-	port = parts.port or PORTS[parts.scheme]
-	if parts.scheme == "http":
-		return urllib3.HTTPConnectionPool(address, port, timeout=TIMEOUT, retries=False, maxsize=1)
+	is_https = parts.scheme == "https"
+	ends_at = time.monotonic() + CALL_LIMIT
+	sock = socket.create_connection((address, parts.port or PORTS[parts.scheme]), timeout=CONNECT_LIMIT)
+	sock.settimeout(CALL_LIMIT)
+	if is_https:
+		context = ssl.create_default_context(cafile=certifi.where())
+		sock = context.wrap_socket(sock, server_hostname=parts.hostname, do_handshake_on_connect=False)
 
-	return urllib3.HTTPSConnectionPool(
-		address,
-		port,
-		server_hostname=parts.hostname,
-		assert_hostname=parts.hostname,
-		cert_reqs="CERT_REQUIRED",
-		ca_certs=certifi.where(),
-		timeout=TIMEOUT,
-		retries=False,
-		maxsize=1,
-	)
+	timer = threading.Timer(ends_at - time.monotonic(), wake, [sock])
+	timer.start()
+	try:
+		if is_https:
+			sock.do_handshake()
+
+		connection = http.client.HTTPConnection(host)
+		connection.sock = sock
+		yield connection
+	finally:
+		timer.cancel()
+		sock.close()
+
+	if time.monotonic() >= ends_at:
+		raise TimeoutError
+
+
+def wake(sock: socket.socket) -> None:
+	"""End what waits for a socket in another thread. SSLSocket.shutdown would go on without TLS."""
+	with suppress(OSError):
+		socket.socket.shutdown(sock, socket.SHUT_RDWR)
 
 
 def get_object(data: bytes) -> dict:
