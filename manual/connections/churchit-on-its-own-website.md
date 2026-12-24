@@ -28,7 +28,7 @@ A leader does this once for everyone. It's possible as long as no [Churchit on y
 A leader can choose it once. After that, only a System Manager can change it.
 :::
 
-You can connect more than one church. Each leader then sees the replies, areas and totals of their own churches. The app learns which churches those are when a leader connects their own account, so every leader should do that too.
+You can connect more than one church. Each leader then sees the replies, areas and totals of their own churches. The app learns which churches those are when a leader connects their own account, so every leader should do that too. A reply that names no church, such as one from before the connection, shows for every leader.
 
 From now on, **Send replies to the church** is on. It counts for every church website that you connect. Under each website you see whether it's still connected, and the last problem if there was one. The app looks every hour, and **Check now** looks at once.
 
@@ -48,7 +48,7 @@ If it says that it's waiting for the church, the church office still has to appr
 
 - **Disconnect** ends the connection of your own account.
 
-- **Stop** ends the connection with a church website, for everyone. New replies for that church then stay in Evangelizeit. **Connect again** starts over.
+- **Stop** ends the connection with a church website, for everyone. New replies for that church then stay in Evangelizeit, and its leaders still see them. **Connect again** starts over.
 
 - Turn off **Send replies to the church** when nothing more should go to any church website. Members keep their connected accounts.
 

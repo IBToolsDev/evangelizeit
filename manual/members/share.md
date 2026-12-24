@@ -28,7 +28,7 @@ Your church may show other pages, because its [page editors](../page-editors/mak
 
 2. Swipe, or tap **Next**. On a computer, the arrow keys work too. If the page has another language, you can choose it at the top.
 
-3. The last step is a short reply form. If your friend wants to answer, hand them your phone. The answer goes to you and your church.
+3. The last step is a short reply form. If your friend wants to answer, hand them your phone. The answer goes to you and your church. When your church's records say that you are under 18, this step isn't there (see [The Adult Age](../connections/the-adult-age.md)).
 
 This works without a signal. For a tract or a book, open it once while you have one.
 

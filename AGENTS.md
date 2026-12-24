@@ -116,6 +116,8 @@ there is an Eit Church Link. A church on another website is written as `host/id`
   call a church website, and only through `church_sites/`. Its `web.py` refuses private addresses and
   redirects, so never use `requests` or `frappe.integrations`, and never set `eit_allow_local_church_sites`
   on a real site.
+- Only a leader's sign-in adds a church website. A member connects only to one that a leader connected,
+  because the replies of the member's own link go there (`sign_in.check_member_can_connect`).
 - The site key and the member key never go to the app. Neither they nor anything about a friend goes into a
   log or a job argument. Log only the host, the call and the error code, with `connections.log_fault`.
 - A signed POST goes out as `application/octet-stream`, so that Frappe at the church keeps the body out of
