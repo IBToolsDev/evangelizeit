@@ -91,12 +91,38 @@ class TestStart(SignInTestCase):
 		)
 
 	def test_who_can_start(self):
-		church = self.enter_new_church()
+		church = self.enterContext(FakeChurchSite(switch_on=False))
 		with self.set_user(MEMBER_A):
 			self.assertRaises(frappe.PermissionError, api.start_connect, church.host, True)
 			self.assertRaises(frappe.PermissionError, api.start_connect, church.host)
 			self.turn_on()
 			self.assertIn("scope=ibt.member&", api.start_connect(church.host)["url"])
+
+	def test_a_member_connects_only_to_a_website_that_a_leader_connected(self):
+		"""The replies of the member's link go there, so nobody can name a website of their own."""
+		church = self.enter_new_church()
+		self.turn_on()
+		with self.set_user(MEMBER_A):
+			for action in (api.find_church_site, api.start_connect):
+				with self.assertRaises(frappe.PermissionError) as context:
+					action(church.host)
+
+				text = f"A leader has to connect {church.host} to this site first."
+				self.assertEqual(str(context.exception), text)
+
+		self.assertEqual(church.calls, [])
+		self.assertFalse(frappe.db.exists(connections.SITE, church.host))
+
+		# The leader began, and never came back.
+		with self.set_user(LEADER_USER):
+			api.start_connect(church.host, True)
+
+		with self.set_user(MEMBER_A):
+			self.assertRaises(frappe.PermissionError, api.start_connect, church.host)
+
+		self.sign_in(church, LEADER_USER, True)
+		self.assertEqual(get_site(church).status, "Waiting")
+		self.assertEqual(self.sign_in(church, MEMBER_A)["people"]["church_link"]["status"], "Waiting")
 
 	def test_with_a_site_church_a_member_connects_only_there(self):
 		church = self.enterContext(FakeChurchSite())
@@ -168,7 +194,10 @@ class TestStart(SignInTestCase):
 		site.note_error("UnknownSite")
 		self.assertEqual(get_site(church).status, "Removed by the church")
 		with self.set_user(MEMBER_A):
-			api.start_connect(church.host)
+			self.assertRaises(frappe.PermissionError, api.start_connect, church.host)
+
+		with self.set_user(LEADER_USER):
+			api.start_connect(church.host, True)
 
 		self.assertEqual(church.calls, ["ibt_people.register_site"] * 2)
 
@@ -230,7 +259,7 @@ class TestFind(SignInTestCase):
 			self.assert_refused(errors.CANNOT_CONNECT, api.find_church_site, church.host)
 
 	def test_a_member_only_with_the_switch_on(self):
-		church = self.enter_new_church()
+		church = self.enterContext(FakeChurchSite(switch_on=False))
 		with self.set_user(MEMBER_A):
 			self.assertRaises(frappe.PermissionError, api.find_church_site, church.host)
 			self.assertEqual(church.calls, [])
@@ -330,8 +359,7 @@ class TestFinish(SignInTestCase):
 		self.assertEqual(get_site(church).status, "Stopped here")
 
 	def test_a_wider_scope_is_dropped_and_changes_nothing(self):
-		church = self.enter_new_church()
-		self.turn_on()
+		church = self.enterContext(FakeChurchSite())
 		with self.set_user(MEMBER_A):
 			url = api.start_connect(church.host)["url"]
 			values = church.allow(url, is_approver=True, scope="ibt.member ibt.church")
@@ -340,7 +368,6 @@ class TestFinish(SignInTestCase):
 
 		self.assertEqual(church.revoked, [token])
 		self.assertNotIn("ibt_people.connect", church.calls)
-		self.assertEqual(get_site(church).status, "Registered")
 		self.assertIsNone(get_link(MEMBER_A))
 		self.assertIsNone(connections.get_site_church())
 

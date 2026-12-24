@@ -58,10 +58,10 @@ def find(user: str, address: str) -> dict:
 	status is the status of this site there as far as this site knows, None when it is new.
 	"""
 	check_not_connected_here()
-	if not is_leader(user):
-		check_member_can_connect()
-
 	host = web.check_address(address)
+	if not is_leader(user):
+		check_member_can_connect(host)
+
 	with shown_refusals(host):
 		info = client.get_site_info(host)
 
@@ -173,9 +173,9 @@ def check_not_connected_here() -> None:
 		)
 
 
-def check_member_can_connect(host: str | None = None) -> None:
-	"""A member connects only after a leader turned the connection on, and only to the church of this site
-	when there is one. host None: before the member chose a church website.
+def check_member_can_connect(host: str) -> None:
+	"""A member connects only to a church website that a leader connected, because the replies of the member's
+	link go there. When this site has a church, it is the only one.
 	"""
 	if not connections.is_switch_on("church_sites"):
 		frappe.throw(
@@ -188,18 +188,25 @@ def check_member_can_connect(host: str | None = None) -> None:
 			_("The church of this site is on another website: {0}.").format(parts[0]), frappe.PermissionError
 		)
 
+	# Registered: a leader began, and never came back from the church website.
+	not_connected = (None, connections.REGISTERED, connections.REMOVED_BY_THE_CHURCH)
+	if frappe.db.get_value(connections.SITE, host, "status") in not_connected:
+		frappe.throw(
+			_("A leader has to connect {0} to this site first.").format(host), frappe.PermissionError
+		)
+
 
 def get_registered_site(user: str, host: str, redirect_uri: str, for_site: bool):
 	"""The Eit Church Site of a host. A new one registers at the church website first.
 
-	It registers again when the church website removed this site, and for a leader also when it refuses the
-	key of this site. Then the old key is lost, so a member cannot cause that.
+	It registers again when the church website removed this site or refuses its key. Then the old key is lost.
+	Only a leader's sign-in registers.
 	"""
 	site = frappe.get_doc(connections.SITE, host) if frappe.db.exists(connections.SITE, host) else None
 	if site:
 		check_site_can_connect(site, for_site)
-		is_lost = site.last_error == "SignatureRefused" and for_site
-		if site.status != connections.REMOVED_BY_THE_CHURCH and not is_lost:
+		is_lost = site.status == connections.REMOVED_BY_THE_CHURCH or site.last_error == "SignatureRefused"
+		if not (for_site and is_lost):
 			return site
 	else:
 		check_new_sites_today()
