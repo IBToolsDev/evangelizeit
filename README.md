@@ -71,8 +71,9 @@ a leader or a System Manager turns it on.
 Your church's Churchit can be on this site or on a website of its own. If it's on its own website, enter
 its address in the app and sign in there. The church office approves the connection once, and after that
 each member can link their own account. When both apps are on one site, Evangelizeit also knows the church of
-each member, so leaders see the replies of their own church. Reminders can come as phone notifications, and
-members find Evangelizeit in the menu of the Churchit member app.
+each member, so leaders see the replies of their own church, and members
+find Evangelizeit in the menu of the Churchit member app. Once you connect the apps, reminders can also come
+as phone notifications.
 
 ## Install
 
