@@ -19,7 +19,7 @@ On a phone, tap the round picture at the top right. On a computer, click your na
 
 Leaders also find Follow-up, Numbers and the church connections here. If your church uses Churchit on its own website, you can [connect your account](../connections/churchit-on-its-own-website.md#connect-your-own-account) here too. If your church's records say that you are under 18, a line at the top says so (see [The Adult Age](../connections/the-adult-age.md#a-member-under-18)).
 
-To get a file with your data, open `/request-data` on your church's site. You get an email with a link, which works for 30 days. To have your account deleted, open `/request-for-account-deletion`. That also takes back every answer that you sent with your own email address.
+To get a file with your data, open `/request-data` on your church's site. You get an email with a link, which works for 30 days. Sign in before you open it. To have your account deleted, open `/request-for-account-deletion`. That also takes back every answer that you sent with your own email address.
 
 ## On a phone that others use
 
