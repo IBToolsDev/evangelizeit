@@ -7,7 +7,8 @@ import io
 from unittest.mock import patch
 
 import frappe
-from frappe.apps import get_apps
+from frappe.apps import get_apps, get_route
+from frappe.boot import get_app_data
 from frappe.core.doctype.log_settings.log_settings import _supports_log_clearing
 from frappe.tests import IntegrationTestCase
 from frappe.tests.test_api import make_request
@@ -16,9 +17,20 @@ from werkzeug.routing import Map, Rule
 
 from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import save_defaults
 from evangelizeit.gettext_extractors import extract_vue
-from evangelizeit.roles import LEADER, has_app_permission, make_leader_role
+from evangelizeit.roles import LEADER, has_app_permission, make_leader_role, show_app_icon
 from evangelizeit.tests.fake_people import use_fake_people
-from evangelizeit.tests.users import LEADER_USER, MEMBER_A, make_test_users, make_user
+from evangelizeit.tests.users import (
+	DESK_LEADER_USER,
+	DESK_ROLE,
+	LEADER_USER,
+	MEMBER_A,
+	SYSTEM_MANAGER_USER,
+	make_test_users,
+	make_user,
+)
+
+# Works in the desk, but has nothing to do with Evangelizeit's desk pages.
+STAFF_USER = "eit-staff@example.com"
 
 
 class TestLeaderRole(IntegrationTestCase):
@@ -47,6 +59,7 @@ class TestInstall(IntegrationTestCase):
 	def setUpClass(cls):
 		super().setUpClass()
 		make_test_users()
+		make_user(STAFF_USER, "Phoebe", (DESK_ROLE,))
 
 	def test_settings_get_their_defaults_once(self):
 		frappe.db.delete("Singles", {"doctype": "Eit Settings"})
@@ -58,21 +71,48 @@ class TestInstall(IntegrationTestCase):
 		save_defaults()
 		self.assertEqual(frappe.db.get_single_value("Eit Settings", "keep_friend_days"), 30)
 
-	def test_every_signed_in_user_gets_the_apps_screen_tile(self):
+	def test_every_signed_in_user_gets_one_tile(self):
+		"""It opens the desk for those who may open Evangelizeit's desk pages, and the web app for the others."""
+		web, desk = "/evangelize", "/desk/evangelizeit"
+		routes = {
+			MEMBER_A: web,
+			LEADER_USER: web,
+			STAFF_USER: web,
+			DESK_LEADER_USER: desk,
+			SYSTEM_MANAGER_USER: desk,
+			"Administrator": desk,
+		}
 		with self.patch_hooks({"ibt_people_provider": []}):
-			for user in (MEMBER_A, LEADER_USER, "Administrator"):
+			for user, route in routes.items():
 				with self.subTest(user=user), self.set_user(user):
-					self.assertTrue(has_app_permission())
 					frappe.local.request_cache.clear()
 					tiles = [app for app in get_apps() if app["name"] == "evangelizeit"]
-					self.assertEqual([app["route"] for app in tiles], ["/evangelize"])
+					self.assertEqual([app["route"] for app in tiles], [route])
 
 			with self.set_user("Guest"):
-				self.assertFalse(has_app_permission())
+				frappe.local.request_cache.clear()
+				self.assertNotIn("evangelizeit", [app["name"] for app in get_apps()])
+
+	def test_the_icon_in_the_desk_opens_the_same_page_as_the_tile(self):
+		for user, route in (
+			(STAFF_USER, "/evangelize"),
+			(DESK_LEADER_USER, "/desk/evangelizeit"),
+			(SYSTEM_MANAGER_USER, "/desk/evangelizeit"),
+		):
+			with self.subTest(user=user), self.set_user(user):
+				bootinfo = frappe._dict(app_data=get_app_data())
+				show_app_icon(bootinfo)
+				icons = [app for app in bootinfo.app_data if app["app_name"] == "evangelizeit"]
+				self.assertEqual(
+					[(app["on_apps_screen"], app["app_route"]) for app in icons], [(True, route)]
+				)
+
+	def test_the_default_app_never_sends_a_member_to_the_desk(self):
+		self.assertEqual(get_route("evangelizeit"), "/evangelize")
 
 	def test_with_a_people_provider_website_users_keep_their_home_page(self):
 		with use_fake_people():
-			for user, has_tile in ((MEMBER_A, False), (LEADER_USER, False), ("Administrator", True)):
+			for user, has_tile in ((MEMBER_A, False), (LEADER_USER, False), (STAFF_USER, True)):
 				with self.subTest(user=user), self.set_user(user):
 					self.assertEqual(has_app_permission(), has_tile)
 
@@ -90,7 +130,7 @@ class TestInstall(IntegrationTestCase):
 		self.addCleanup(frappe.db.set_single_value, "Portal Settings", "default_portal_home", "")
 		frappe.db.set_single_value("Portal Settings", "default_portal_home", "/me")
 		with self.patch_hooks({"ibt_people_provider": []}):
-			for user, has_tile in ((MEMBER_A, False), ("Administrator", True)):
+			for user, has_tile in ((MEMBER_A, False), (STAFF_USER, True)):
 				with self.subTest(user=user), self.set_user(user):
 					self.assertEqual(has_app_permission(), has_tile)
 

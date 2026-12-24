@@ -11,16 +11,22 @@ app_license = "mit"
 # Pages
 # -----
 
+# Each user gets one of the two. The desk reads only the first entry. The first has no name, because Frappe
+# opens the entry with the app's name for everybody when Evangelizeit is the default app of the site.
 add_to_apps_screen = [
+	{
+		"logo": "/assets/evangelizeit/images/logo.svg",
+		"title": "Evangelizeit",
+		"route": "/desk/evangelizeit",
+		"has_permission": "evangelizeit.roles.is_page_editor",
+	},
 	{
 		"name": "evangelizeit",
 		"logo": "/assets/evangelizeit/images/logo.svg",
 		"title": "Evangelizeit",
 		"route": "/evangelize",
-		# The "Open in Desk" link under the app's icon.
-		"desk_route": "/desk/evangelizeit",
 		"has_permission": "evangelizeit.roles.has_app_permission",
-	}
+	},
 ]
 
 website_route_rules = [
@@ -52,6 +58,8 @@ after_migrate = [
 ]
 
 after_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
+
+extend_bootinfo = ["evangelizeit.roles.show_app_icon"]
 
 # When the church app that took replies leaves the site. The first one also when this app leaves.
 before_app_uninstall = "evangelizeit.jobs.hand_over.send_withdrawals"

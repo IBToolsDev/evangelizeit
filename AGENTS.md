@@ -73,6 +73,9 @@ Other rules:
 | Leader | Evangelism Leader or System Manager (`roles.is_leader`) | Follow-up, Numbers, areas, connections |
 | Page editor | A System Manager, or a desk user who also has Evangelism Leader (`roles.is_page_editor`) | Pages and settings in the desk |
 
+The app's icon opens the desk pages for a page editor and `/evangelize` for everybody else (two entries in
+`add_to_apps_screen`, and `roles.show_app_icon` for desk users who aren't page editors).
+
 Evangelism Leader has no desk access. `roles.make_leader_role` makes the role on install and after each
 migrate if it's missing, and otherwise only sets `desk_access` to 0. The role isn't a fixture, because
 Frappe imports a Role fixture again on every migrate and undoes whatever an admin changed.

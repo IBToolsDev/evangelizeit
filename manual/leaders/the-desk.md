@@ -5,6 +5,8 @@ sidebar_position: 6
 ---
 Leaders don't need the desk. If you also work there, open **Evangelizeit** for the same totals and replies in lists, and for the settings.
 
+The **Evangelizeit** icon brings you here if you are a System Manager, or if you work in the desk and also have the role Evangelism Leader. For everyone else it opens the app.
+
 <picture>
   <source srcset="../../evangelizeit/public/manual/leaders/the-desk-dark.webp" media="(prefers-color-scheme: dark)">
   <img src="../../evangelizeit/public/manual/leaders/the-desk-light.webp" alt="Evangelizeit in the desk: the totals, and the shortcuts to replies, pages, areas and settings">
