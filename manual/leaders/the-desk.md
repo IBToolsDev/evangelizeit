@@ -21,3 +21,5 @@ Leaders don't need the desk. If you also work there, open **Evangelizeit** for t
 | **Open the app** | Takes you to `/evangelize`. |
 
 You won't find the members' lists here. The desk shows each person only their own (see [What Your Church Can See](../members/what-your-church-can-see.md)).
+
+Nobody can delete a reply here. When a friend asks for it, open the reply in [Follow-up](follow-up.md#when-a-friend-takes-the-answer-back). Don't use a friend's name as a tag, because a tag stays after the reply is deleted.
