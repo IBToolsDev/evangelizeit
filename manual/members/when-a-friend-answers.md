@@ -18,7 +18,7 @@ You get an email within the hour, and Today shows the friend at the top of **Nex
 
 2. Call or write to her.
 
-3. Tap **Copy the link** next to **Delete link**, and send it along. With that link she can take her answer back at any time, and everything she wrote is deleted.
+3. Tap **Copy the link** next to **Delete link**, and send it along. With that link she can take her answer back at any time. Everything she wrote is then deleted here, and if the church office may have it, the office is asked to delete it too.
 
 4. Come back to the app and tap **I made contact**.
 
@@ -49,5 +49,7 @@ When the link was yours, Today tells you that someone answered and how far your 
 **Good to know**
 
 - The app deletes the details of a reply 30 days after you close it, or 30 days after the church office gets it.
+
+- If your friend takes the answer back while you have it open, the app says that there is nothing more to do.
 
 - Some sites don't let people share records with each other. There, every answer goes to the leaders.

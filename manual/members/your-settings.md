@@ -11,13 +11,15 @@ On a phone, tap the round picture at the top right. On a computer, click your na
 | **People each day** | How many friends Today gives you: 3 or 5. |
 | **Appearance** | Light, dark, or the same as your phone. |
 | **Keep nothing on this phone** | For a phone that others use too (see below). |
-| **Show my first name on my links** | Whether the pages you send say "Shared by" and your first name. |
+| **Show my first name on my links** | Whether the pages you send say "Shared by" and your first name. Your account needs a first name for it. |
 | **What your church can see** | A short list (see [What Your Church Can See](what-your-church-can-see.md)). |
 | **Download my list** | Your list as a file for a spreadsheet. |
 | **Delete my list** | Removes every friend and every note for good. |
 | **Sign out other devices** | Signs you out on every other phone and computer, for example when you lost one. |
 
-Leaders also find Follow-up, Numbers and the church connections here. If your church uses Churchit on its own website, you can [connect your account](../connections/churchit-on-its-own-website.md) here too.
+Leaders also find Follow-up, Numbers and the church connections here. If your church uses Churchit on its own website, you can [connect your account](../connections/churchit-on-its-own-website.md#connect-your-own-account) here too. If your church's records say that you are under 18, a line at the top says so (see [The Adult Age](../connections/the-adult-age.md#a-member-under-18)).
+
+To get a file with your data, open `/request-data` on your church's site. You get an email with a link, which works for 30 days. To have your account deleted, open `/request-for-account-deletion`. That also takes back every answer that you sent with your own email address.
 
 ## On a phone that others use
 
