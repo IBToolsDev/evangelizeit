@@ -151,6 +151,7 @@ class EitResponse(Document):
 			return
 
 		if not self.flags.ignore_permissions:
+			self.refuse_filling_in_again()
 			self.refuse_app_fields()
 			if self.has_value_changed("first_name"):
 				self.check_first_name()
@@ -402,6 +403,11 @@ class EitResponse(Document):
 			self.queue()
 		else:
 			self.hand_over = NOT_NEEDED
+
+	def refuse_filling_in_again(self) -> None:
+		"""What a friend took back must not come back, from the list or from a form that was open."""
+		if self.get_doc_before_save().is_blank:
+			frappe.throw(_("This friend's details are deleted, so there is nothing more to do here."))
 
 	def refuse_app_fields(self) -> None:
 		"""A read-only field is only read only in the form, so REST could name another church or a record."""

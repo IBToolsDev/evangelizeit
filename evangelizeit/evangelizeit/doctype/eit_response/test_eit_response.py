@@ -176,11 +176,21 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 				with self.assertRaisesRegex(frappe.ValidationError, "Please give a first name."):
 					doc.save()
 
-	def test_a_leader_can_still_save_a_blanked_reply(self):
+	def test_nobody_writes_into_a_blanked_reply(self):
 		reply = make_reply()
 		withdraw(reply.name)
 		with self.set_user(LEADER_USER):
-			frappe.get_doc("Eit Response", reply.name).save()
+			for values in (
+				{},
+				{"first_name": "Maria"},
+				{"result_note": "Maria called back"},
+				{"status": "Waiting"},
+			):
+				with self.subTest(values=values):
+					doc = frappe.get_doc("Eit Response", reply.name)
+					doc.update(values)
+					with self.assertRaisesRegex(frappe.ValidationError, "This friend's details are deleted"):
+						doc.save()
 
 	def test_the_church_hears_the_time_of_the_consent_in_the_zone_of_the_site(self):
 		reply = make_reply()
