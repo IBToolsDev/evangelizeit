@@ -345,7 +345,9 @@ def get_leader_churches(user: str) -> list[str] | None:
 	"""The church ids whose replies the leader may see; None means every reply. It does not check the role.
 
 	With one church or none the leader role is enough. While the app on this site cannot say what a leader
-	leads, the list is empty, so the leader sees only what is assigned to them.
+	leads, the list is empty, so the leader sees only what is assigned to them. What a church website said last
+	counts for as long as the account of the leader is linked. The connection can stop for good, and somebody has
+	to see the replies that stay here.
 	"""
 	if SYSTEM_MANAGER in frappe.get_roles(user):
 		return None
@@ -353,7 +355,8 @@ def get_leader_churches(user: str) -> list[str] | None:
 	if uses_church_sites():
 		# Every row of every church website counts, listed or not: an old reply can belong to it.
 		has_one_church = frappe.db.count(SITE_CHURCH, {"parenttype": SITE}) <= 1
-		return None if has_one_church else get_linked_leader_churches(user)
+		leads = get_linked_value(user, "leader_churches") or "[]"
+		return None if has_one_church else frappe.parse_json(leads)
 
 	churches = ask(f"{PEOPLE}.get_churches")
 	if not isinstance(churches, list):
@@ -364,16 +367,6 @@ def get_leader_churches(user: str) -> list[str] | None:
 
 	leads = ask(f"{PEOPLE}.get_leader_churches", user, default=[])
 	return [church for church in leads if isinstance(church, str)]
-
-
-def get_linked_leader_churches(user: str) -> list[str]:
-	"""The churches that a church website says this member leads, while it is connected."""
-	fields = ["site", "leader_churches"]
-	link = frappe.db.get_value(LINK, {"user": user, "status": LINKED}, fields, as_dict=True)
-	if not link or frappe.db.get_value(SITE, link.site, "status") != CONNECTED:
-		return []
-
-	return frappe.parse_json(link.leader_churches or "[]")
 
 
 def get_linked_value(user: str | None, fieldname: str):

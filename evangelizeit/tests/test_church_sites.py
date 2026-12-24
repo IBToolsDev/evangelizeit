@@ -669,8 +669,17 @@ class TestLeaderChurches(ChurchSiteTestCase):
 				connections.get_churches()[1:],
 			)
 
-			# A church website that stopped confirms nothing any more.
-			frappe.db.set_value(connections.SITE, church.host, "status", "Stopped by the church")
+	def test_a_leader_still_sees_the_replies_of_their_church_after_the_connection_stopped(self):
+		"""They stay in Evangelizeit, and the friends still wait for an answer."""
+		with FakeChurchSite(churches=TWO_CHURCHES) as church:
+			link = church.link(LEADER_USER, church="CHR-02", leader_churches=["CHR-02"])
+			for status in ("Stopped by the church", "Stopped here"):
+				with self.subTest(status=status):
+					frappe.db.set_value(connections.SITE, church.host, "status", status)
+					self.assertEqual(connections.get_leader_churches(LEADER_USER), [church.id("CHR-02")])
+					self.assertEqual(connections.get_churches(LEADER_USER), [])
+
+			link.unlink()
 			self.assertEqual(connections.get_leader_churches(LEADER_USER), [])
 
 	def test_a_stopped_site_still_counts_and_keeps_its_titles(self):
