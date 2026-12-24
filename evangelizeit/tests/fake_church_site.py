@@ -462,10 +462,14 @@ class FakeChurchSite:
 		return {"doctype": CARD, "name": self.cards[reference]["name"]}
 
 	def get_contact_statuses(self, data: dict) -> dict:
+		references = get_names(data, "references")
+		if not self.was_approved:
+			raise Refusal(CLOSED_STATUSES[self.status])
+
 		return {
 			"statuses": {
 				reference: self.cards[reference]["status"] if reference in self.cards else "unknown"
-				for reference in get_names(data, "references")
+				for reference in references
 				if reference not in self.left_out
 			}
 		}
