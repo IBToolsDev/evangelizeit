@@ -232,6 +232,26 @@ class TestCallsThroughTheFake(IntegrationTestCase):
 			with self.assertRaises(errors.ChurchUnreachable):
 				client.get_site_info(church.host)
 
+	def test_an_id_or_a_token_that_no_header_can_hold(self):
+		"""Else each call with it would stop the job."""
+		with FakeChurchSite() as church:
+			site = frappe.get_doc(connections.SITE, church.host)
+			for value in ("a\nb", "a\x00b", "Gráce", "", None):
+				church.register_site = lambda data, value=value: {"site": value, "key": "key"}
+				token = {"access_token": value, "scope": "ibt.member"}
+				with (
+					self.subTest(value=value),
+					patch.object(church, "answer_oauth", return_value=(200, token)),
+				):
+					for action, args in (
+						(client.register_site, (church.host, "")),
+						(client.exchange_code, (site, "", "", "")),
+					):
+						with self.assertRaises(errors.ChurchUnreachable) as context:
+							action(*args)
+
+						self.assertEqual(context.exception.code, "answer")
+
 	def test_a_good_answer_gives_the_registration(self):
 		lines = {"CHR-01": "Grace Church · 555 0100", "CHR-02": "Grace North · 555 0102"}
 		churches = [("CHR-01", "Grace Church"), ("CHR-02", "Grace North")]

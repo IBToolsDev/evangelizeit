@@ -241,7 +241,9 @@ def register_site(host: str, redirect_uri: str) -> dict:
 
 
 def is_text(value, max_length: int) -> bool:
-	return isinstance(value, str) and 0 < len(value) <= max_length
+	"""An id, a key or a token: text that a header can hold."""
+	is_short_text = isinstance(value, str) and 0 < len(value) <= max_length
+	return is_short_text and value.isascii() and value.isprintable()
 
 
 def exchange_code(site, code: str, verifier: str, redirect_uri: str) -> tuple[str, str]:
