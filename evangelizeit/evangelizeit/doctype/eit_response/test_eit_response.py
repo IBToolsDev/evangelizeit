@@ -8,6 +8,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
+from evangelizeit import sharing
 from evangelizeit.api import guest
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.evangelizeit.doctype.eit_response import eit_response
@@ -31,7 +32,7 @@ def make_reply(from_guest_page: bool = True, **values):
 			"page": "romans-road",
 			"shared_by": MEMBER_A,
 			"consent_method": "On the page",
-			"consent_wording": "The church may contact me.",
+			"consent_wording": sharing.get_consent_wording(values.get("language") or "en"),
 			**values,
 		}
 	)

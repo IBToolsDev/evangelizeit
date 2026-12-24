@@ -11,7 +11,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_to_date, now_datetime
 from rq.timeouts import JobTimeoutException
 
-from evangelizeit import connections
+from evangelizeit import connections, sharing
 from evangelizeit.api import follow_up
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
@@ -148,6 +148,21 @@ class TestSameSite(HandOverTestCase):
 			self.run_job(reply)
 			self.assertEqual((reply.status, reply.helper), ("Closed", None))
 			self.assertFalse(reply.contacted_at)
+
+	def test_an_answer_with_an_older_consent_text_waits_for_a_person(self):
+		"""It waited for a signal on the phone of a member, and a leader changed the text meanwhile."""
+		frappe.db.set_single_value("Eit Settings", "hand_over_at_once", 1)
+		wording = sharing.get_consent_wording("es")
+		with use_church_app(), self.set_user(MEMBER_A):
+			for method, saw, expected in (
+				("On the page", wording, "Queued"),
+				("On the page", f"Only the member sees it. {wording}", "Waiting"),
+				("Told a member", "They said yes at the door.", "Queued"),
+			):
+				with self.subTest(saw):
+					consent = {"consent_method": method, "consent_wording": saw, "language": "es"}
+					reply = make_reply(from_guest_page=False, **consent, **BY_EMAIL)
+					self.assertEqual(reply.hand_over, expected)
 
 	def test_the_church_hears_that_a_friend_is_under_the_adult_age(self):
 		with use_church_app():

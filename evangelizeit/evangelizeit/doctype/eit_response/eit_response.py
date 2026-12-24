@@ -27,6 +27,7 @@ from evangelizeit.contact import ON_THE_PAGE, TOLD_A_MEMBER, check_contact, is_e
 from evangelizeit.evangelizeit.doctype.eit_friend.eit_friend import refuse_minor_member
 from evangelizeit.member import MINOR
 from evangelizeit.roles import is_leader
+from evangelizeit.sharing import get_consent_wording
 
 WANTS = ("trusted", "question", "pray", "visit")
 # The team can answer these only with a phone number or an email address.
@@ -318,10 +319,20 @@ class EitResponse(Document):
 			self.hand_over_error = str(error)
 			return
 
-		if frappe.db.get_single_value("Eit Settings", "hand_over_at_once"):
+		is_at_once = frappe.db.get_single_value("Eit Settings", "hand_over_at_once")
+		if is_at_once and self.has_current_consent:
 			self.queue()
 		else:
 			self.hand_over = WAITING
+
+	@property
+	def has_current_consent(self) -> bool:
+		"""An answer that a friend gave on a member's phone can wait there for a signal, and a leader can change
+		the consent text meanwhile. The older text may not name the church, so a person looks first."""
+		if self.consent_method != ON_THE_PAGE:
+			return True
+
+		return self.consent_wording == get_consent_wording(self.language or "en")
 
 	def queue(self) -> None:
 		"""The next run of the job (jobs/hand_over.py) hands the reply to its church."""
