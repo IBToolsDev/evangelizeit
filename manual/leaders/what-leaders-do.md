@@ -13,8 +13,8 @@ You need the **Evangelism Leader** role, which a System Manager gives you (see [
 - [Numbers](numbers.md) shows the totals of the last eight weeks, with no names.
 - [The Desk](the-desk.md) is for leaders who also work in the desk.
 
-On a phone, **Follow-up** and **Numbers** are the two icons at the top left. On a computer, they're in the menu, under **For leaders**. **Plan areas** is on the Visits page. If your site knows more than one church, you see the replies, areas and totals of the churches that you lead.
+On a phone, **Follow-up** and **Numbers** are the two icons at the top left. On a computer, they're in the menu, under **For leaders**. **Plan areas** is on the Visits page.
 
 :::note[Example]
-On Sunday evening, Lydia opens Follow-up. Silas filled in a card after the service: he has a question. She gives him to Phoebe, who gets an email within the hour and calls him on Monday. Phoebe notes "We talked", and sends him on to the church office. Lydia sees him move to **Contacted**.
+On Sunday evening, Lydia opens Follow-up. Silas filled in a card after the service: he has a question. She gives him to Phoebe, who gets an email within the hour and calls him on Monday. Phoebe notes "We talked". Lydia sees him move to **Contacted**.
 :::

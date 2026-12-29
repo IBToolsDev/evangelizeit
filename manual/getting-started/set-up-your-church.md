@@ -13,11 +13,9 @@ This page is for the System Manager who looks after the church's site. The [app'
 
 4. Read the pages that came with the app, under **Gospel pages** and **Library**. Untick **Published** on any page that you don't want your members to share.
 
-5. If your church uses Churchit or Missionsit, [connect them](../connections/how-connections-work.md).
+5. Try it yourself. Share a page with your own phone, answer it as a friend would, and see the reply arrive on [Today](../members/today.md).
 
-6. Try it yourself. Share a page with your own phone, answer it as a friend would, and see the reply arrive on [Today](../members/today.md).
-
-7. Ask your members to open `/evangelize` on their phones, and show them [First Steps](first-steps.md).
+6. Ask your members to open `/evangelize` on their phones, and show them [First Steps](first-steps.md).
 
 **Good to know**
 
@@ -26,5 +24,3 @@ This page is for the System Manager who looks after the church's site. The [app'
 - The app is in English and Spanish. Each person sees it in the language of their login.
 
 - If the site also reads the mail that comes in, untick **Create Contacts from Incoming Emails** in that Email Account. Otherwise, when a friend answers an email from your team, the site saves their address as a **Contact**, and it stays there even after they take their answer back.
-
-- You can't uninstall Evangelizeit while a church still has to hear that a friend took an answer back. The message tells you what to do.

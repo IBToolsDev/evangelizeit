@@ -13,13 +13,6 @@
 			<Button class="mt-4 min-h-11" size="lg" variant="solid" :label="__('Try again')" @click="load" />
 		</Empty>
 		<p v-else-if="!numbers" role="status" class="mt-6 text-lg text-ink-gray-6">{{ __("Counting...") }}</p>
-		<Empty
-			v-else-if="!numbers.scopes.length"
-			class="mt-6"
-			art="chart"
-			:title="__('No totals yet')"
-			:text="__('You do not lead a church here yet, so there is nothing to count.')"
-		/>
 		<template v-else>
 			<div class="mt-6 grid gap-3 lg:flex lg:items-start lg:justify-between lg:gap-8">
 				<p class="flex items-start gap-2 text-lg text-ink-gray-6 lg:text-base">

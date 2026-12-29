@@ -3,7 +3,7 @@ import { call } from "./api";
 /** A count as a leader sees it: a value from 1 to 4 comes from the server as "fewer than 5". */
 export type Count = number | string;
 
-/** What a leader can pick: all that the leader sees (""), a church or a team. */
+/** What a leader can pick: the whole church ("") or a team. */
 export interface NumbersScope {
 	value: string;
 	label: string;
@@ -31,7 +31,6 @@ export interface Numbers {
 	/** The last Sunday of the 8 weeks. */
 	to: string;
 	scope: string;
-	/** Empty for a leader who has no church to count. */
 	scopes: NumbersScope[];
 	totals: NumberTotal[];
 	weeks: { week: string; count: Count }[];

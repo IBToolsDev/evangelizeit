@@ -18,7 +18,6 @@ from werkzeug.routing import Map, Rule
 from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import save_defaults
 from evangelizeit.gettext_extractors import extract_vue
 from evangelizeit.roles import LEADER, has_app_permission, make_leader_role, show_app_icon
-from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import (
 	DESK_LEADER_USER,
 	DESK_ROLE,
@@ -82,16 +81,15 @@ class TestInstall(IntegrationTestCase):
 			SYSTEM_MANAGER_USER: desk,
 			"Administrator": desk,
 		}
-		with self.patch_hooks({"ibt_people_provider": []}):
-			for user, route in routes.items():
-				with self.subTest(user=user), self.set_user(user):
-					frappe.local.request_cache.clear()
-					tiles = [app for app in get_apps() if app["name"] == "evangelizeit"]
-					self.assertEqual([app["route"] for app in tiles], [route])
-
-			with self.set_user("Guest"):
+		for user, route in routes.items():
+			with self.subTest(user=user), self.set_user(user):
 				frappe.local.request_cache.clear()
-				self.assertNotIn("evangelizeit", [app["name"] for app in get_apps()])
+				tiles = [app for app in get_apps() if app["name"] == "evangelizeit"]
+				self.assertEqual([app["route"] for app in tiles], [route])
+
+		with self.set_user("Guest"):
+			frappe.local.request_cache.clear()
+			self.assertNotIn("evangelizeit", [app["name"] for app in get_apps()])
 
 	def test_the_icon_in_the_desk_opens_the_same_page_as_the_tile(self):
 		for user, route in (
@@ -110,29 +108,21 @@ class TestInstall(IntegrationTestCase):
 	def test_the_default_app_never_sends_a_member_to_the_desk(self):
 		self.assertEqual(get_route("evangelizeit"), "/evangelize")
 
-	def test_with_a_people_provider_website_users_keep_their_home_page(self):
-		with use_fake_people():
-			for user, has_tile in ((MEMBER_A, False), (LEADER_USER, False), (STAFF_USER, True)):
-				with self.subTest(user=user), self.set_user(user):
-					self.assertEqual(has_app_permission(), has_tile)
-
 	def test_a_website_user_keeps_the_home_page_of_a_role(self):
-		"""An older churchit has no people provider, but its member role opens /me."""
+		"""The member role of churchit opens /me."""
 		role = {"doctype": "Role", "role_name": "_Test Eit Member Role", "desk_access": 0, "home_page": "/me"}
 		frappe.get_doc(role).insert(ignore_permissions=True)
 		make_user("eit-role-home@example.com", "Miriam", (role["role_name"],))
-		with self.patch_hooks({"ibt_people_provider": []}):
-			for user, has_tile in (("eit-role-home@example.com", False), (MEMBER_A, True)):
-				with self.subTest(user=user), self.set_user(user):
-					self.assertEqual(has_app_permission(), has_tile)
+		for user, has_tile in (("eit-role-home@example.com", False), (MEMBER_A, True)):
+			with self.subTest(user=user), self.set_user(user):
+				self.assertEqual(has_app_permission(), has_tile)
 
 	def test_a_website_user_keeps_the_home_page_of_the_portal_settings(self):
 		self.addCleanup(frappe.db.set_single_value, "Portal Settings", "default_portal_home", "")
 		frappe.db.set_single_value("Portal Settings", "default_portal_home", "/me")
-		with self.patch_hooks({"ibt_people_provider": []}):
-			for user, has_tile in ((MEMBER_A, False), (STAFF_USER, True)):
-				with self.subTest(user=user), self.set_user(user):
-					self.assertEqual(has_app_permission(), has_tile)
+		for user, has_tile in ((MEMBER_A, False), (STAFF_USER, True)):
+			with self.subTest(user=user), self.set_user(user):
+				self.assertEqual(has_app_permission(), has_tile)
 
 	def test_the_portal_menu_links_to_the_app(self):
 		menu = frappe.get_single("Portal Settings").menu
@@ -164,7 +154,7 @@ class TestInstall(IntegrationTestCase):
 
 	def test_every_scheduled_job_can_run(self):
 		events = frappe.get_hooks("scheduler_events")
-		paths = [*events["hourly"], *events["daily"], *events["cron"]["*/5 * * * *"]]
+		paths = [*events["hourly"], *events["daily"]]
 		paths = [path for path in paths if path.startswith("evangelizeit.")]
 		self.assertTrue(paths)
 		for path in paths:

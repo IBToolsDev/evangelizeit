@@ -28,7 +28,7 @@ class TestMemberSettings(IntegrationTestCase):
 				"reminders_on": True,
 				"safe_mode": False,
 				"has_started": False,
-				"connect_hidden_until": None,
+				"name_on_links": True,
 			},
 		)
 
@@ -54,16 +54,6 @@ class TestMemberSettings(IntegrationTestCase):
 			for values in ({"people_per_day": 4}, {"reminder_hour": 24}, {"reminder_hour": -1}):
 				with self.subTest(values=values), self.assertRaises(frappe.ValidationError):
 					api.set_settings(**values)
-
-			with self.assertRaises(frappe.ValidationError):
-				api.set_settings(connect_hidden_until="not a date")
-
-	def test_not_now_hides_the_connect_card_until_a_date(self):
-		with self.set_user(MEMBER_A):
-			self.assertEqual(
-				api.set_settings(connect_hidden_until="2027-01-19")["connect_hidden_until"], "2027-01-19"
-			)
-			self.assertIsNone(api.set_settings(connect_hidden_until="")["connect_hidden_until"])
 
 	def test_the_start_screen_opens_only_until_the_member_has_started(self):
 		with self.set_user(MEMBER_A):

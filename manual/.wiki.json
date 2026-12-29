@@ -28,13 +28,6 @@
 			"autogenerate": {
 				"directory": "page-editors"
 			}
-		},
-		{
-			"label": "Connections",
-			"slug": "connections",
-			"autogenerate": {
-				"directory": "connections"
-			}
 		}
 	]
 }

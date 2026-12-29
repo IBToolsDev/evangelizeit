@@ -17,7 +17,6 @@ def set_settings(
 	safe_mode: bool | None = None,
 	name_on_links: bool | None = None,
 	has_started: bool | None = None,
-	connect_hidden_until: str | None = None,
 ) -> dict:
 	"""Change the member's own settings. Leave out a setting to keep it; returns the boot's member."""
 	user = frappe.session.user
@@ -29,7 +28,6 @@ def set_settings(
 		safe_mode=safe_mode,
 		name_on_links=name_on_links,
 		has_started=has_started,
-		connect_hidden_until=connect_hidden_until,
 	)
 	return get_member(user)
 

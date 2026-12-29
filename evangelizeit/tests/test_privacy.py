@@ -280,7 +280,6 @@ class TestPrivateRecords(IntegrationTestCase):
 			logs.add_log: {"name": name, "kind": "Talked", "note": "Maria has hope"},
 			friends.update_friend: {"name": name, "changes": {"how_known": "Maria from work"}},
 			follow_up.close: {"name": name, "outcome": "Reached", "note": "Maria has hope"},
-			guest.get_nearby_churches: {"latitude": 51.5, "longitude": 7.25},
 		}
 		for endpoint, form in forms.items():
 			for missing in ("", *form):

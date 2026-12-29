@@ -27,8 +27,7 @@ BOOT_KEYS = {
 	"is_system_manager",
 	"settings",
 	"member",
-	"connections",
-	"palette_style",
+	"adult_age",
 	"lang",
 	"rtl",
 	"translations",
@@ -55,9 +54,6 @@ MEMBER_KEYS = {
 	"has_started",
 	"name_on_links",
 	"share_key",
-	"age",
-	"adult_age",
-	"connect_hidden_until",
 }
 
 
@@ -92,7 +88,7 @@ class TestBoot(IntegrationTestCase):
 		self.assertEqual(set(boot), BOOT_KEYS)
 		self.assertEqual(set(boot["settings"]), SETTINGS_KEYS)
 		self.assertEqual(set(boot["member"]), MEMBER_KEYS)
-		self.assertEqual(set(boot["connections"]), {"people", "outreach", "church_finder"})
+		self.assertEqual(boot["adult_age"], 18)
 		self.assertEqual(
 			boot["user"],
 			{

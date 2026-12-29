@@ -19,7 +19,7 @@
 <main class="sheet stack">
 	<h1>{{ title | e }}</h1>
 	<p class="lead">{% if sharer_name %}{{ _("Your friend {0} asked us.").format(sharer_name) | e }} {% endif %}{{ _("We contact you only if you say yes here.") }}</p>
-	{{ guest.reply_form(words, None, has_finder, is_yes=True) }}
+	{{ guest.reply_form(words, None, is_yes=True) }}
 	<footer class="end">{{ who() }}</footer>
 </main>
 
@@ -42,7 +42,7 @@
 		</div></section>
 		{% endfor %}
 		{% if page.asks_for_reply %}
-		<section class="card" tabindex="0" aria-label="{{ words.ask | e }}"><div class="middle">{{ guest.reply_form(words, john_link, has_finder) }}</div></section>
+		<section class="card" tabindex="0" aria-label="{{ words.ask | e }}"><div class="middle">{{ guest.reply_form(words, john_link) }}</div></section>
 		{% endif %}
 	</main>
 	<footer class="bar">
@@ -85,7 +85,7 @@
 		{% endfor %}
 		{% endif %}
 	</div>
-	{% if page.asks_for_reply %}<section style="margin-top:3rem">{{ guest.reply_form(words, john_link, has_finder) }}</section>{% endif %}
+	{% if page.asks_for_reply %}<section style="margin-top:3rem">{{ guest.reply_form(words, john_link) }}</section>{% endif %}
 	{% endif %}
 	<footer class="end"><p>{{ guest.rights(page) }}</p><p>{{ who() }}</p></footer>
 </main>

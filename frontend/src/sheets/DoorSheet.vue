@@ -76,7 +76,7 @@ import { Button, DatePicker, Select, dayjs, dialog, toast } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
 import { boot } from "@/data/boot";
-import { isMinorMember, today } from "@/data/friends";
+import { today } from "@/data/friends";
 import { lastTract } from "@/data/logs";
 import { getPage, gospelPages, tracts } from "@/data/pages";
 import { __ } from "@/data/translate";
@@ -114,8 +114,7 @@ const nextVisit = computed(() => {
 const after = computed(() => [
 	{ key: "page", label: __("Show a page"), summary: __("They answer on their own phone. It goes to Follow-up."), icon: "lucide-qr-code" },
 	{ key: "list", label: __("Add to my list"), summary: __("First name only, private to you"), icon: "lucide-user-round-plus" },
-	// A member under the adult age gives the church no details of a friend.
-	...(isMinorMember.value ? [] : [{ key: "help", label: __("Ask the church to help"), summary: __("With their yes, someone follows up"), icon: "lucide-hand-heart" }]),
+	{ key: "help", label: __("Ask the church to help"), summary: __("With their yes, someone follows up"), icon: "lucide-hand-heart" },
 	{ key: "done", label: __("Done"), summary: "", icon: "lucide-check" },
 ]);
 

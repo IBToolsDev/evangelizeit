@@ -3,32 +3,21 @@
 
 """Follow-up: the replies that wait for a first contact, for leaders and for the person who makes it.
 
-Everyone who may work a reply changes it only through these methods, under the lock of its row, so the job
-that hands replies over (jobs/hand_over.py) never works on the same reply at the same time. A person is a key
-here, never a login (evangelizeit.member).
+Everyone who may work a reply changes it only through these methods, under the lock of its row, so a job
+(jobs/follow_up.py) never works on the same reply at the same time. A person is a key here, never a login
+(evangelizeit.member).
 """
 
-from html import unescape
 from zoneinfo import ZoneInfo
 
 import frappe
 from frappe import _
 from frappe.desk.form import assign_to
-from frappe.utils import add_to_date, cint, get_system_timezone, now_datetime, strip_html
+from frappe.utils import add_to_date, cint, get_system_timezone, now_datetime
 from frappe.utils.user import get_users_with_role
 
-from evangelizeit import connections
-from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
-	CLOSED,
-	FAILED,
-	OPEN_STATUSES,
-	SENT,
-	WITHDRAWING,
-	can_lead,
-	withdraw,
-)
-from evangelizeit.jobs.hand_over import get_churches
-from evangelizeit.member import MINOR, get_names, get_person_key, get_users_by_key
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import OPEN_STATUSES, withdraw
+from evangelizeit.member import get_names, get_person_key, get_users_by_key
 from evangelizeit.roles import LEADER, SYSTEM_MANAGER, is_leader
 
 DOCTYPE = "Eit Response"
@@ -45,14 +34,10 @@ LIST_FIELDS = (
 	"source_label",
 	"page",
 	"shared_by",
-	"church",
 	"status",
 	"helper",
 	"outcome",
 	"result_note",
-	"hand_over",
-	"hand_over_error",
-	"record_app",
 	"creation",
 )
 # The users who can make a first contact.
@@ -61,8 +46,8 @@ MEMBERS = {"enabled": 1, "name": ("not in", ("Guest", "Administrator"))}
 
 @frappe.whitelist(methods=["GET"])
 def get_follow_up() -> dict:
-	"""The replies that the user may work, newest first. The permission hooks choose them: a leader gets the
-	replies of their churches, and everyone else only the ones assigned to them. A blanked reply is not here."""
+	"""The replies that the user may work, newest first. The permission hooks choose them: a leader gets every
+	reply, and everyone else only the ones assigned to them. A blanked reply is not here."""
 	rows = frappe.get_list(
 		DOCTYPE,
 		filters={"first_name": ("is", "set")},
@@ -70,7 +55,7 @@ def get_follow_up() -> dict:
 		order_by="creation desc",
 		limit=0,
 	)
-	return {"replies": get_replies(rows), "withdrawals": get_withdrawals() if is_leader() else []}
+	return {"replies": get_replies(rows)}
 
 
 def get_replies(rows: list) -> list[dict]:
@@ -81,18 +66,6 @@ def get_replies(rows: list) -> list[dict]:
 	helpers = get_helpers([row.name for row in rows if row.status not in OPEN_STATUSES])
 	people = {row.shared_by for row in rows} | {row.helper for row in rows} | set(helpers.values())
 	names = get_names(people)
-	churches = get_churches(rows)
-	titles = connections.get_church_titles(churches.values())
-	adult_ages = connections.get_adult_ages(churches.values())
-	facts = {
-		church: {
-			"church_title": titles[church] or "",
-			"can_hand_over": connections.can_hand_over(church),
-			"adult_age": adult_ages[church],
-		}
-		for church in titles
-	}
-	user_leads = is_leader()
 	site_zone = ZoneInfo(get_system_timezone())
 	replies = []
 	for row in rows:
@@ -115,10 +88,6 @@ def get_replies(rows: list) -> list[dict]:
 				"assigned_name": names.get(helper, ""),
 				"outcome": row.outcome or "",
 				"result_note": row.result_note or "",
-				"hand_over": row.hand_over,
-				"hand_over_error": (row.hand_over_error or "") if user_leads else "",
-				"is_with_church": row.hand_over == SENT and row.status == CLOSED,
-				**facts[churches[row.name]],
 				"withdraw_link": f"/g/withdraw/{tokens[row.name]}",
 			}
 		)
@@ -172,33 +141,9 @@ def get_source_line(row, pages: dict, names: dict) -> str:
 	return ", ".join(filter(None, [source, row.source_label, pages.get(row.page)]))
 
 
-def get_withdrawals() -> list[dict]:
-	"""The withdrawals that this leader has to tell the church by hand (jobs/hand_over.py), as text."""
-	rows = frappe.get_all(
-		"ToDo",
-		filters={"reference_type": DOCTYPE, "allocated_to": frappe.session.user, "status": "Open"},
-		fields=["reference_name", "description"],
-	)
-	waiting = frappe.get_all(
-		DOCTYPE,
-		{"name": ("in", [row.reference_name for row in rows]), "hand_over": WITHDRAWING},
-		pluck="name",
-	)
-	return [
-		{"name": row.reference_name, "text": get_lines(row.description)}
-		for row in rows
-		if row.reference_name in waiting
-	]
-
-
-def get_lines(description: str) -> str:
-	"""The paragraphs of a ToDo as lines of plain text."""
-	return unescape(strip_html(description.replace("</p>", "\n"))).strip()
-
-
 @frappe.whitelist(methods=["GET"])
 def get_team() -> list[dict]:
-	"""The people who can make a first contact, for a leader to choose from: members of the leader's churches.
+	"""The people who can make a first contact, for a leader to choose from.
 
 	While document sharing is off, only leaders can.
 	"""
@@ -209,24 +154,7 @@ def get_team() -> list[dict]:
 		filters = [["enabled", "=", 1], ["name", "in", [*leaders]]]
 
 	users = frappe.get_all("User", filters, pluck="name", order_by="full_name asc")
-	churches = connections.get_leader_churches(frappe.session.user)
-	if churches is not None:
-		users = [user for user in users if is_in_church(user, churches)]
-
 	return [{"value": get_person_key(user), "label": name} for user, name in get_names(users).items()]
-
-
-def is_in_church(user: str, churches: list[str]) -> bool:
-	"""The user is a member of one of these churches, or leads one. A friend's details go to nobody of another
-	church. A member with no church counts as one of any church."""
-	if not churches:
-		return False
-
-	if connections.get_member_church(user) in (None, *churches):
-		return True
-
-	leads = connections.get_leader_churches(user) if is_leader(user) else []
-	return leads is None or any(church in leads for church in churches)
 
 
 def is_sharing_off() -> bool:
@@ -238,7 +166,7 @@ def assign(name: str, user: str) -> None:
 	"""A leader gives a reply to one person, who makes the first contact. *user* is the key of that person."""
 	reply = lock_open_reply(name, leaders_only=True)
 	helper = get_users_by_key(frappe.get_all("User", MEMBERS, pluck="name")).get(user)
-	check_helper(helper, reply.church)
+	check_helper(helper)
 	if reply.helper == helper:
 		return
 
@@ -270,19 +198,12 @@ def assign(name: str, user: str) -> None:
 	)
 
 
-def check_helper(user: str | None, church: str | None) -> None:
+def check_helper(user: str | None) -> None:
 	if not user:
 		frappe.throw(_("This person cannot sign in, so choose someone else."))
 
 	if is_sharing_off() and not is_leader(user):
 		frappe.throw(_("Only leaders can be assigned while document sharing is off."))
-
-	if connections.get_age_status(user) == MINOR:
-		frappe.throw(_("Choose someone who is {0} or older.").format(connections.get_adult_age(church)))
-
-	church = connections.get_home_church(church)
-	if church and not is_in_church(user, [church]):
-		frappe.throw(_("Choose someone from the church that this reply belongs to."))
 
 
 def remove_helper(reply) -> None:
@@ -308,10 +229,8 @@ def give_back(name: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-def close(
-	name: str = "", outcome: str = "", note: str = "", last_name: str = "", to_church: bool = False
-) -> None:
-	"""The first contact is made. The assignee closes only their own reply, a leader every reply of their church.
+def close(name: str = "", outcome: str = "", note: str = "") -> None:
+	"""The first contact is made. The assignee closes only their own reply, a leader every reply.
 
 	A phone can send this twice, when the first answer got lost. Then the second call changes nothing.
 
@@ -327,7 +246,7 @@ def close(
 		return
 
 	check_open(reply)
-	reply.close(outcome, note, last_name.strip()[:140], to_church)
+	reply.close(outcome, note)
 	reply.save(ignore_permissions=True)
 
 
@@ -340,53 +259,20 @@ def is_closed_by_user(name: str, outcome: str) -> bool:
 
 
 @frappe.whitelist(methods=["POST"])
-def withdraw_reply(name: str) -> bool:
-	"""The friend asked the assignee or a leader to withdraw. True when the church is told too."""
+def withdraw_reply(name: str) -> None:
+	"""The friend asked the assignee or a leader to withdraw."""
 	lock_reply(name)
 	frappe.db.commit()  # withdraw has to come first in a transaction, after the wait for the job.
-	return withdraw(name)
-
-
-@frappe.whitelist(methods=["POST"])
-def retry(name: str) -> None:
-	"""A leader sends a reply again after its hand-over failed."""
-	reply = lock_reply(name, leaders_only=True)
-	if reply.hand_over != FAILED:
-		return
-
-	if not reply.can_go_to_church:
-		frappe.throw(_("This reply cannot go to a church now. Check the connection, then try again."))
-
-	reply.queue()
-	reply.save(ignore_permissions=True)
-
-
-@frappe.whitelist(methods=["POST"])
-def keep_here(name: str) -> None:
-	"""A leader ends a reply after its hand-over failed: our own people follow it up. The church can have it
-	all the same, so a withdrawal still goes there."""
-	reply = lock_reply(name, leaders_only=True)
-	if reply.hand_over != FAILED:
-		return
-
-	reply.keep_here()
-	reply.save(ignore_permissions=True)
-
-
-@frappe.whitelist(methods=["POST"])
-def finish_withdrawal(name: str) -> None:
-	"""A leader told the church by hand that the friend withdrew."""
-	reply = lock_reply(name, leaders_only=True)
-	assign_to.close_all_assignments(DOCTYPE, reply.name, ignore_permissions=True)
+	withdraw(name)
 
 
 def lock_reply(name: str, leaders_only: bool = False):
-	"""The reply under its row lock, for a leader of its church or for its assignee. Everyone else gets the
+	"""The reply under its row lock, for a leader or for its assignee. Everyone else gets the
 	same answer for a reply that exists and one that does not."""
 	if frappe.db.exists(DOCTYPE, name):
 		reply = frappe.get_doc(DOCTYPE, name, for_update=True)
 		user = frappe.session.user
-		if can_lead(user, reply.church) or (not leaders_only and reply.helper == user):
+		if is_leader(user) or (not leaders_only and reply.helper == user):
 			return reply
 
 	frappe.throw(_("You cannot open this reply."), frappe.PermissionError)

@@ -52,50 +52,6 @@
 		});
 	}
 
-	const find = get("find");
-	if (find) find.addEventListener("click", findChurches);
-
-	function findChurches() {
-		const note = get("find-note");
-		const tell = (text) => {
-			note.textContent = text;
-			note.hidden = !text;
-		};
-		if (!navigator.geolocation) return tell(page.no_place);
-		tell(page.looking);
-		navigator.geolocation.getCurrentPosition(
-			async ({ coords }) => {
-				try {
-					const churches = await call("get_nearby_churches", { latitude: coords.latitude, longitude: coords.longitude });
-					tell(churches.length ? "" : page.no_church);
-					get("churches").replaceChildren(...churches.map(makeChurch));
-					get("churches").hidden = !churches.length;
-				} catch (error) {
-					tell(error.message);
-				}
-			},
-			() => tell(page.no_place),
-		);
-	}
-
-	function makeChurch(church) {
-		const row = document.createElement("li");
-		const text = document.createElement("p");
-		const name = document.createElement("b");
-		name.textContent = church.title;
-		const place = [church.city, church.region].filter(Boolean).join(", ");
-		text.append(name, document.createElement("br"), [place, church.phone].filter(Boolean).join(". "));
-		row.append(text);
-		if (/^https?:\/\//.test(church.website || "")) {
-			const link = document.createElement("a");
-			link.href = church.website;
-			link.rel = "noopener noreferrer";
-			link.textContent = church.website;
-			row.append(link);
-		}
-		return row;
-	}
-
 	if (!form) return;
 
 	// One reference for one reply: a second tap on Send makes no second reply.
@@ -199,7 +155,7 @@
 		}
 	});
 
-	// The page of the link says whether the church is asked to delete it too, or lets the friend try again.
+	// The page of the link says that it is deleted, or lets the friend try again.
 	get("withdraw").addEventListener("click", async (event) => {
 		event.target.disabled = true;
 		await call("withdraw_reply", { token }).catch(() => undefined);

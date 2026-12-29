@@ -13,7 +13,7 @@ from frappe.utils import cstr, get_url, md_to_html
 from frappe.utils.html_utils import sanitize_html
 from frappe.utils.print_format_generator import get_qr_code
 
-from evangelizeit import connections, member
+from evangelizeit import member
 from evangelizeit.roles import is_leader, is_page_editor
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -99,14 +99,13 @@ class EitPage(Document):
 		user = frappe.session.user
 		is_personal = not church_link and user != "Guest"
 		key = member.ensure_share_key(user) if is_personal else None
-		church = connections.get_member_church(user if is_personal else None)
 		link = self.get_link(key)
 		return {
 			"link": link,
 			"short_link": link.split("://", 1)[-1],
 			"qr_code": get_qr_code(link),
-			"church_title": get_church_title(church),
-			"contact_line": connections.get_contact_line(church) or "",
+			"church_title": get_church_title(),
+			"contact_line": get_contact_line(),
 		}
 
 
@@ -115,15 +114,14 @@ def render_text(text: str | None) -> str:
 	return sanitize_html(cstr(md_to_html(text)), always_sanitize=True) if text else ""
 
 
-def get_church_title(church: str | None) -> str:
-	"""The name that a friend reads for the church: its own title when it is public, else the ministry name of
-	the site.
-	"""
-	return (
-		connections.get_public_church_title(church)
-		or frappe.db.get_single_value("Eit Settings", "ministry_name")
-		or ""
-	)
+def get_church_title() -> str:
+	"""The name that a friend reads for the church: the ministry name of the site."""
+	return frappe.db.get_single_value("Eit Settings", "ministry_name") or ""
+
+
+def get_contact_line() -> str:
+	"""How a friend reaches the church: a phone number or an email address."""
+	return frappe.db.get_single_value("Eit Settings", "contact_line") or ""
 
 
 def is_safe_mode(user: str) -> bool:

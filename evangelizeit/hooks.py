@@ -61,10 +61,6 @@ after_uninstall = "evangelizeit.setup.uninstall.remove_leftovers"
 
 extend_bootinfo = ["evangelizeit.roles.show_app_icon"]
 
-# When the church app that took replies leaves the site. The first one also when this app leaves.
-before_app_uninstall = "evangelizeit.jobs.hand_over.send_withdrawals"
-after_app_uninstall = "evangelizeit.jobs.hand_over.close_connection"
-
 # Permissions
 # -----------
 # Private records (Eit Friend, Eit Log): the owner only. Each of the others has a rule of its own.
@@ -111,11 +107,8 @@ doc_events = {
 			"evangelizeit.private.delete_user_records",
 			"evangelizeit.member.forget_member",
 			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.forget_sharer",
-			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
-			"evangelizeit.connections.forget_login",
 		],
-		"before_rename": "evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.keep_one_link",
-		"after_rename": ["evangelizeit.member.move_settings", "evangelizeit.connections.move_login"],
+		"after_rename": "evangelizeit.member.move_settings",
 	},
 	# By the end of a deletion, the login and the address have the name of this request.
 	"Personal Data Deletion Request": {
@@ -123,8 +116,6 @@ doc_events = {
 			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.withdraw_own",
 			"evangelizeit.evangelizeit.doctype.eit_response.eit_response.forget_sharer",
 			"evangelizeit.member.forget_member",
-			"evangelizeit.evangelizeit.doctype.eit_church_link.eit_church_link.forget_user",
-			"evangelizeit.connections.forget_login",
 		],
 	},
 }
@@ -151,9 +142,6 @@ default_log_clearing_doctypes = {
 # --------------
 
 scheduler_events = {
-	"cron": {
-		"*/5 * * * *": ["evangelizeit.jobs.hand_over.run"],
-	},
 	"hourly": [
 		"evangelizeit.jobs.reminders.send_member_digests",
 		"evangelizeit.jobs.follow_up.send_follow_up_reminders",
@@ -161,13 +149,7 @@ scheduler_events = {
 	"daily": [
 		"evangelizeit.jobs.purge.remove_expired_friends",
 		"evangelizeit.jobs.follow_up.blank_closed_replies",
+		"evangelizeit.jobs.follow_up.delete_late_additions",
+		"evangelizeit.jobs.purge.delete_old_downloads",
 	],
-	"hourly_long": ["evangelizeit.jobs.church_sites.refresh"],
-	"daily_long": ["evangelizeit.jobs.hand_over.run_daily"],
 }
-
-# IBTools connections (AGENTS.md, "Connections")
-# ----------------------------------------------
-
-# missionsit's Outreach page shows the member's own totals from this function.
-ibt_outreach_totals = "evangelizeit.connections.get_my_totals"

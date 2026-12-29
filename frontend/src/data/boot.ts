@@ -3,65 +3,7 @@ import { reactive } from "vue";
 import { ApiError, call } from "./api";
 import { setTranslations } from "./translate";
 
-/** The other IBTools apps that Evangelizeit can connect to on this site (connections.py on the server). */
-export type ConnectionName = "people" | "outreach" | "church_finder";
-
-/** Another IBTools app on the site, found through its ibt_* hook. */
-export interface Connection {
-	available: boolean;
-	connected: boolean;
-	title: string;
-	learn_more: string;
-}
-
-/** A church on another website: its id is opaque text. */
-export interface Church {
-	church: string;
-	title: string;
-}
-
-export type ChurchSiteStatus =
-	| "Registered"
-	| "Waiting"
-	| "Connected"
-	| "Stopped by the church"
-	| "Stopped here"
-	| "Not approved"
-	| "Removed by the church";
-
-/** A church website that this site connected, for leaders. */
-export interface ChurchSite {
-	host: string;
-	title: string;
-	status: ChurchSiteStatus;
-	churches: Church[];
-	/** The code of the last problem, or "". */
-	last_error: string;
-	checked_at: string | null;
-}
-
-/** The app on this site that gives people, and the church websites. No key and no token is ever in here. */
-export interface PeopleConnection extends Connection {
-	/** Why the app on this site cannot answer now, in one sentence for those who can connect it, or "". */
-	problem: string;
-	/** The switch of the church websites, a yes of its own ("church_sites" in setConnection). */
-	switch_on: boolean;
-	/** The church websites answer for this site. They never do while an app on this site is connected. */
-	other_sites: boolean;
-	site_church: (Church & { host: string }) | null;
-	/** The member's own link to a church website. */
-	church_link: {
-		host: string;
-		site_title: string;
-		church: string | null;
-		church_title: string | null;
-		status: "Waiting" | "Linked";
-	} | null;
-	/** Empty for a member who is not a leader. */
-	sites: ChurchSite[];
-}
-
-/** The member's own settings, and what their church said last about ages. */
+/** The member's own settings. */
 export interface MemberSettings {
 	people_per_day: number;
 	reminder_hour: number;
@@ -71,12 +13,6 @@ export interface MemberSettings {
 	share_key: string;
 	/** The member has been on the Start screen. */
 	has_started: boolean;
-	/** What the member's church said. The app never asks: null counts as an adult. */
-	age: "adult" | "minor" | null;
-	/** The age from which the member's church counts someone as an adult, or 18 when no church gave one. */
-	adult_age: number;
-	/** The connect card on Follow-up stays hidden until this date (YYYY-MM-DD). */
-	connect_hidden_until: string | null;
 }
 
 /** What evangelizeit.api.boot.get_boot answers. It holds no private data, so the phone keeps a copy. */
@@ -99,9 +35,8 @@ export interface Boot {
 		document_sharing: boolean;
 	};
 	member: MemberSettings;
-	connections: Record<ConnectionName, Connection> & { people: PeopleConnection };
-	/** A <style> element with the website palette, from an ibt_palette_style hook, or "". */
-	palette_style: string;
+	/** From this age a friend is an adult. */
+	adult_age: number;
 	lang: string;
 	rtl: boolean;
 	translations: Record<string, string>;
@@ -172,18 +107,11 @@ function applyBoot(loaded: Boot): void {
 	setTranslations(loaded.translations);
 	document.documentElement.lang = loaded.lang;
 	document.documentElement.dir = loaded.rtl ? "rtl" : "ltr";
-	for (const old of document.head.querySelectorAll("style[data-palette]")) old.remove();
-	const palette = document.createElement("div");
-	palette.innerHTML = loaded.palette_style || "";
-	for (const style of palette.querySelectorAll("style")) {
-		style.dataset.palette = "";
-		document.head.append(style);
-	}
 	keepBoot();
 }
 
 /** Keep a copy for a start with no signal. The CSRF token stays out: it belongs to one session. */
-export function keepBoot(): void {
+function keepBoot(): void {
 	try {
 		localStorage.setItem(KEPT, JSON.stringify({ ...boot, csrf_token: "" }));
 	} catch (error) {

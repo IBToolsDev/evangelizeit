@@ -219,7 +219,6 @@ function getAnswers(): NextItem[] {
 	const STATUS: Record<LinkAnswer["status"], string> = {
 		Waiting: __("Waiting for a first contact"),
 		Contacted: __("Someone made contact"),
-		"With the church": __("With your church"),
 		Closed: __("Closed"),
 	};
 	return linkAnswers

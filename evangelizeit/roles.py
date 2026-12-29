@@ -47,8 +47,8 @@ def has_app_permission() -> bool:
 	"""The tile that opens /evangelize: every signed-in user who does not get the tile of the desk
 	(`is_page_editor`), except a website user with a home page elsewhere.
 
-	Frappe sends a website user who has exactly one tile to that tile after sign-in, so the tile
-	would take churchit members away from their own home page. They open the app from the portal menu.
+	Frappe sends a website user who has exactly one tile to that tile after sign-in, so the tile would
+	take these users away from their own home page. They open the app from the portal menu.
 	"""
 	if frappe.session.user == "Guest":
 		return False
@@ -56,10 +56,7 @@ def has_app_permission() -> bool:
 	if not is_website_user():
 		return not is_page_editor()
 
-	# Imported here: evangelizeit.connections imports this module.
-	from evangelizeit.connections import is_available
-
-	return not (is_available("people") or has_home_page())
+	return not has_home_page()
 
 
 def show_app_icon(bootinfo: frappe._dict) -> None:

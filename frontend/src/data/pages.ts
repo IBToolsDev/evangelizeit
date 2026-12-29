@@ -108,7 +108,7 @@ export interface PresentedPage {
 export interface LinkAnswer {
 	name: string;
 	page_title: string;
-	status: "Waiting" | "Contacted" | "With the church" | "Closed";
+	status: "Waiting" | "Contacted" | "Closed";
 	creation: string;
 }
 

@@ -10,7 +10,7 @@ from collections.abc import Iterable
 import frappe
 from frappe import _
 from frappe.cache_manager import clear_defaults_cache
-from frappe.utils import cint, getdate
+from frappe.utils import cint
 from frappe.utils.password import get_encryption_key
 
 PEOPLE_PER_DAY = "eit_people_per_day"
@@ -21,12 +21,11 @@ NAME_ON_LINKS = "eit_name_on_links"
 SHARE_KEY = "eit_share_key"
 # The member has been on the Start screen.
 STARTED = "eit_started"
-CONNECT_HIDDEN_UNTIL = "eit_connect_hidden_until"
 LAST_DIGEST_ON = "eit_last_digest_on"
 EVERY_KEY = ("like", r"eit\_%")
 
-ADULT = "adult"
-MINOR = "minor"
+# From this age a friend is an adult. Under it, the form gives a hint and the leaders see a notice.
+ADULT_AGE = 18
 
 
 def get_value(user: str, key: str) -> str | None:
@@ -46,15 +45,14 @@ def get_number(user: str, key: str, default: int) -> int:
 
 
 def get_settings(user: str) -> dict:
-	"""The settings of the You sheet, with their defaults. The default of the name on links depends on the
-	member's age, so sharing.has_name_on_links has it."""
+	"""The settings of the You sheet, with their defaults."""
 	return {
 		"people_per_day": get_number(user, PEOPLE_PER_DAY, 5),
 		"reminder_hour": get_number(user, REMINDER_HOUR, 7),
 		"reminders_on": bool(get_number(user, REMINDERS_ON, 1)),
 		"safe_mode": bool(get_number(user, SAFE_MODE, 0)),
 		"has_started": bool(get_number(user, STARTED, 0)),
-		"connect_hidden_until": get_value(user, CONNECT_HIDDEN_UNTIL) or None,
+		"name_on_links": bool(get_number(user, NAME_ON_LINKS, 1)),
 	}
 
 
@@ -66,9 +64,8 @@ def set_settings(
 	safe_mode: bool | None = None,
 	name_on_links: bool | None = None,
 	has_started: bool | None = None,
-	connect_hidden_until: str | None = None,
 ) -> None:
-	"""Change the settings that are given. An empty connect_hidden_until shows the connect card again."""
+	"""Change the settings that are given."""
 	if people_per_day is not None:
 		if people_per_day not in (3, 5):
 			frappe.throw(_("People a day must be 3 or 5."))
@@ -88,10 +85,6 @@ def set_settings(
 	for key, value in switches.items():
 		if value is not None:
 			set_value(user, key, str(int(value)))
-
-	if connect_hidden_until is not None:
-		hidden_until = str(getdate(connect_hidden_until)) if connect_hidden_until else None
-		set_value(user, CONNECT_HIDDEN_UNTIL, hidden_until)
 
 
 def get_share_key(user: str) -> str | None:

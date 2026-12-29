@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime, getdate, now_datetime, today
 
-from evangelizeit import connections, numbers, sharing
+from evangelizeit import numbers, sharing
 from evangelizeit.api import follow_up
 from evangelizeit.api.member import set_settings
 from evangelizeit.roles import LEADER
@@ -142,7 +142,6 @@ def make_area() -> str:
 			"area_name": AREA,
 			"town": "Sampletown",
 			"team": TEAM,
-			"church": connections.get_member_church(LEADER_EMAIL),
 			"location": json.dumps(
 				{
 					"type": "FeatureCollection",

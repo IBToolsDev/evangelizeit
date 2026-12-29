@@ -5,7 +5,7 @@
 				v-if="!reply.is_adult"
 				class="mb-4"
 				theme="gray"
-				:title="__('{0} is under {1}', [reply.first_name, reply.adult_age])"
+				:title="__('{0} is under {1}', [reply.first_name, boot.adult_age])"
 				:description="__('It\'s a good idea to talk with a parent or guardian first.')"
 			/>
 			<p class="text-2xl-semibold text-ink-gray-9">{{ reply.wants.map((want) => WANTS[want]).join(". ") }}</p>
@@ -15,13 +15,6 @@
 			>
 				{{ reply.message }}
 			</blockquote>
-			<Alert
-				v-if="reply.hand_over === 'Failed' && boot.is_leader"
-				class="mt-4"
-				theme="red"
-				:title="__('Not in the church\'s records yet')"
-				:description="reply.hand_over_error"
-			/>
 			<dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 text-lg">
 				<dt class="text-ink-gray-6">{{ __("From") }}</dt>
 				<dd class="text-ink-gray-8 [overflow-wrap:anywhere]">{{ reply.source_label }}</dd>
@@ -44,10 +37,6 @@
 				<template v-if="result">
 					<dt class="text-ink-gray-6">{{ __("Result") }}</dt>
 					<dd class="text-ink-gray-8 [overflow-wrap:anywhere]">{{ result }}</dd>
-				</template>
-				<template v-if="churchLine">
-					<dt class="text-ink-gray-6">{{ __("Church") }}</dt>
-					<dd class="text-ink-gray-8">{{ churchLine }}</dd>
 				</template>
 				<template v-if="reply.status !== 'Contacted'">
 					<dt class="text-ink-gray-6">{{ __("Delete link") }}</dt>
@@ -83,22 +72,9 @@
 				</p>
 			</div>
 		</template>
-		<template v-if="reply && (reply.status !== 'Contacted' || isStuck)" #actions>
-			<div v-if="isStuck" class="button-pair">
-				<Button
-					v-if="reply.can_hand_over"
-					size="lg"
-					variant="solid"
-					class="min-h-12 text-lg-medium"
-					icon-left="lucide-refresh-cw"
-					:label="__('Send it again')"
-					:loading="isSaving"
-					@click="save(() => retryHandOver(reply!), __('It goes to the church in a few minutes.'))"
-				/>
-				<Button size="lg" variant="subtle" class="min-h-12 text-lg-medium" :label="__('Keep it here')" @click="keep()" />
-			</div>
+		<template v-if="reply && reply.status !== 'Contacted'" #actions>
 			<Button
-				v-else-if="isChoosing"
+				v-if="isChoosing"
 				size="lg"
 				variant="solid"
 				class="min-h-12 w-full text-lg-medium"
@@ -143,8 +119,6 @@ import {
 	assignReply,
 	getReply,
 	getWithdrawLink,
-	keepHere,
-	retryHandOver,
 	team,
 	unassignReply,
 	withdrawReply,
@@ -164,8 +138,6 @@ const isSaving = ref(false);
 
 const isMine = computed(() => reply.value?.assigned_to === boot.user.key);
 const isChoosing = computed(() => reply.value?.status === "Waiting" || isReassigning.value);
-/** The hand-over failed after the first contact, so it waits until a leader sends it again or keeps it here. */
-const isStuck = computed(() => boot.is_leader && reply.value?.status === "Contacted" && reply.value.hand_over === "Failed");
 const contactLink = computed(() => {
 	const contact = reply.value?.contact ?? "";
 	return contact.includes("@") ? `mailto:${contact}` : `tel:${contact.replace(/[^\d+*#]/g, "")}`;
@@ -174,15 +146,6 @@ const result = computed(() => {
 	const outcome = reply.value?.outcome;
 	return [outcome && OUTCOMES[outcome], reply.value?.result_note].filter(Boolean).join(". ");
 });
-/** Where the reply is on its way to the church. */
-const churchLine = computed(() => {
-	if (!reply.value || reply.value.hand_over === "Not needed" || reply.value.hand_over === "Failed") return "";
-	const church = reply.value.church_title || __("the church");
-	if (reply.value.is_with_church) return __("With {0}", [church]);
-	if (reply.value.hand_over === "Waiting") return __("Goes to {0} after the first contact", [church]);
-	return reply.value.hand_over === "Queued" ? __("On its way to {0}", [church]) : __("Sent to {0}", [church]);
-});
-
 watch(
 	() => sheet.open,
 	(open) => {
@@ -221,28 +184,17 @@ async function copyWithdrawLink(): Promise<void> {
 	isLinkShown.value = !(await copyLink(getWithdrawLink(reply.value!)));
 }
 
-/** The app cannot tell whether the church has the reply all the same, so the words name both cases. */
-function keep(): void {
-	const item = reply.value!;
-	dialog.confirm({
-		title: __("Keep this reply here?"),
-		message: __("Your team follows up, and the app does not send it again. If the church has it already, it stays there too."),
-		confirmLabel: __("Keep it here"),
-		onConfirm: () => save(() => keepHere(item), __("It stays with your team.")),
-	});
-}
-
 function withdraw(): void {
 	const item = reply.value!;
 	dialog.danger({
 		title: __("Withdraw the answer of {0}?", [item.first_name]),
-		message: __("Their details are deleted here, and nobody can bring them back."),
+		message: __("Their details are deleted, and nobody can bring them back."),
 		confirmLabel: __("Withdraw it"),
 		onConfirm: async () => {
 			try {
-				const isAtChurch = await withdrawReply(item);
+				await withdrawReply(item);
 				closeSheet();
-				toast.success(isAtChurch ? __("Deleted here, and the church is asked to delete it too.") : __("Withdrawn. The details are deleted."));
+				toast.success(__("Withdrawn. The details are deleted."));
 			} catch (error) {
 				showError(error);
 			}

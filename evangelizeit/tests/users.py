@@ -13,8 +13,8 @@ MEMBER_B = "eit-member-b@example.com"
 LEADER_USER = "eit-leader@example.com"
 SYSTEM_MANAGER_USER = "eit-system-manager@example.com"
 DESK_LEADER_USER = "eit-desk-leader@example.com"
-# Leads the second church of a test. The test makes this user.
-NORTH_LEADER = "eit-leader-north@example.com"
+# A second leader. The test makes this user.
+OTHER_LEADER = "eit-other-leader@example.com"
 DESK_ROLE = "_Test Eit Desk Role"
 
 

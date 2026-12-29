@@ -27,9 +27,8 @@
 				<button
 					v-for="action in actions"
 					:key="action.label"
-					class="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-6 bg-surface-gray-2 text-lg-medium text-ink-gray-8 hover:bg-surface-gray-3 active:scale-95 disabled:text-ink-gray-6"
+					class="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-6 bg-surface-gray-2 text-lg-medium text-ink-gray-8 hover:bg-surface-gray-3 active:scale-95"
 					style="transition: transform 0.12s"
-					:disabled="action.off"
 					@click="action.run()"
 				>
 					<span :class="[action.icon, action.on ? 'text-accent' : '']" class="size-6" aria-hidden="true" />{{ action.label }}
@@ -81,19 +80,7 @@
 			</section>
 
 			<section class="mt-9 border-t border-outline-gray-2 pt-6" :aria-label="__('Ask the church to help')">
-				<Alert
-					v-if="isMinorMember"
-					theme="gray"
-					icon="lucide-smartphone"
-					:title="__('Kept on this phone only')"
-					:description="
-						__('You are under {0}, so share links and church help are off. Bring {1} along with a parent, or tell a leader.', [
-							boot.member.adult_age,
-							friend.first_name,
-						])
-					"
-				/>
-				<template v-else-if="friend.is_with_team">
+				<template v-if="friend.is_with_team">
 					<h2 class="text-xl-semibold text-ink-gray-9">{{ __("With the follow-up team") }}</h2>
 					<p class="mt-1.5 text-p-lg text-ink-gray-6">{{ friend.help_status }}</p>
 				</template>
@@ -124,13 +111,13 @@
 </template>
 
 <script setup lang="ts">
-import { Alert, Button, Dropdown, Skeleton, dayjs, dialog } from "frappe-ui";
+import { Button, Dropdown, Skeleton, dayjs, dialog } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import { isOffline } from "@/data/api";
 import { boot } from "@/data/boot";
-import { getFriend, hasPrayedToday, isLoading, isMinorMember, prayFor, removeFriend, setNextStep } from "@/data/friends";
+import { getFriend, hasPrayedToday, isLoading, prayFor, removeFriend, setNextStep } from "@/data/friends";
 import { LOG_KINDS, addLog, getLogs, loadLogs } from "@/data/logs";
 import { onRefresh } from "@/data/refresh";
 import { __ } from "@/data/translate";
@@ -167,7 +154,7 @@ const actions = computed(() => [
 		run: () => !hasPrayed.value && run(prayFor(friend.value!)),
 	},
 	{ label: __("Add note"), icon: "lucide-pencil", run: () => openSheet("log", { friend: friend.value }) },
-	{ label: __("Share"), icon: "lucide-send", off: isMinorMember.value, run: () => openSheet("share", { friend: friend.value }) },
+	{ label: __("Share"), icon: "lucide-send", run: () => openSheet("share", { friend: friend.value }) },
 ]);
 
 const menu = computed(() => [

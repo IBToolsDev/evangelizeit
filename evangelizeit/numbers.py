@@ -1,14 +1,12 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""Numbers: totals of the last 8 full weeks for leaders, and a member's own totals for missionsit.
+"""Numbers: totals of the last 8 full weeks for leaders.
 
-Each total is counted from the rows when someone asks. There is no totals record. A log counts for the
-church of its owner and for the teams of its owner, a door visit for the church and the team of its area,
-and a reply for the church that it belongs to (connections.get_home_church) and for the teams of its sharer.
-A log of a member with no church counts only for a leader who sees every church. A leader sees a value from
-1 to 4 as "fewer than 5", no answer holds a user or a name, and a team of fewer than 5 members has no totals
-of its own.
+Each total is counted from the rows when someone asks. There is no totals record. Every row counts for the
+whole church. A log also counts for the teams of its owner, a door visit for the team of its area, and a reply
+for the teams of its sharer. A leader sees a value from 1 to 4 as "fewer than 5", no answer holds a user or a
+name, and a team of fewer than 5 members has no totals of its own.
 """
 
 from collections import defaultdict
@@ -20,11 +18,8 @@ from frappe import _
 from frappe.query_builder.functions import Count, Date
 from frappe.utils import cint, get_datetime, getdate
 
-from evangelizeit import connections
-
 WEEKS = 8
 FEWEST_SHOWN = 5
-CHURCH = "church:"
 TEAM = "team:"
 
 # Eit Log kinds that Numbers counts
@@ -45,33 +40,18 @@ CONTACTED = "contacted"
 DESK_TOTALS = ("prayers", "conversations", "gospel_shared", "tracts_given", "doors_knocked", "replies")
 
 
-class MemberChurches(dict):
-	"""The church of each member, asked from the connection layer once for each member in a request."""
-
-	def __missing__(self, user: str) -> str | None:
-		self[user] = connections.get_member_church(user)
-		return self[user]
-
-
 class RowFilter(NamedTuple):
-	"""Which rows count: churches None counts every church and the rows with no church."""
+	"""Which rows count: every row, or those of a team and of its members."""
 
-	churches: frozenset | None
 	team: str | None = None
 	members: frozenset | None = None
 
-	def has_church(self, church: str | None) -> bool:
-		return self.churches is None or church in self.churches
+	def has_member(self, user: str | None) -> bool:
+		"""A log or a reply of this member counts."""
+		return self.members is None or user in self.members
 
-	def has_member(self, user: str | None, member_churches: MemberChurches) -> bool:
-		"""A log or a reply of this member counts: the member is in the team, or is of a church that counts."""
-		if self.members is not None:
-			return user in self.members
-
-		return self.has_church(member_churches[user] if user else None)
-
-	def has_area(self, church: str | None, team: str | None) -> bool:
-		return self.has_church(church) and (self.team is None or team == self.team)
+	def has_area(self, team: str | None) -> bool:
+		return self.team is None or team == self.team
 
 
 def show(value: int) -> int | str:
@@ -87,37 +67,31 @@ def get_week_starts(today: date | None = None) -> list[date]:
 	return [first_monday + timedelta(weeks=week) for week in range(WEEKS)]
 
 
-def get_numbers(user: str, scope: str = "") -> dict:
-	"""The answer of the Numbers screen for a leader. scope is "" (all that the leader sees), "church:<id>"
-	or "team:<User Group>". It holds no user and no name: only titles of churches, teams and pages.
+def get_numbers(scope: str = "") -> dict:
+	"""The answer of the Numbers screen for a leader. scope is "" (the whole church) or "team:<User Group>". It
+	holds no user and no name: only titles of teams and pages.
 	"""
 	week_starts = get_week_starts()
-	member_churches = MemberChurches()
-	allowed = connections.get_leader_churches(user)
-	teams = get_teams(allowed, member_churches)
-	scopes = get_scopes(user, allowed, teams)
-	answer = {
+	teams = get_teams()
+	counts = count_rows(week_starts[0], get_row_filter(scope, teams))
+	return {
 		"from": str(week_starts[0]),
 		"to": str(week_starts[-1] + timedelta(days=6)),
 		"scope": scope,
-		"scopes": scopes,
+		"scopes": [
+			{"value": "", "label": _("Whole church")},
+			*({"value": TEAM + team, "label": team} for team in teams),
+		],
+		**get_totals(counts, week_starts),
 	}
-	if not scopes:
-		return {**answer, "totals": [], "weeks": [], "groups": []}
-
-	row_filter = get_row_filter(scope, scopes, allowed, teams)
-	counts = count_rows(week_starts[0], row_filter, member_churches)
-	return {**answer, **get_totals(counts, week_starts)}
 
 
-def get_total(user: str, total: str) -> int | str:
-	"""One total of the last 8 full weeks, of all that the leader sees, for a desk number card."""
+def get_total(total: str) -> int | str:
+	"""One total of the last 8 full weeks, for a desk number card."""
 	if total not in DESK_TOTALS:
 		frappe.throw(_("There is no total named {0}.").format(total))
 
-	allowed = connections.get_leader_churches(user)
-	row_filter = RowFilter(None if allowed is None else frozenset(allowed))
-	counts = count_rows(get_week_starts()[0], row_filter, MemberChurches())
+	counts = count_rows(get_week_starts()[0], RowFilter())
 	tracts = sum(sum(weeks) for key, weeks in counts.items() if isinstance(key, tuple) and key[0] == "tract")
 	values = {
 		"prayers": sum(counts[PRAYED]),
@@ -130,8 +104,8 @@ def get_total(user: str, total: str) -> int | str:
 	return show(values[total])
 
 
-def get_teams(allowed: list[str] | None, member_churches: MemberChurches) -> dict[str, frozenset]:
-	"""Each User Group with 5 or more enabled members whose logs this leader may count, with those members."""
+def get_teams() -> dict[str, frozenset]:
+	"""Each User Group with 5 or more enabled members, with those members."""
 	group_member = frappe.qb.DocType("User Group Member")
 	user = frappe.qb.DocType("User")
 	rows = (
@@ -144,109 +118,59 @@ def get_teams(allowed: list[str] | None, member_churches: MemberChurches) -> dic
 	)
 	members = defaultdict(set)
 	for row in rows:
-		if allowed is None or member_churches[row.user] in allowed:
-			members[row.parent].add(row.user)
+		members[row.parent].add(row.user)
 
 	return {team: frozenset(users) for team, users in sorted(members.items()) if len(users) >= FEWEST_SHOWN}
 
 
-def get_scopes(user: str, allowed: list[str] | None, teams: dict[str, frozenset]) -> list[dict]:
-	"""What the leader can pick: all that the leader sees, each church when there are two or more, each team."""
-	churches = connections.get_churches(user)
-	scopes = []
-	if allowed is None or allowed:
-		scopes.append({"value": "", "label": get_whole_label(allowed, churches)})
+def get_row_filter(scope: str, teams: dict[str, frozenset]) -> RowFilter:
+	"""The filter of a scope. A team of fewer than 5 members is refused."""
+	if not scope:
+		return RowFilter()
 
-	if len(churches) > 1:
-		titles = [church["title"] for church in churches]
-		scopes += [
-			{"value": CHURCH + church["church"], "label": get_church_label(church, titles)}
-			for church in churches
-		]
+	team = scope.removeprefix(TEAM)
+	if not scope.startswith(TEAM) or team not in teams:
+		frappe.throw(_("A team of fewer than 5 members has no totals of its own."), frappe.PermissionError)
 
-	return scopes + [{"value": TEAM + team, "label": team} for team in teams]
+	return RowFilter(team, teams[team])
 
 
-def get_whole_label(allowed: list[str] | None, churches: list[dict]) -> str:
-	if allowed is None:
-		return _("All churches") if len(churches) > 1 else _("Whole church")
-
-	return churches[0]["title"] if len(churches) == 1 else _("All my churches")
-
-
-def get_church_label(church: dict, titles: list[str]) -> str:
-	"""The title of a church, with its website when another church has the same title."""
-	if church["site"] and titles.count(church["title"]) > 1:
-		return _("{0} ({1})").format(church["title"], church["site"])
-
-	return church["title"]
-
-
-def get_row_filter(scope: str, scopes: list[dict], allowed: list[str] | None, teams: dict) -> RowFilter:
-	"""The filter of a scope that the leader may pick. A team under 5 members is refused."""
-	if scope not in {option["value"] for option in scopes}:
-		if scope.startswith(TEAM):
-			frappe.throw(
-				_("A team of fewer than 5 members has no totals of its own."), frappe.PermissionError
-			)
-
-		frappe.throw(_("You cannot see the totals of this church."), frappe.PermissionError)
-
-	churches = None if allowed is None else frozenset(allowed)
-	if scope.startswith(CHURCH):
-		return RowFilter(frozenset([scope.removeprefix(CHURCH)]))
-
-	if scope.startswith(TEAM):
-		team = scope.removeprefix(TEAM)
-		return RowFilter(churches, team, teams[team])
-
-	return RowFilter(churches)
-
-
-def count_rows(first_day: date, row_filter: RowFilter, member_churches: MemberChurches) -> defaultdict:
+def count_rows(first_day: date, row_filter: RowFilter) -> defaultdict:
 	"""The counts for each week: a log kind, ("door", outcome), ("tract", page), "replies" and "contacted"."""
 	start = datetime.combine(first_day, time.min)
 	end = start + timedelta(weeks=WEEKS)
 	counts = defaultdict(lambda: [0] * WEEKS)
 
 	for row in get_log_rows(start, end):
-		if row_filter.has_member(row.owner, member_churches):
+		if row_filter.has_member(row.owner):
 			week = (getdate(row.day) - first_day).days // 7
 			counts[row.kind][week] += row.count
 			if row.kind == GAVE_A_TRACT:
 				counts[("tract", row.page)][week] += row.count
 
 	for row in get_visit_rows(start, end):
-		if row_filter.has_area(row.church, row.team):
+		if row_filter.has_area(row.team):
 			week = (getdate(row.day) - first_day).days // 7
 			counts[("door", row.outcome)][week] += row.count
 			if row.outcome == LEFT_A_TRACT:
 				counts[("tract", row.page)][week] += row.count
 
-	count_replies(counts, start, end, row_filter, member_churches)
+	count_replies(counts, start, end, row_filter)
 	return counts
 
 
-def count_replies(
-	counts: defaultdict,
-	start: datetime,
-	end: datetime,
-	row_filter: RowFilter,
-	member_churches: MemberChurches,
-) -> None:
+def count_replies(counts: defaultdict, start: datetime, end: datetime, row_filter: RowFilter) -> None:
 	"""Replies that arrived in each week, and those of them with a first contact in time (Eit Settings)."""
 	hours = cint(frappe.db.get_single_value("Eit Settings", "first_contact_hours")) or 48
 	response = frappe.qb.DocType("Eit Response")
 	rows = (
 		frappe.qb.from_(response)
-		.select(response.church, response.shared_by, response.creation, response.contacted_at)
+		.select(response.shared_by, response.creation, response.contacted_at)
 		.where((response.creation >= start) & (response.creation < end))
 		.run(as_dict=True)
 	)
-	churches = connections.get_home_churches({row.church for row in rows})
 	for row in rows:
-		in_team = row_filter.members is None or row.shared_by in row_filter.members
-		if not (in_team and row_filter.has_church(churches[row.church])):
+		if not row_filter.has_member(row.shared_by):
 			continue
 
 		week = (get_datetime(row.creation) - start).days // 7
@@ -255,39 +179,33 @@ def count_replies(
 			counts[CONTACTED][week] += 1
 
 
-def get_log_rows(start: datetime, end: datetime, owner: str | None = None) -> list:
+def get_log_rows(start: datetime, end: datetime) -> list:
 	"""Logs of the kinds that count, as (owner, kind, page, day, count)."""
 	log = frappe.qb.DocType("Eit Log")
 	day = Date(log.occurred_at)
-	query = (
+	return (
 		frappe.qb.from_(log)
 		.select(log.owner, log.kind, log.page, day.as_("day"), Count("*").as_("count"))
 		.where((log.occurred_at >= start) & (log.occurred_at < end) & log.kind.isin(LOG_KINDS))
 		.groupby(log.owner, log.kind, log.page, day)
+		.run(as_dict=True)
 	)
-	if owner:
-		query = query.where(log.owner == owner)
-
-	return query.run(as_dict=True)
 
 
-def get_visit_rows(start: datetime, end: datetime, owner: str | None = None) -> list:
-	"""Door visits as (church, team, outcome, page, day, count), with the church and the team of the area."""
+def get_visit_rows(start: datetime, end: datetime) -> list:
+	"""Door visits as (team, outcome, page, day, count), with the team of the area."""
 	visit = frappe.qb.DocType("Eit Door Visit")
 	area = frappe.qb.DocType("Eit Area")
 	day = Date(visit.occurred_at)
-	query = (
+	return (
 		frappe.qb.from_(visit)
 		.left_join(area)
 		.on(area.name == visit.area)
-		.select(area.church, area.team, visit.outcome, visit.page, day.as_("day"), Count("*").as_("count"))
+		.select(area.team, visit.outcome, visit.page, day.as_("day"), Count("*").as_("count"))
 		.where((visit.occurred_at >= start) & (visit.occurred_at < end))
-		.groupby(area.church, area.team, visit.outcome, visit.page, day)
+		.groupby(area.team, visit.outcome, visit.page, day)
+		.run(as_dict=True)
 	)
-	if owner:
-		query = query.where(visit.owner == owner)
-
-	return query.run(as_dict=True)
 
 
 def get_totals(counts: defaultdict, week_starts: list[date]) -> dict:
@@ -365,29 +283,3 @@ def get_page_titles(pages: list[str]) -> dict[str, str]:
 		frappe.get_all("Eit Page", filters={"name": ("in", pages)}, fields=["name", "title"], as_list=True)
 	)
 	return {page: titles.get(page) or page for page in pages}
-
-
-def get_member_totals(user: str, from_date: str, to_date: str) -> list[dict]:
-	"""A member's own totals from from_date to to_date, both inclusive; [] when every total is 0."""
-	start = datetime.combine(getdate(from_date), time.min)
-	end = datetime.combine(getdate(to_date) + timedelta(days=1), time.min)
-	logs = defaultdict(int)
-	for row in get_log_rows(start, end, owner=user):
-		logs[row.kind] += row.count
-
-	doors = defaultdict(int)
-	for row in get_visit_rows(start, end, owner=user):
-		doors[row.outcome] += row.count
-
-	totals = [
-		(_("Prayers"), logs[PRAYED]),
-		(_("Conversations"), logs[TALKED]),
-		(_("Gospel shared"), logs[SHARED]),
-		(_("Tracts given"), logs[GAVE_A_TRACT] + doors[LEFT_A_TRACT]),
-		(_("Invited"), logs[INVITED]),
-		(_("Doors knocked"), sum(doors.values())),
-	]
-	if not any(value for _label, value in totals):
-		return []
-
-	return [{"label": label, "value": int(value)} for label, value in totals]

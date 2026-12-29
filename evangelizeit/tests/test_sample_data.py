@@ -11,7 +11,6 @@ from frappe.utils import today
 
 from evangelizeit import numbers
 from evangelizeit.api import visits
-from evangelizeit.contact import check_contact
 from evangelizeit.setup import sample_data
 
 SAVEPOINT = "eit_sample_data_test"
@@ -66,13 +65,13 @@ class TestSampleData(IntegrationTestCase):
 		self.assertEqual(count_rows(), created)
 		self.assertEqual(frappe.session.user, "Administrator")
 
-		answer = numbers.get_numbers(sample_data.LEADER_EMAIL)
+		answer = numbers.get_numbers()
 		self.assertTrue(answer["scopes"])
 		totals = {card["title"]: card["value"] for card in answer["totals"]}
 		for title in ("Prayers", "Conversations", "Gospel shared", "Replies"):
 			with self.subTest(title=title):
 				self.assertNotEqual(totals[title], 0)
-		team = numbers.get_numbers(sample_data.LEADER_EMAIL, f"team:{sample_data.TEAM}")
+		team = numbers.get_numbers(f"team:{sample_data.TEAM}")
 		self.assertEqual([week["count"] for week in team["weeks"]], list(sample_data.WEEKLY["Talked"]))
 
 		self.check_the_walk()
@@ -95,8 +94,7 @@ class TestSampleData(IntegrationTestCase):
 		self.assertTrue(frappe.db.get_value("Eit Area", areas[0]["name"], "location"))
 
 	def check_the_replies(self):
-		"""A reply with a first contact is closed as the app closes it, and the paper card waits for somebody.
-		A church could take each of them."""
+		"""A reply with a first contact is closed as the app closes it, and the paper card waits for somebody."""
 		filters = {"shared_by": ("in", list(sample_data.MEMBERS)), "status": "Contacted"}
 		rows = frappe.get_all("Eit Response", filters, ["outcome", "helper", "closed_at", "contacted_at"])
 		self.assertEqual(len(rows), 6)
@@ -106,9 +104,6 @@ class TestSampleData(IntegrationTestCase):
 
 		card = frappe.get_all("Eit Response", {"owner": sample_data.LEADER_EMAIL}, ["status", "helper"])
 		self.assertEqual(card, [{"status": "Waiting", "helper": None}])
-		people = ("in", [sample_data.LEADER_EMAIL, *sample_data.MEMBERS])
-		for name in frappe.get_all("Eit Response", {"owner": people}, pluck="name"):
-			check_contact(frappe.get_doc("Eit Response", name).get_contact())
 
 	def test_every_sample_person_is_made_up(self):
 		for email in (sample_data.LEADER_EMAIL, *sample_data.MEMBERS):

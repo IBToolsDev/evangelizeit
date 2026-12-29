@@ -42,10 +42,6 @@
 			<path d="M8 58h80M27 66h42M48 35v-7M61.5 39.4l4.1-5.7M34.5 39.4l-4.1-5.7M69.9 50.9l6.6-2.2M26.1 50.9l-6.6-2.2" />
 			<path fill="var(--accent)" stroke="var(--accent)" d="M32 58a16 16 0 0 1 32 0Z" />
 		</template>
-		<template v-else-if="name === 'chart'">
-			<path d="M12 62h72M20 62V48h12v14M42 62V38h12v24" />
-			<path fill="var(--accent)" stroke="var(--accent)" d="M64 62V24h12v38Z" />
-		</template>
 		<template v-else>
 			<path d="M19 24h58a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4ZM17 27l31 21 31-21" />
 			<circle stroke="var(--surface-base)" stroke-width="8" cx="78" cy="25" r="9" /><circle fill="var(--accent)" stroke="none" cx="78" cy="25" r="10" />
@@ -55,7 +51,7 @@
 </template>
 
 <script lang="ts">
-export type ArtName = "people" | "street" | "plane" | "cloud" | "map" | "page" | "sun" | "chart" | "letter";
+export type ArtName = "people" | "street" | "plane" | "cloud" | "map" | "page" | "sun" | "letter";
 </script>
 
 <script setup lang="ts">

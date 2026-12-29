@@ -13,7 +13,7 @@ sidebar_position: 4
 
 - **Next step**: what you plan to do for a friend, and on which day.
 
-- **Leader**: someone with the Evangelism Leader role, such as your pastor. Leaders see the replies of their church in Follow-up, plan the visits and see the church's totals. The app also calls them the **follow-up team**.
+- **Leader**: someone with the Evangelism Leader role, such as your pastor. Leaders see the replies in Follow-up, plan the visits and see the church's totals. The app also calls them the **follow-up team**.
 
 - **Church link**: a link to a page that names no member. Its replies go to the follow-up team.
 
@@ -21,10 +21,6 @@ sidebar_position: 4
 
 - **Do not visit**: the mark for a home that asked for no more visits. It holds for every team.
 
-- **Adult age**: 18, or the age that your church has chosen (see [The Adult Age](../connections/the-adult-age.md)).
-
 - **Page editor**: someone who changes the gospel pages in the desk.
 
 - **Desk**: the part of the site for office work. Members don't need it.
-
-- **Churchit** and **Missionsit**: two other free apps, one for running a church and one for missionaries. Evangelizeit works with them, and without them too (see [How Connections Work](../connections/how-connections-work.md)).

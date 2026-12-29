@@ -105,7 +105,6 @@ export interface AreaPack {
 	name: string;
 	area_name: string;
 	town: string;
-	church_title: string | null;
 	/** Visits from this time count as done on this walk. */
 	since: string;
 	assignment: { on: string; note: string; planned_by: string } | null;

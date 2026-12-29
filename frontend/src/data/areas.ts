@@ -7,7 +7,6 @@ export interface AreaRow {
 	area_name: string;
 	town: string;
 	team: string;
-	church_title: string | null;
 	doors: number;
 	next_on: string | null;
 }
@@ -25,7 +24,6 @@ export interface AreaValues {
 	name: string;
 	area_name: string;
 	town: string;
-	church: string;
 	team: string;
 	streets: StreetValues[];
 	assignment: { on: string; note: string; users: string[] } | null;
@@ -33,9 +31,6 @@ export interface AreaValues {
 
 export interface AreaForm {
 	area: AreaValues | null;
-	churches: { church: string; title: string; site: string }[];
-	/** A leader of some churches cannot leave the church empty. */
-	needs_church: boolean;
 	teams: { name: string; members: string[] }[];
 	/** Everyone who can be chosen, and everyone in these teams. */
 	people: { user: string; full_name: string }[];
@@ -56,7 +51,6 @@ export function saveArea(values: {
 	area: string | null;
 	area_name: string;
 	town: string;
-	church: string;
 	team: string;
 	streets: StreetValues[];
 }): Promise<string> {

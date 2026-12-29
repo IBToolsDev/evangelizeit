@@ -8,19 +8,19 @@ from frappe import _
 from frappe.query_builder.functions import Count
 from frappe.utils import add_days, now_datetime
 
-from evangelizeit import connections, sharing
+from evangelizeit import sharing
 from evangelizeit.api.boot import get_verse_translation
-from evangelizeit.contact import ON_THE_PAGE
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import (
 	COVER_ARTS,
 	DEFAULT_ART,
 	get_church_title,
+	get_contact_line,
 	get_family,
 	get_language_name,
 	pick_variant,
 	render_text,
 )
-from evangelizeit.evangelizeit.doctype.eit_response.eit_response import get_status_word
+from evangelizeit.evangelizeit.doctype.eit_response.eit_response import ON_THE_PAGE, get_status_word
 
 LIST_FIELDS = (
 	"name",
@@ -45,11 +45,10 @@ CLOSED_ANSWER_DAYS = 7
 def get_share_tab() -> dict:
 	"""Everything that the Share tab lists. The app keeps a copy for use with no signal."""
 	user = frappe.session.user
-	church = connections.get_member_church(user)
 	return {
 		"church": {
-			"name": get_church_title(church),
-			"contact_line": connections.get_contact_line(church) or "",
+			"name": get_church_title(),
+			"contact_line": get_contact_line(),
 		},
 		"pages": get_pages(user),
 		"answers": get_answers(user),
@@ -107,7 +106,7 @@ def get_answers(user: str) -> list[dict]:
 			["closed_at", "is", "not set"],
 			["closed_at", ">", add_days(now_datetime(), -CLOSED_ANSWER_DAYS)],
 		],
-		fields=["name", "page.title as page_title", "status", "hand_over", "outcome", "creation"],
+		fields=["name", "page.title as page_title", "status", "outcome", "creation"],
 		order_by="creation desc",
 		limit=50,
 	)
@@ -130,10 +129,8 @@ def get_page(name: str) -> dict:
 	if not rows:
 		frappe.throw(_("This page is no longer shared."), frappe.DoesNotExistError)
 
-	user = frappe.session.user
-	sharer_name = sharing.get_sharer_name(user)
-	church = connections.get_member_church(user)
-	church_title, adult_age = get_church_title(church), connections.get_adult_age(church)
+	sharer_name = sharing.get_sharer_name(frappe.session.user)
+	church_title = get_church_title()
 	by_language = {}
 	for row in rows:
 		by_language.setdefault(row.language or "en", []).append(row)
@@ -148,7 +145,7 @@ def get_page(name: str) -> dict:
 				"title": doc.title,
 				"asks_for_reply": bool(doc.asks_for_reply),
 				"steps": [get_step(step) for step in doc.steps],
-				"words": sharing.get_words(language, adult_age, sharer_name, church_title),
+				"words": sharing.get_words(language, sharer_name, church_title),
 			}
 		)
 

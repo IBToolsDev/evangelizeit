@@ -33,5 +33,3 @@ This is the best way, because your friend chooses what to share. Tap **Send with
 - The team gets only what the page lists. Your list and your notes stay with you.
 
 - A leader then asks someone to make the first contact. That can be you.
-
-- If your church's records say that you are under 18, you can't send a friend's details to the church. Bring your friend along with a parent instead, or tell a leader.

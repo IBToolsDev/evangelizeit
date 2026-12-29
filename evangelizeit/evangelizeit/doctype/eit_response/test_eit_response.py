@@ -14,7 +14,6 @@ from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_p
 from evangelizeit.evangelizeit.doctype.eit_response import eit_response
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import get_status_word, withdraw
 from evangelizeit.private import PrivateRecordError
-from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
 
 BY_EMAIL = {"contact": "maria@example.com"}
@@ -40,7 +39,7 @@ def make_reply(from_guest_page: bool = True, **values):
 	reply.insert(ignore_permissions=from_guest_page)
 	if from_guest_page:
 		with patch.multiple(frappe.db, commit=Mock(), rollback=Mock()):
-			guest.ask_church(reply)
+			guest.give_to_sharer(reply)
 
 	return reply
 
@@ -97,20 +96,6 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 		frappe.db.set_single_value("System Settings", "disable_document_sharing", 1)
 		self.assertEqual(make_reply().status, "Waiting")
 
-	def test_a_member_under_18_sends_no_friend_and_gets_no_reply_to_answer(self):
-		with use_fake_people(ages={MEMBER_A: "minor"}):
-			reply = make_reply(**BY_EMAIL)
-			self.assertEqual((reply.shared_by, reply.status), (MEMBER_A, "Waiting"))
-			self.assertEqual(get_open_todos(reply), [])
-
-			for method in ("On the page", "Told a member"):
-				with (
-					self.subTest(method=method),
-					self.set_user(MEMBER_A),
-					self.assertRaises(PrivateRecordError),
-				):
-					make_reply(from_guest_page=False, consent_method=method, **BY_EMAIL)
-
 	def test_a_request_cannot_claim_to_come_from_the_guest_page(self):
 		with self.set_user(MEMBER_A):
 			reply = frappe.get_doc(
@@ -131,18 +116,6 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 			reply = make_reply(from_guest_page=False, shared_by=LEADER_USER)
 		self.assertEqual(reply.status, "Assigned")
 		self.assertEqual(get_open_todos(reply), [LEADER_USER])
-
-	def test_the_church_comes_from_the_sharer_or_from_the_leader_who_writes_the_reply_down(self):
-		with use_fake_people(member_churches={MEMBER_A: "TEST-02", LEADER_USER: "TEST-01"}):
-			self.assertEqual(make_reply().church, "TEST-02")
-			self.assertIsNone(make_reply(shared_by=None).church)
-			for values, church in (
-				({"shared_by": MEMBER_A}, "TEST-02"),
-				({"shared_by": None}, "TEST-01"),
-				({"shared_by": None, "church": "TEST-02"}, "TEST-02"),
-			):
-				with self.subTest(values=values), self.set_user(LEADER_USER):
-					self.assertEqual(make_reply(from_guest_page=False, **values).church, church)
 
 	def test_the_reply_of_someone_under_the_adult_age_is_whole_and_waits_for_the_leaders(self):
 		details = {
@@ -192,16 +165,6 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 					with self.assertRaisesRegex(frappe.ValidationError, "This friend's details are deleted"):
 						doc.save()
 
-	def test_the_church_hears_the_time_of_the_consent_in_the_zone_of_the_site(self):
-		reply = make_reply()
-		reply.consented_at = "2026-07-01 09:30:00"
-		for zone, time in (("Asia/Kolkata", "09:30:00+05:30"), ("America/Chicago", "09:30:00-05:00")):
-			with (
-				self.subTest(zone),
-				patch.object(eit_response, "get_system_timezone", return_value=zone),
-			):
-				self.assertEqual(reply.get_contact()["consented_at"], f"2026-07-01T{time}")
-
 	def test_the_contact_is_an_email_address_or_a_phone_number(self):
 		for contact, email in (
 			("maria@example.com", "maria@example.com"),
@@ -230,16 +193,9 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 				from_guest_page=False,
 				shared_by=MEMBER_B,
 				status="Closed",
-				hand_over="Sent",
-				record_app="testchurch",
-				church="other.example.org/CHR-01",
 				withdraw_token="mine",
 			)
-		self.assertEqual(
-			(reply.shared_by, reply.status, reply.hand_over), (MEMBER_A, "Assigned", "Not needed")
-		)
-		self.assertFalse(reply.record_app)
-		self.assertFalse(reply.church)
+		self.assertEqual((reply.shared_by, reply.status), (MEMBER_A, "Assigned"))
 		self.assertNotEqual(reply.withdraw_token, "mine")
 		with self.set_user("Guest"), self.assertRaises(frappe.PermissionError):
 			make_reply(from_guest_page=False)
@@ -248,49 +204,24 @@ class IntegrationTestEitResponse(IntegrationTestCase):
 		reply = make_reply(wants="question", address="14 Oak Street", message="Hello", **BY_EMAIL)
 		frappe.db.set_value("Eit Response", reply.name, "result_note", "Maria called back")
 		with self.set_user("Guest"):
-			self.assertFalse(withdraw(reply.name))
-			self.assertFalse(withdraw(reply.name))
+			withdraw(reply.name)
+			withdraw(reply.name)
 		reply.reload()
-		self.assertEqual(
-			(reply.status, reply.outcome, reply.hand_over), ("Closed", "Withdrawn", "Not needed")
-		)
+		self.assertEqual((reply.status, reply.outcome), ("Closed", "Withdrawn"))
 		self.assertTrue(reply.closed_at)
 		self.assertNotIn("Maria", frappe.as_json(reply))
 		self.assertNotIn("maria", frappe.as_json(reply))
 		self.assertFalse(reply.address or reply.message or reply.wants)
 		self.assertEqual(get_open_todos(reply), [])
 
-	def test_a_withdrawal_after_the_hand_over_leaves_the_church_to_the_job(self):
-		for hand_over in ("Queued", "Sent", "Failed"):
-			with self.subTest(hand_over=hand_over):
-				reply = make_reply(**BY_EMAIL)
-				reply.db_set({"hand_over": hand_over, "record_app": "testchurch"})
-				self.assertTrue(withdraw(reply.name))
-				self.assertTrue(withdraw(reply.name))
-				reply.reload()
-				self.assertEqual((reply.hand_over, reply.record_app), ("Withdrawing", "testchurch"))
-				self.assertTrue(reply.withdraw_asked_at)
-				self.assertFalse(reply.contact)
-
-				reply.db_set("hand_over", "Withdrawn")
-				self.assertFalse(withdraw(reply.name))
-				self.assertEqual(reply.reload().hand_over, "Withdrawn")
-
-	def test_a_queued_reply_that_nobody_got_is_withdrawn_at_once(self):
-		reply = make_reply(**BY_EMAIL)
-		reply.db_set({"hand_over": "Queued", "queued_at": now_datetime()})
-		self.assertFalse(withdraw(reply.name))
-		self.assertEqual((reply.reload().hand_over, reply.outcome), ("Not needed", "Withdrawn"))
-
 	def test_the_status_of_a_reply_is_one_word(self):
-		for status, hand_over, word in (
-			("Waiting", "Not needed", "Waiting"),
-			("Assigned", "Waiting", "Waiting"),
-			("Contacted", "Queued", "Contacted"),
-			("Closed", "Sent", "With the church"),
-			("Closed", "Not needed", "Closed"),
+		for status, word in (
+			("Waiting", "Waiting"),
+			("Assigned", "Waiting"),
+			("Contacted", "Contacted"),
+			("Closed", "Closed"),
 		):
-			self.assertEqual(get_status_word({"status": status, "hand_over": hand_over}), word)
+			self.assertEqual(get_status_word({"status": status}), word)
 
 	def test_a_leader_enters_a_paper_card_for_a_member(self):
 		with self.set_user(LEADER_USER):

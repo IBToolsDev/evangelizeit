@@ -28,11 +28,7 @@
 			</ul>
 			<div class="mt-auto pt-8">
 				<p class="flex items-start gap-2.5 text-p-lg text-ink-gray-6">
-					<span :class="isMinorMember ? 'lucide-smartphone' : 'lucide-lock'" class="mt-1 size-4 shrink-0" aria-hidden="true" />{{
-						isMinorMember
-							? __("Under {0}, your list stays on this phone only.", [boot.member.adult_age])
-							: __("Private to you. Church leaders cannot open it in the app.")
-					}}
+					<span class="lucide-lock mt-1 size-4 shrink-0" aria-hidden="true" />{{ __("Private to you. Church leaders cannot open it in the app.") }}
 				</p>
 				<p v-if="isIphone" class="mt-4 flex items-start gap-2.5 text-p-base text-ink-gray-6">
 					<span class="lucide-share mt-0.5 size-4 shrink-0" aria-hidden="true" />{{
@@ -59,7 +55,7 @@ import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import { boot } from "@/data/boot";
-import { NOT_A_FIRST_NAME, type Tone, addFriend, friends, isMinorMember } from "@/data/friends";
+import { NOT_A_FIRST_NAME, type Tone, addFriend, friends } from "@/data/friends";
 import { setSettings } from "@/data/member";
 import { __ } from "@/data/translate";
 import Face from "@/parts/Face.vue";
