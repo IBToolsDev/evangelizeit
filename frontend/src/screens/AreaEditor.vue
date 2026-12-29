@@ -12,7 +12,6 @@
 			<section class="grid gap-4" :aria-label="__('Area')">
 				<TextInput v-model="form.area_name" size="lg" :label="__('Name')" :placeholder="__('For example: North End')" :maxlength="140" />
 				<TextInput v-model="form.town" size="lg" :label="__('Town')" :maxlength="60" />
-				<Select v-if="churches.length" v-model="form.church" size="lg" class="w-full" :label="__('Church')" :placeholder="__('Choose a church')" :options="churches" />
 			</section>
 
 			<section :aria-label="__('Streets')">
@@ -115,7 +114,7 @@ const router = useRouter();
 const areaId = computed(() => (route.params.area === "new" ? null : String(route.params.area)));
 
 const options = ref<AreaForm | null>(null);
-const form = ref({ area_name: "", town: "", church: "", team: "", streets: [] as StreetValues[] });
+const form = ref({ area_name: "", town: "", team: "", streets: [] as StreetValues[] });
 const newTeam = ref("");
 /** The keys of the team's members. */
 const members = ref<string[]>([]);
@@ -127,16 +126,6 @@ const isLoading = ref(true);
 const isSaving = ref(false);
 const error = ref("");
 
-const churches = computed(() => {
-	const list = options.value?.churches ?? [];
-	if (!list.length) return [];
-	const isRepeated = (title: string) => list.filter((church) => church.title === title).length > 1;
-	const named = list.map((church) => ({
-		value: church.church,
-		label: isRepeated(church.title) && church.site ? `${church.title} (${church.site})` : church.title,
-	}));
-	return options.value?.needs_church ? named : [{ value: "", label: __("No church") }, ...named];
-});
 const teamOptions = computed(() => [
 	{ value: "", label: __("No team yet") },
 	...(options.value?.teams ?? []).map((team) => ({ value: team.name, label: team.name })),
@@ -167,7 +156,6 @@ function fill(data: AreaForm): void {
 	form.value = {
 		area_name: area?.area_name ?? "",
 		town: area?.town ?? "",
-		church: area?.church ?? (data.churches.length === 1 ? data.churches[0].church : ""),
 		team: area?.team ?? "",
 		streets: (area?.streets ?? []).map((street) => ({ ...street, first_number: street.first_number || undefined, last_number: street.last_number || undefined })),
 	};

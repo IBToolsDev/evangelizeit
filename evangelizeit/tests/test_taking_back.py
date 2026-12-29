@@ -27,12 +27,14 @@ from frappe.desk.form import assign_to
 from frappe.desk.like import toggle_like
 from frappe.model import display_fieldtypes, table_fields
 from frappe.model.meta import Meta
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, now_datetime
 from frappe.utils.global_search import sync_global_search
 from frappe.website.doctype.personal_data_download_request.personal_data_download_request import get_user_data
 
 from evangelizeit import member
 from evangelizeit.api import follow_up, guest
+from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import (
 	ADDED_DOCTYPES,
 	LOG_DOCTYPES,
@@ -44,12 +46,17 @@ from evangelizeit.evangelizeit.doctype.eit_response.test_eit_response import (
 	get_open_todos,
 	make_reply,
 )
-from evangelizeit.jobs.hand_over import run_daily
-from evangelizeit.tests import fake_people
-from evangelizeit.tests.fake_church_site import FakeChurchSite
+from evangelizeit.jobs.follow_up import delete_late_additions
+from evangelizeit.jobs.purge import delete_old_downloads
 from evangelizeit.tests.test_follow_up import make_email_account
-from evangelizeit.tests.test_hand_over import HandOverTestCase, use_church_app
-from evangelizeit.tests.users import DESK_LEADER_USER, MEMBER_A, SYSTEM_MANAGER_USER, make_user
+from evangelizeit.tests.transactions import use_savepoints
+from evangelizeit.tests.users import (
+	DESK_LEADER_USER,
+	MEMBER_A,
+	SYSTEM_MANAGER_USER,
+	make_test_users,
+	make_user,
+)
 
 DOCTYPE = "Eit Response"
 # A friend who has a login here and is signed in.
@@ -76,17 +83,11 @@ KEPT_FIELDS = {
 	"source",
 	"page",
 	"shared_by",
-	"church",
 	"status",
 	"outcome",
 	"due_at",
 	"contacted_at",
 	"closed_at",
-	"hand_over",
-	"handed_over_at",
-	"queued_at",
-	"withdraw_asked_at",
-	"record_app",
 }
 # The ways to name a reply, or what was added to one, in a row that stays, by why.
 KEPT_ROWS = {
@@ -226,7 +227,22 @@ def get_value(field, name: str):
 	return now_datetime() if column in ("date", "datetime") else 1
 
 
-class TestWholeDatabase(HandOverTestCase):
+class TakingBackTestCase(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		make_test_users()
+		insert_starter_pages()
+
+	def setUp(self):
+		frappe.db.delete("Eit Response")
+		frappe.db.set_single_value("System Settings", "disable_document_sharing", 0)
+		# The daily jobs commit after each reply.
+		self.enterContext(use_savepoints())
+		self.enterContext(patch("frappe.deferred_insert.deferred_insert"))
+
+
+class TestWholeDatabase(TakingBackTestCase):
 	def setUp(self):
 		super().setUp()
 		make_user(FRIEND, "Fred")
@@ -322,48 +338,45 @@ class TestWholeDatabase(HandOverTestCase):
 	def test_nothing_is_left_of_a_reply_that_people_worked_on(self):
 		self.assertEqual(find(*WORDS), {}, "Words that this site already holds prove nothing.")
 		of_the_login = find(FRIEND)
-		with use_church_app():
-			fake_people.LEADER_CHURCHES[DESK_LEADER_USER] = ["TEST-01"]
-			with self.set_user(FRIEND):
-				reply = make_reply(**DETAILS)
+		with self.set_user(FRIEND):
+			reply = make_reply(last_name="Quorvendish", **DETAILS)
 
-			with self.set_user(SYSTEM_MANAGER_USER):
-				paths = self.work_on(reply.name)
+		with self.set_user(SYSTEM_MANAGER_USER):
+			paths = self.work_on(reply.name)
 
-			with self.set_user(MEMBER_A):
-				follow_up.close(reply.name, "Reached", NOTE, "Quorvendish", to_church=True)
+		with self.set_user(MEMBER_A):
+			follow_up.close(reply.name, "Reached", NOTE)
 
-			self.assertEqual(self.run_job(reply).hand_over, "Sent")
-			sync_global_search()
-			# This text waits for the search index while the friend takes the reply back.
-			frappe.get_last_doc("ToDo", {"description": ("like", "%Soon.")}).save(ignore_version=False)
-			self.assertLessEqual(
-				{
-					DOCTYPE,
-					"Comment",
-					"Communication",
-					"Contact Email",
-					"Deleted Document",
-					"Email Queue",
-					"Email Queue Recipient",
-					"Email Unsubscribe",
-					"Error Log",
-					"File",
-					"Notification Log",
-					"Reminder",
-					"ToDo",
-					"Version",
-					"__global_search",
-				},
-				set(find(*WORDS)),
-				"People and Frappe left these copies.",
-			)
-			self.assertTrue(any(os.path.exists(path) for path in paths))
+		sync_global_search()
+		# This text waits for the search index while the friend takes the reply back.
+		frappe.get_last_doc("ToDo", {"description": ("like", "%Soon.")}).save(ignore_version=False)
+		self.assertLessEqual(
+			{
+				DOCTYPE,
+				"Comment",
+				"Communication",
+				"Contact Email",
+				"Deleted Document",
+				"Email Queue",
+				"Email Queue Recipient",
+				"Email Unsubscribe",
+				"Error Log",
+				"File",
+				"Notification Log",
+				"Reminder",
+				"ToDo",
+				"Version",
+				"__global_search",
+			},
+			set(find(*WORDS)),
+			"People and Frappe left these copies.",
+		)
+		self.assertTrue(any(os.path.exists(path) for path in paths))
 
-			with self.set_user(FRIEND):
-				guest.withdraw_reply(reply.withdraw_token)
-			self.assertEqual(self.run_job(reply).hand_over, "Withdrawn")
+		with self.set_user(FRIEND):
+			guest.withdraw_reply(reply.withdraw_token)
 
+		reply.reload()
 		sync_global_search()
 		# The email of a notice names no record. Frappe deletes it after 30 days.
 		self.assertEqual(set(find(*WORDS)), {"Email Queue"})
@@ -401,7 +414,7 @@ class TestWholeDatabase(HandOverTestCase):
 
 		self.assertIn("Communication", find(*WORDS))
 
-		run_daily()
+		delete_late_additions()
 		sync_global_search()
 		self.assertEqual(set(find(*WORDS)), {"Email Queue"})
 
@@ -412,7 +425,7 @@ class TestWholeDatabase(HandOverTestCase):
 		self.assertFalse(frappe.db.exists("Version", {"docname": reply.name}))
 
 
-class TestEveryFieldAndTable(HandOverTestCase):
+class TestEveryFieldAndTable(TakingBackTestCase):
 	def setUp(self):
 		super().setUp()
 		self.addCleanup(clean_up)
@@ -422,7 +435,7 @@ class TestEveryFieldAndTable(HandOverTestCase):
 		fields = [field for field in reply.meta.fields if field.fieldtype not in display_fieldtypes]
 		reply.db_set({field.fieldname: get_value(field, reply.name) for field in fields})
 		self.assertFalse([field.fieldname for field in fields if not reply.get(field.fieldname)])
-		reply.db_set({"hand_over": "Sent", "outcome": "Reached"})
+		reply.db_set("outcome", "Reached")
 
 		withdraw(reply.name)
 
@@ -507,14 +520,14 @@ def get_kept_ways() -> set[str]:
 	return set().union(*KEPT_ROWS.values())
 
 
-class TestMyData(HandOverTestCase):
+class TestMyData(TakingBackTestCase):
 	"""A member who once sent an answer for themselves, and who saved one for a friend."""
 
 	def setUp(self):
 		super().setUp()
 		make_user(FRIEND, "Fred")
 		# With other capitals than their login.
-		self.own = self.make_queued(contact="Eit-Friend@example.com")
+		self.own = make_reply(contact="Eit-Friend@example.com")
 		with self.set_user(FRIEND):
 			self.of_a_friend = make_reply(from_guest_page=False, consent_method="Told a member", **BY_EMAIL)
 
@@ -531,7 +544,7 @@ class TestMyData(HandOverTestCase):
 		self.assertIn(self.own.name, file.get_content())
 		for days, is_there in ((29, True), (31, False)):
 			download.db_set("creation", add_days(now_datetime(), -days))
-			run_daily()
+			delete_old_downloads()
 			self.assertEqual(bool(frappe.db.exists("File", file.name)), is_there)
 			self.assertEqual(os.path.exists(file.get_full_path()), is_there)
 
@@ -549,23 +562,14 @@ class TestMyData(HandOverTestCase):
 		return request.name
 
 	def test_delete_my_data_takes_back_only_what_they_sent_for_themselves(self):
-		with FakeChurchSite() as church:
-			link = church.link(FRIEND, age="minor")
-			member.set_value(FRIEND, member.SAFE_MODE, "1")
-			self.own.db_set({"hand_over": "Queued", "church": church.id("CHR-01")})
-			self.assertEqual(self.run_job(self.own).hand_over, "Sent")
+		member.set_value(FRIEND, member.SAFE_MODE, "1")
 
-			login = self.delete_my_data()
+		login = self.delete_my_data()
 
-			self.assertEqual(self.run_job(self.own).hand_over, "Withdrawn")
-			self.assertEqual(church.cards[self.own.name]["status"], "gone")
-			self.assertFalse(self.own.first_name)
-			link.reload()
-			self.assertEqual((link.user, link.status), (None, "Unlinking"))
-
+		self.own.reload()
+		self.assertEqual((self.own.first_name, self.own.outcome), (None, "Withdrawn"))
 		self.of_a_friend.reload()
 		self.assertEqual((self.of_a_friend.first_name, self.of_a_friend.outcome), ("Maria", None))
-		self.assertFalse(frappe.db.exists("DefaultValue", {"defvalue": "minor"}))
 		# Frappe gives the login the name of the request, and the settings move with it.
 		kept = {"parent": ("in", (FRIEND, login)), "defkey": member.SAFE_MODE}
 		self.assertFalse(frappe.db.exists("DefaultValue", kept))

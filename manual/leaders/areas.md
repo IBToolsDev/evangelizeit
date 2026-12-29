@@ -14,7 +14,7 @@ An area is the streets that one team walks. You list the streets once, choose a 
 
 1. Open **Visits**, tap **Plan areas**, then **New area**.
 
-2. Give it a **Name** and a **Town**. If your site knows more than one church, choose the **Church** too.
+2. Give it a **Name** and a **Town**.
 
 3. Type the first street, and choose its **Side**: both sides, odd numbers or even numbers.
 

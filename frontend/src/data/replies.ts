@@ -33,12 +33,6 @@ export const OUTCOMES: Record<Outcome, string> = {
 	"Not interested": __("Not interested"),
 };
 
-/** What the member does after the first contact. */
-export type NextAfterContact = "office" | "mine" | "close";
-
-/** Where a reply is on its way to the church (Eit Response.hand_over). */
-export type HandOver = "Not needed" | "Waiting" | "Queued" | "Sent" | "Failed";
-
 /** A person who answered a page, a card, a visit or the website (Eit Response), as api/follow_up.py sends it. */
 export interface Reply {
 	name: string;
@@ -48,8 +42,6 @@ export interface Reply {
 	wants: Want[];
 	message: string;
 	is_adult: boolean;
-	/** The age from which the church of the reply counts someone as an adult. */
-	adult_age: number;
 	/** Where the answer came from, such as "Your link, The Romans Road". */
 	source_label: string;
 	creation: string;
@@ -64,21 +56,7 @@ export interface Reply {
 	outcome: Outcome | "";
 	/** What the person who made the first contact wrote. */
 	result_note: string;
-	hand_over: HandOver;
-	/** Why the hand-over failed, for leaders. */
-	hand_over_error: string;
-	/** The church processed the reply, so it follows up from here. */
-	is_with_church: boolean;
-	church_title: string;
-	/** The church can take this reply after the first contact. */
-	can_hand_over: boolean;
 	withdraw_link: string;
-}
-
-/** A withdrawal that the app could not tell the church. A leader tells the church by hand. */
-export interface Withdrawal {
-	name: string;
-	text: string;
 }
 
 /** A person who can make a first contact: their key and their name. */
@@ -89,7 +67,6 @@ export interface TeamMember {
 
 interface FollowUp {
 	replies: Reply[];
-	withdrawals: Withdrawal[];
 }
 
 const FOLLOW_UP_API = "evangelizeit.api.follow_up";
@@ -107,8 +84,6 @@ export const team = computed<TeamMember[]>(() => [
 
 /** Answers that leaders and the assignee see, newest first. They stay in memory: this phone keeps no friend's contact. */
 export const replies = reactive<Reply[]>([]);
-/** The withdrawals that this leader has to tell the church. */
-export const withdrawals = ref<Withdrawal[]>([]);
 /** True until the first answer of the server. */
 export const isLoadingReplies = ref(true);
 /** Why the replies did not load. */
@@ -127,7 +102,6 @@ export async function loadReplies(): Promise<void> {
 			status: closed.includes(reply.name) ? "Contacted" : reply.status,
 		}));
 		replies.splice(0, replies.length, ...rows);
-		withdrawals.value = fresh.withdrawals;
 		repliesError.value = "";
 	} catch (error) {
 		if (!(error instanceof ApiError)) throw error;
@@ -165,20 +139,10 @@ export function unassignReply(reply: Reply): Promise<SaveState> {
 	return change("give_back", { name: reply.name });
 }
 
-/** Send an answer to the church again, after the hand-over failed. */
-export function retryHandOver(reply: Reply): Promise<SaveState> {
-	return change("retry", { name: reply.name });
-}
-
-/** End a hand-over that failed: our own team follows up from here. */
-export function keepHere(reply: Reply): Promise<SaveState> {
-	return change("keep_here", { name: reply.name });
-}
-
-/** Note the first contact: how it went, a note for the leaders, and whether the church office gets the friend. */
-export async function markContacted(reply: Reply, outcome: Outcome, note: string, next: NextAfterContact, lastName = ""): Promise<SaveState> {
+/** Note the first contact: how it went, and a note for the leaders. */
+export async function markContacted(reply: Reply, outcome: Outcome, note: string): Promise<SaveState> {
 	const id = newUuid();
-	const params = { name: reply.name, outcome, note, last_name: lastName, to_church: next === "office" };
+	const params = { name: reply.name, outcome, note };
 	try {
 		const { state } = await callLater(CLOSE, "Eit Response", params, __("Contacted {0}", [reply.first_name]), { id });
 		if (state === "sent") await loadReplies();
@@ -190,16 +154,9 @@ export async function markContacted(reply: Reply, outcome: Outcome, note: string
 	}
 }
 
-/** The person asked to withdraw: the details are deleted here. True when the church is asked to delete them too. */
-export async function withdrawReply(reply: Reply): Promise<boolean> {
-	const isAtChurch = await call<boolean>(`${FOLLOW_UP_API}.withdraw_reply`, { name: reply.name }).catch(reloadAfterRefusal);
-	await loadReplies();
-	return isAtChurch;
-}
-
-/** The leader told the church about a withdrawal. */
-export function finishWithdrawal(withdrawal: Withdrawal): Promise<SaveState> {
-	return change("finish_withdrawal", { name: withdrawal.name });
+/** The person asked to withdraw: the details are deleted. */
+export function withdrawReply(reply: Reply): Promise<SaveState> {
+	return change("withdraw_reply", { name: reply.name });
 }
 
 /** The link that deletes the answer, for the person at the first contact. */

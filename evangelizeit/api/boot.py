@@ -13,9 +13,7 @@ from frappe.translate import get_translations_from_apps, get_user_translations
 from frappe.utils import get_fullname, get_system_timezone
 from frappe.utils.jinja_globals import is_rtl
 
-from evangelizeit import member, sharing
-from evangelizeit.connection_states import get_connection_states
-from evangelizeit.connections import get_adult_age, get_age_status, get_member_church, get_palette_style
+from evangelizeit import member
 from evangelizeit.roles import SYSTEM_MANAGER, is_leader, is_page_editor
 
 
@@ -35,8 +33,7 @@ def get_boot() -> dict:
 		"is_system_manager": SYSTEM_MANAGER in frappe.get_roles(user),
 		"settings": get_settings(),
 		"member": get_member(user),
-		"connections": get_connection_states(),
-		"palette_style": get_palette_style(),
+		"adult_age": member.ADULT_AGE,
 		"lang": lang,
 		"rtl": is_rtl(),
 		"translations": get_app_translations(lang) if lang != "en" else {},
@@ -72,14 +69,8 @@ def get_settings() -> dict:
 
 
 def get_member(user: str) -> dict:
-	"""The member's own settings, the share key and the age. The first boot makes the share key."""
-	return {
-		**member.get_settings(user),
-		"name_on_links": sharing.has_name_on_links(user),
-		"share_key": member.ensure_share_key(user),
-		"age": get_age_status(user),
-		"adult_age": get_adult_age(get_member_church(user)),
-	}
+	"""The member's own settings and the share key. The first boot makes the share key."""
+	return {**member.get_settings(user), "share_key": member.ensure_share_key(user)}
 
 
 def get_app_translations(lang: str) -> dict[str, str]:

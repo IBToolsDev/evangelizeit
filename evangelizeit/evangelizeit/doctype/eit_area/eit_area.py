@@ -11,7 +11,6 @@ from frappe.model.document import Document
 from frappe.utils import cint, escape_html, get_url, strip_html
 from frappe.utils.print_format_generator import get_qr_code
 
-from evangelizeit import connections
 from evangelizeit.roles import is_leader
 
 BOTH_SIDES = "Both sides"
@@ -38,7 +37,6 @@ class EitArea(Document):
 	"""A part of town that a team walks. Deleting an area deletes its door visits, never its refusals."""
 
 	def validate(self):
-		self.check_church()
 		self.area_name = (self.area_name or "").strip()
 		self.town = (self.town or "").strip()
 		for row in self.streets:
@@ -60,25 +58,6 @@ class EitArea(Document):
 		frappe.db.delete("Eit Door Visit", {"area": self.name})
 		# Frappe deletes these in a job, and until then the member's visits would name an area that is gone.
 		frappe.db.delete("ToDo", {"reference_type": self.doctype, "reference_name": self.name})
-
-	def check_church(self) -> None:
-		"""A leader picks one of their own churches. A leader of some churches has to, because an area with no
-		church is for every leader. The church that the area has now can stay.
-		"""
-		before = self.get_doc_before_save()
-		if before and (before.church or "") == (self.church or ""):
-			return
-
-		user = frappe.session.user
-		churches = connections.get_leader_churches(user)
-		if self.church:
-			is_known = bool(connections.get_church_title(self.church))
-			if not (is_known and can_lead_area(user, self.church)):
-				frappe.throw(_("You cannot choose this church."), frappe.PermissionError)
-		elif churches:
-			frappe.throw(_("Choose the church of this area."))
-		elif churches is not None:
-			frappe.throw(_("You do not lead a church here yet, so you cannot add an area."))
 
 	def clean_street(self, row: Document) -> None:
 		row.street = (row.street or "").strip()
@@ -258,23 +237,14 @@ def get_team_members(team: str | None) -> list[str]:
 	return frappe.get_all("User Group Member", filters=filters, pluck="user", order_by="idx asc")
 
 
-def can_lead_area(user: str, church: str | None) -> bool:
-	"""Leaders work the areas of their churches. An area with no church is for every leader."""
-	if not is_leader(user):
-		return False
-
-	churches = connections.get_leader_churches(user)
-	return churches is None or not church or church in churches
-
-
 def is_in_team(user: str, team: str | None) -> bool:
 	return bool(team) and team in get_user_teams(user)
 
 
 def has_area_access(area: str, user: str) -> bool:
-	"""The leaders of the area's church and the members of its team read the area and add door visits."""
-	row = frappe.db.get_value("Eit Area", area, ["church", "team"], as_dict=True) if area else None
-	return bool(row) and (can_lead_area(user, row.church) or is_in_team(user, row.team))
+	"""The leaders and the members of the area's team read the area and add door visits."""
+	row = frappe.db.get_value("Eit Area", area, ["team"], as_dict=True) if area else None
+	return bool(row) and (is_leader(user) or is_in_team(user, row.team))
 
 
 def get_member_door_keys(user: str) -> list[str]:
@@ -291,36 +261,27 @@ def get_member_door_keys(user: str) -> list[str]:
 
 
 def has_permission(doc, ptype=None, user=None) -> bool:
-	"""The leaders of the area's church, and to read it also the members of its team.
+	"""The leaders, and to read it also the members of the area's team.
 
-	The church and the team come from the database, because *doc* holds what a request wants to save.
+	The team comes from the database, because *doc* holds what a request wants to save.
 	"""
 	user = user or frappe.session.user
-	kept = doc.name and frappe.db.get_value("Eit Area", doc.name, ["church", "team"], as_dict=True)
-	area = kept or doc
-	if can_lead_area(user, area.church):
+	if is_leader(user):
 		return True
 
+	kept = doc.name and frappe.db.get_value("Eit Area", doc.name, ["team"], as_dict=True)
+	area = kept or doc
 	return ptype in (None, "read", "select") and is_in_team(user, area.team)
 
 
 def get_permission_query_conditions(user: str | None = None, doctype: str | None = None) -> str:
-	"""Leaders list the areas of their churches and those with no church, and everyone the areas of their teams."""
+	"""Leaders list every area, and everyone else the areas of their teams."""
 	user = user or frappe.session.user
-	options = []
 	if is_leader(user):
-		churches = connections.get_leader_churches(user)
-		if churches is None:
-			return ""
-
-		options.append(get_condition("church", ["", *churches]))
+		return ""
 
 	teams = get_user_teams(user)
-	if teams:
-		options.append(get_condition("team", teams))
+	if not teams:
+		return "1=0"
 
-	return f"({' or '.join(options)})" if options else "1=0"
-
-
-def get_condition(fieldname: str, values: list[str]) -> str:
-	return f"ifnull(`tabEit Area`.`{fieldname}`, '') in ({', '.join(frappe.db.escape(value) for value in values)})"
+	return f"`tabEit Area`.`team` in ({', '.join(frappe.db.escape(team) for team in teams)})"

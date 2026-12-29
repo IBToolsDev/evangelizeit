@@ -1,8 +1,8 @@
 # This source code is freely given for the sake of the gospel (Matthew 10:8)
 # and is licensed under MIT No Attribution (MIT-0).
 
-"""The member's daily digest email: counts only, never a name, because a System Manager can read the
-Email Queue and a push goes through Apple and Google."""
+"""The member's daily digest email: counts only, never a name, because a System Manager can read the Email
+Queue."""
 
 from datetime import date
 
@@ -12,7 +12,7 @@ from frappe.query_builder.functions import Count, Sum
 from frappe.utils import add_days, cint, escape_html, get_url, getdate, now_datetime
 from pypika.terms import Case
 
-from evangelizeit import connections, member
+from evangelizeit import member
 
 # The member sees the Keep prompt in the app this many days before a friend leaves the list.
 KEEP_PROMPT_DAYS = 7
@@ -42,10 +42,6 @@ def send_member_digests() -> None:
 			return
 
 		member.set_value(user, member.LAST_DIGEST_ON, str(today))
-		# Only a connected church app sends a push. It says the same counts.
-		connections.send_push(
-			user, _("Your prayer reminder", account.language), " ".join(lines), get_app_url()
-		)
 
 
 def get_due_counts(today: date) -> list[dict]:

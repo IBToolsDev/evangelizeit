@@ -12,7 +12,6 @@
 	<EditSheet />
 	<ReviewSheet />
 	<SignInSheet />
-	<ChurchSiteSheet />
 </template>
 
 <script setup lang="ts">
@@ -22,7 +21,6 @@ import { getReply } from "@/data/replies";
 import { closeSheet, sheet } from "@/ui";
 
 import AddSheet from "./AddSheet.vue";
-import ChurchSiteSheet from "./ChurchSiteSheet.vue";
 import ContactSheet from "./ContactSheet.vue";
 import DoorSheet from "./DoorSheet.vue";
 import EditSheet from "./EditSheet.vue";

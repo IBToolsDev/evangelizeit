@@ -3,7 +3,7 @@ title: What Your Friend Sees
 emoji: 👀
 sidebar_position: 2
 ---
-A friend who opens your link gets the page at once, with no app and no login. It's in the language of their phone when the page has that language. The bottom of the page says who shared it, names your ministry and tells how to reach you. If your church uses Churchit, and **Publish** is ticked on the church there, friends see that church's phone and email instead. A link from a member of that church also shows the church's name in place of your ministry's.
+A friend who opens your link gets the page at once, with no app and no login. It's in the language of their phone when the page has that language. The bottom of the page says who shared it, names your ministry and tells how to reach you.
 
 <picture>
   <source srcset="../../evangelizeit/public/manual/page-editors/what-your-friend-sees-dark.webp" media="(prefers-color-scheme: dark)">
@@ -27,7 +27,7 @@ The text above **Send** says who will read the answer. You can change it under *
 
 ## After they send it
 
-The page thanks your friend and offers John 1 to read. It also gives them a link to take the answer back at any time, with the buttons **Copy the link** and **Delete my answer**. The page of that link says whether the church is asked to delete it too. If your site has [Missionsit connected](../connections/missionsit.md), they can also tap **Find a church near you**.
+The page thanks your friend and offers John 1 to read. It also gives them a link to take the answer back at any time, with the buttons **Copy the link** and **Delete my answer**.
 
 **Good to know**
 

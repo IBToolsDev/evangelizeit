@@ -17,7 +17,7 @@ On a phone, tap the round picture at the top right. On a computer, click your na
 | **Delete my list** | Removes every friend and every note for good. |
 | **Sign out other devices** | Signs you out on every other phone and computer, for example when you lost one. |
 
-Leaders also find Follow-up, Numbers and the church connections here. If your church uses Churchit on its own website, you can [connect your account](../connections/churchit-on-its-own-website.md#connect-your-own-account) here too. If your church's records say that you are under 18, a line at the top says so (see [The Adult Age](../connections/the-adult-age.md#a-member-under-18)).
+Leaders also find Follow-up and Numbers here.
 
 To get a file with your data, open `/request-data` on your church's site. You get an email with a link, which works for 30 days. Sign in before you open it. To have your account deleted, open `/request-for-account-deletion`. That also takes back every answer that you sent with your own email address.
 
@@ -26,5 +26,5 @@ To get a file with your data, open `/request-data` on your church's site. You ge
 Turn on **Keep nothing on this phone**. Your list then loads and saves only while you have a signal, and your links don't show your name. If something is only on this phone, the app tells you first, because turning this on deletes it. Your church can turn this on for everyone.
 
 :::caution[Before you sign out]
-Signing out deletes what is only on this phone: entries that didn't go out yet, and the list of a [member under 18](../connections/the-adult-age.md#a-member-under-18). The app tells you how many there are, and asks once more.
+Signing out deletes what is only on this phone, such as entries that didn't go out yet. The app tells you how many there are, and asks once more.
 :::

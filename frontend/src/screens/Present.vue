@@ -127,7 +127,6 @@ import { useRoute, useRouter } from "vue-router";
 
 import { ApiError } from "@/data/api";
 import { boot } from "@/data/boot";
-import { isMinorMember } from "@/data/friends";
 import { isSafeMode } from "@/data/member";
 import { type PresentedPage, church, getPage, loadPresentation } from "@/data/pages";
 import { __ } from "@/data/translate";
@@ -155,8 +154,7 @@ const isChurchOpen = ref(false);
 
 const presentation = computed(() => presented.value?.languages.find((item) => item.language === language.value));
 const languages = computed(() => (presented.value?.languages ?? []).map((item) => ({ label: item.label, value: item.language })));
-/** A member under the adult age sends no friend's details, so that friend answers on their own phone through the link. */
-const asksForReply = computed(() => Boolean(presentation.value?.asks_for_reply) && !isMinorMember.value);
+const asksForReply = computed(() => Boolean(presentation.value?.asks_for_reply));
 const total = computed(() => (presentation.value ? presentation.value.steps.length + Number(asksForReply.value) : 0));
 const hasChapters = computed(() => total.value > MOST_MARKS);
 const chapters = computed(() => {

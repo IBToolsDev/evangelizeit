@@ -70,7 +70,7 @@ async function load(): Promise<void> {
 function getLine(area: AreaRow): string {
 	// "24 doors" stays on one line.
 	const doors = __("{0} doors", [area.doors]).replaceAll(" ", "\u00a0");
-	const parts = [area.town, area.church_title, area.team || __("No team"), doors];
+	const parts = [area.town, area.team || __("No team"), doors];
 	if (area.next_on) parts.push(formatDate(area.next_on, "short"));
 	return parts.filter(Boolean).join(" · ");
 }

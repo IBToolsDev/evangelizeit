@@ -27,7 +27,7 @@
 {% endmacro %}
 
 {# The reply form. With `is_yes`, a friend says yes to contact from the church and may add what would help. #}
-{% macro reply_form(words, john_link, has_finder, is_yes=False) %}
+{% macro reply_form(words, john_link, is_yes=False) %}
 <form id="reply" novalidate data-yes="{{ 1 if is_yes else 0 }}">
 	{% if not is_yes %}
 	<h2 id="ask">{{ words.ask | e }}</h2>
@@ -40,7 +40,7 @@
 	</fieldset>
 	<div class="fields" id="fields" {{ "" if is_yes else "hidden" }}>
 		<div class="field"><label for="first_name">{{ words.name | e }}</label><input id="first_name" name="first_name" maxlength="40" autocomplete="given-name" required></div>
-		<label class="tick minor"><input type="checkbox" name="is_minor" {{ "checked" if is_minor }}><span>{{ words.minor | e }}</span></label>
+		<label class="tick minor"><input type="checkbox" name="is_minor"><span>{{ words.minor | e }}</span></label>
 		<p class="box" id="minor-hint" role="status" hidden>{{ words.minor_hint | e }}</p>
 		<div class="field"><label for="contact">{{ words.contact | e }}</label><input id="contact" name="contact" maxlength="140" autocomplete="email" inputmode="email" autocapitalize="none" aria-describedby="contact-hint"><small id="contact-hint">{{ words.contact_hint | e }}</small></div>
 		<div class="field" id="address-field" hidden><label for="address">{{ words.address | e }}</label><input id="address" name="address" maxlength="300" autocomplete="street-address" aria-describedby="address-hint"><small id="address-hint">{{ words.address_hint | e }}</small></div>
@@ -65,11 +65,4 @@
 		<button class="button plain" type="button" id="withdraw">{{ _("Delete my answer") }}</button></div>
 	</div>
 </div>
-{% if has_finder %}
-<div class="stack" style="margin-top:1.5rem">
-	<button class="button plain" type="button" id="find">{{ _("Find a church near you") }}</button>
-	<p class="quiet" id="find-note" role="status" hidden></p>
-	<ul class="list" id="churches" hidden></ul>
-</div>
-{% endif %}
 {% endmacro %}

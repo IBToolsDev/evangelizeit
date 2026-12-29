@@ -5,7 +5,7 @@ import { boot } from "./boot";
 
 /**
  * What this phone keeps of the member's list, in IndexedDB: a copy of the friends on the server, and the
- * records that never leave the phone (the list of a member under the adult age).
+ * records that never leave the phone (an earlier version of the app kept the list of some members so).
  * Safe mode keeps none of it. Every key holds the user, so one member never reads another's.
  */
 const store = createStore("evangelizeit-list", "records");

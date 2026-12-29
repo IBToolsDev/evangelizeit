@@ -13,11 +13,12 @@ from frappe import _
 from frappe.utils import cint
 from frappe.utils.jinja_globals import is_rtl
 
-from evangelizeit import connections, member, sharing
+from evangelizeit import sharing
 from evangelizeit.api.boot import get_verse_translation
 from evangelizeit.api.guest import get_opened_mark
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import (
 	get_church_title,
+	get_contact_line,
 	get_family,
 	get_language_name,
 	pick_variant,
@@ -34,19 +35,13 @@ def get_context(context):
 	slug = frappe.form_dict.slug or ""
 	key = frappe.form_dict.k or ""
 	sharer = sharing.get_sharer(key)
-	church = connections.get_member_church(sharer)
-	user = frappe.session.user
 	context.update(
 		{
 			"no_cache": 1,
 			"is_private": bool(key),
 			"sharer_name": sharing.get_sharer_name(sharer),
-			"church_title": get_church_title(church),
-			"contact_line": connections.get_contact_line(church),
-			"adult_age": connections.get_adult_age(church),
-			"is_minor": user != "Guest" and connections.get_age_status(user) == member.MINOR,
-			"has_finder": connections.has_church_finder(),
-			"palette_style": connections.get_palette_style(),
+			"church_title": get_church_title(),
+			"contact_line": get_contact_line(),
 			"icons": sharing.WANT_ICONS,
 			"john_link": None,
 		}
@@ -66,7 +61,7 @@ def set_language(context, language: str) -> None:
 	frappe.local.lang = language
 	context.language = language
 	context.is_rtl_page = is_rtl()
-	context.words = sharing.get_words(language, context.adult_age, context.sharer_name, context.church_title)
+	context.words = sharing.get_words(language, context.sharer_name, context.church_title)
 
 
 def show_missing(context) -> None:
@@ -195,7 +190,4 @@ def get_settings(context, name: str, key: str) -> dict:
 		"need_name": _("Please give a first name."),
 		"need_contact": _("Please give a phone number or an email address, so that we can answer."),
 		"copied": _("Copied"),
-		"looking": _("Looking for churches near you"),
-		"no_place": _("Your phone did not give a place, so we cannot look for churches near you."),
-		"no_church": _("We found no church near you."),
 	}

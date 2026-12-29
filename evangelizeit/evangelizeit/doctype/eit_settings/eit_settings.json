@@ -1,7 +1,7 @@
 {
  "actions": [],
  "creation": "2026-12-19 23:00:00.000000",
- "description": "Evangelizeit settings for the whole site: replies, privacy, consent and connections to other IBTools apps.",
+ "description": "Evangelizeit settings for the whole site: replies, privacy and consent.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -11,20 +11,12 @@
   "contact_line",
   "replies_section",
   "first_contact_hours",
-  "hand_over_at_once",
   "privacy_section",
   "keep_friend_days",
   "safe_mode_for_everyone",
   "column_break_consent",
   "consent_text",
-  "consent_version",
-  "connections_section",
-  "connect_people",
-  "people_app",
-  "connect_church_sites",
-  "site_church",
-  "connect_outreach",
-  "connect_church_finder"
+  "consent_version"
  ],
  "fields": [
   {
@@ -46,7 +38,7 @@
    "options": "Eit Page"
   },
   {
-   "description": "A phone number or email address. Friends see it at the bottom of every page, and when an answer cannot be sent. If your church has its own in the church app, friends see that one.",
+   "description": "A phone number or email address. Friends see it at the bottom of every page, and when an answer cannot be sent.",
    "fieldname": "contact_line",
    "fieldtype": "Data",
    "label": "Contact Line for Guests"
@@ -62,13 +54,6 @@
    "fieldname": "first_contact_hours",
    "fieldtype": "Int",
    "label": "Hours to First Contact"
-  },
-  {
-   "default": "0",
-   "description": "Send each reply to the church before the first contact. Spam that passes the form checks then also goes to the church.",
-   "fieldname": "hand_over_at_once",
-   "fieldtype": "Check",
-   "label": "Hand Over as Soon as It Arrives"
   },
   {
    "fieldname": "privacy_section",
@@ -105,63 +90,11 @@
    "fieldtype": "Int",
    "label": "Consent Version",
    "read_only": 1
-  },
-  {
-   "description": "A switch shows while the other app is on this site, or while this site knows a church website. You can always turn it off.",
-   "fieldname": "connections_section",
-   "fieldtype": "Section Break",
-   "label": "Connections"
-  },
-  {
-   "default": "0",
-   "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_people\")",
-   "description": "Replies go to this app, with the friend's name, contact details and message. Reminders for members also reach their phones through it.",
-   "fieldname": "connect_people",
-   "fieldtype": "Check",
-   "label": "Connect the Church App"
-  },
-  {
-   "fieldname": "people_app",
-   "fieldtype": "Data",
-   "hidden": 1,
-   "label": "Church App",
-   "read_only": 1
-  },
-  {
-   "default": "0",
-   "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_church_sites\")",
-   "description": "Replies go to the website of their church, with the friend's name, contact details and message. This counts for every church website that a leader connected.",
-   "fieldname": "connect_church_sites",
-   "fieldtype": "Check",
-   "label": "Connect Church Websites"
-  },
-  {
-   "description": "Replies of members who did not connect their own church go to this church. A leader sets it once. Only a System Manager can change it.",
-   "fieldname": "site_church",
-   "fieldtype": "Data",
-   "label": "Church of This Site",
-   "read_only": 1
-  },
-  {
-   "default": "0",
-   "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_outreach\")",
-   "description": "The Outreach page of Missionsit shows members their own numbers, such as prayers and conversations. No name of a friend goes there.",
-   "fieldname": "connect_outreach",
-   "fieldtype": "Check",
-   "label": "Connect to Missionsit: Outreach"
-  },
-  {
-   "default": "0",
-   "depends_on": "eval:doc.__onload?.switches?.includes(\"connect_church_finder\")",
-   "description": "A friend on a guest page can look for a church near them. Missionsit then gets the place of their phone, and nothing else.",
-   "fieldname": "connect_church_finder",
-   "fieldtype": "Check",
-   "label": "Connect to Missionsit: Church Finder"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 23:54:11.000000",
+ "modified": "2026-12-29 19:08:24.799544",
  "modified_by": "Administrator",
  "module": "Evangelizeit",
  "name": "Eit Settings",

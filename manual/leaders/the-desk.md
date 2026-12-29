@@ -18,7 +18,6 @@ The **Evangelizeit** icon brings you here if you are a System Manager, or if you
 | **Gospel pages** and **Library** | The pages that members share (see [Make a Page](../page-editors/make-a-page.md)). |
 | **Areas** and **Map of areas** | Every area. An area shows on the map after you place its pin in **Location**. |
 | **Do not visit** | Every home that asked for no more visits. **Channel** tells whether they asked at the door or by mail. |
-| **Church websites** | The websites that your church connected (see [Churchit on Its Own Website](../connections/churchit-on-its-own-website.md)). |
 | **Settings** | The choices for the whole site (see [Settings](../page-editors/settings.md)). |
 | **Open the app** | Takes you to `/evangelize`. |
 

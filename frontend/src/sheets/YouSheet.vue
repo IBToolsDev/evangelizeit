@@ -19,9 +19,6 @@
 			</ul>
 			<p class="mt-5 text-base-medium text-ink-gray-6">{{ __("You") }}</p>
 		</template>
-		<p v-if="isMinorMember" class="px-2 pb-2 pt-1 text-p-base text-ink-gray-6">
-			{{ __("Your church says that you are under {0}. The church office can change that.", [boot.member.adult_age]) }}
-		</p>
 		<div class="mt-1 grid gap-1">
 			<Switch
 				:model-value="boot.member.reminders_on"
@@ -68,7 +65,7 @@
 				size="md"
 				padded
 				icon="lucide-eye-off"
-				:disabled="boot.settings.safe_mode_for_everyone || (isMinorMember && !isSafeMode)"
+				:disabled="boot.settings.safe_mode_for_everyone"
 				:label="__('Keep nothing on this phone')"
 				:description="safeModeText"
 				@update:model-value="(value: boolean) => changeSafeMode(value)"
@@ -85,8 +82,6 @@
 				@update:model-value="(value: boolean) => save({ name_on_links: value })"
 			/>
 		</div>
-
-		<ConnectionsList />
 
 		<section v-if="unsentCount || refusedItems.length || otherUsersItems.length" class="mt-5" :aria-label="__('Saved on this phone')">
 			<p class="text-base-medium text-ink-gray-6">{{ __("Saved on this phone") }}</p>
@@ -136,7 +131,7 @@ import { useRouter } from "vue-router";
 
 import { isOffline } from "@/data/api";
 import { boot } from "@/data/boot";
-import { countLostBySafeMode, deleteList, getListFile, isMinorMember, turnOnSafeMode } from "@/data/friends";
+import { countLostBySafeMode, deleteList, getListFile, turnOnSafeMode } from "@/data/friends";
 import { type EditableSettings, isSafeMode, setSettings, signOutOtherDevices } from "@/data/member";
 import { discard, isSending, otherUsersItems, refusedItems, replay, retry, unsentCount } from "@/data/outbox";
 import { phoneFriends } from "@/data/phone";
@@ -144,7 +139,6 @@ import { waitingCount } from "@/data/replies";
 import { signOut } from "@/data/session";
 import { __ } from "@/data/translate";
 import { sendHeldTaps } from "@/data/visits";
-import ConnectionsList from "@/parts/ConnectionsList.vue";
 import FormSheet from "@/parts/FormSheet.vue";
 import { closeSheet, openSheet, sheet, showError } from "@/ui";
 
@@ -159,7 +153,6 @@ const SCHEMES = [
 const reminderTime = computed(() => `${String(boot.member.reminder_hour).padStart(2, "0")}:00`);
 const safeModeText = computed(() => {
 	if (boot.settings.safe_mode_for_everyone) return __("Your church turned this on for everyone.");
-	if (isMinorMember.value && !isSafeMode.value) return __("Under {0}, your list is only on this phone, so this stays off.", [boot.member.adult_age]);
 	return __("Lists load and save only with a signal. Links do not show your name.");
 });
 

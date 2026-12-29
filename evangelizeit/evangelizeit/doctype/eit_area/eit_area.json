@@ -8,7 +8,6 @@
  "field_order": [
   "area_name",
   "town",
-  "church",
   "column_break_team",
   "team",
   "location",
@@ -28,13 +27,6 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Town"
-  },
-  {
-   "description": "The church of the area, from the church connection. Empty on a site with no church.",
-   "fieldname": "church",
-   "fieldtype": "Data",
-   "in_standard_filter": 1,
-   "label": "Church"
   },
   {
    "fieldname": "column_break_team",
@@ -67,7 +59,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-23 23:54:11.000000",
+ "modified": "2026-12-29 19:08:14.765740",
  "modified_by": "Administrator",
  "module": "Evangelizeit",
  "name": "Eit Area",

@@ -8,18 +8,18 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, get_datetime, now_datetime
 
-from evangelizeit import connections
-from evangelizeit.patches.v0_1 import move_connection_data
+from evangelizeit import member
+from evangelizeit.api import follow_up
+from evangelizeit.member import get_person_key
+from evangelizeit.patches.v0_1 import fill_reply_email, remove_app_connections
 from evangelizeit.patches.v0_1 import rename_records_to_evangelizeit as rename_patch
 from evangelizeit.patches.v0_1 import write_the_name_evangelizeit as name_patch
-from evangelizeit.tests.fake_church_site import FakeChurchSite
-from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
-from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, SYSTEM_MANAGER_USER, make_test_users
+from evangelizeit.tests.users import LEADER_USER, MEMBER_A, SYSTEM_MANAGER_USER, make_test_users
 
-GRACE = "grace.example.org"
-# Fields that are gone. Frappe leaves their columns on a site that had them.
-OLD_COLUMNS = ("record",)
+# Only the replies of these tests have it.
+WANTS = "trusted\npray\nvisit"
 
 
 class TestWriteTheNameEvangelizeit(IntegrationTestCase):
@@ -85,105 +85,143 @@ def get_names(doctype: str) -> list[str]:
 	return sorted(frappe.get_all(doctype, {"name": ("like", f"{rename_patch.NEW}%")}, pluck="name"))
 
 
-class TestMoveConnectionData(IntegrationTestCase):
-	@classmethod
-	def setUpClass(cls):
-		super().setUpClass()
-		for column in OLD_COLUMNS:
-			if not frappe.db.has_column("Eit Response", column):
-				change_table(f"add column `{column}` varchar(140)")
-				cls.addClassCleanup(change_table, f"drop column `{column}`")
-
-	def setUp(self):
-		frappe.db.delete("Eit Response")
-
-	def test_the_yes_goes_to_the_party_that_had_it(self):
-		"""One switch was the yes for the app here, or on a site without one for the church websites."""
-		no_app = {"ibt_people_provider": []}
-		for hooks, was_on, expected in (
-			(HOOKS, 1, (1, APP, 0)),
-			(no_app, 1, (0, None, 1)),
-			(HOOKS, 0, (0, None, 0)),
-		):
-			with self.subTest(hooks=hooks, was_on=was_on), use_fake_people(hooks):
-				old = {"connect_people": was_on, "people_app": None, "connect_church_sites": 0}
-				frappe.db.set_single_value("Eit Settings", old)
-				for _run in range(2):
-					move_connection_data.execute()
-
-				new = frappe.db.get_singles_dict("Eit Settings", cast=True)
-				self.assertEqual(
-					(new.connect_people, new.people_app or None, new.connect_church_sites), expected
-				)
-
-	def test_a_reply_names_who_has_it(self):
-		queued = "2026-12-20 10:00:00"
-		cases = (
-			("Sent", f"{GRACE}/CHR-01", f"{GRACE}/CONN-00001", queued, GRACE),
-			("Withdrawn", f"{GRACE}/CHR-01", f"{GRACE}/CONN-00002", queued, GRACE),
-			("Sent", "CHR-01", "CONN-00001", queued, APP),
-			("Queued", f"{GRACE}/CHR-01", None, queued, GRACE),
-			("Failed", f"{GRACE}/CHR-01", None, queued, GRACE),
-			("Withdrawing", f"{GRACE}/CHR-01", None, queued, GRACE),
-			("Failed", f"{GRACE}/CHR-01", None, None, None),
-			("Queued", "CHR-01", None, queued, None),
-			("Waiting", f"{GRACE}/CHR-01", None, None, None),
-		)
-		names = [
-			add_reply(hand_over=hand_over, church=church, record=record, queued_at=queued_at)
-			for hand_over, church, record, queued_at, _record_app in cases
-		]
-		with use_fake_people():
-			for _run in range(2):
-				move_connection_data.execute()
-
-		for name, (hand_over, church, record, _queued_at, record_app) in zip(names, cases, strict=True):
-			with self.subTest(hand_over=hand_over, church=church, record=record):
-				found = frappe.db.get_value("Eit Response", name, ["hand_over", "record_app"])
-				self.assertEqual(found, (hand_over, record_app))
-
+class TestFillReplyEmail(IntegrationTestCase):
 	def test_the_address_of_a_reply_gets_a_field_of_its_own(self):
 		cases = (("maria@example.com", "maria@example.com"), ("+1 555 0100", None), (None, None))
 		names = [add_reply(contact=contact) for contact, _email in cases]
 		for _run in range(2):
-			move_connection_data.execute()
+			fill_reply_email.execute()
 
 		for name, (contact, email) in zip(names, cases, strict=True):
 			with self.subTest(contact=contact):
 				self.assertEqual(frappe.db.get_value("Eit Response", name, "email"), email)
 
-	def test_the_ages_move_to_where_no_login_can_write_them(self):
-		"""The word of a link that lasts is newer, and one that is kept already is the newest."""
+
+class TestRemoveAppConnections(IntegrationTestCase):
+	"""What a site with a connection has left. The patch drops the column, so each test starts with it again."""
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
 		make_test_users()
+
+	def setUp(self):
+		# MariaDB commits at each change of a table, so nothing here rolls back.
+		self.addCleanup(self.clean_up)
+		change_table("add column if not exists `hand_over` varchar(140)")
+
+	def clean_up(self) -> None:
+		frappe.db.delete("Eit Response", {"wants": WANTS})
+		change_table("drop column if exists `hand_over`")
+
+	def test_every_reply_that_waits_for_a_church_goes_back_to_the_leaders(self):
+		long_ago = add_days(now_datetime(), -40)
+		contacted = {"contacted_at": long_ago, "closed_at": long_ago, "reminded_at": long_ago}
+		back, done = "Waiting", "Closed"
 		cases = (
-			# The member's own default, the word of the link, the kept word, and the one that counts.
-			(MEMBER_A, "minor", None, None, "minor"),
-			(MEMBER_B, "adult", "minor", None, "minor"),
-			(LEADER_USER, None, "minor", "adult", "adult"),
-			(SYSTEM_MANAGER_USER, "17", None, None, None),
+			# hand_over, status, outcome, and the status after it
+			("Waiting", "Contacted", "Reached", back),
+			("Queued", "Contacted", "Reached", back),
+			("Sent", "Contacted", "No reply", back),
+			("Failed", "Contacted", "Reached", back),
+			("Failed", "Closed", "No reply", back),
+			("Failed", "Closed", "Not interested", done),
+			("Failed", "Closed", "Wrong contact", done),
+			# The church processed it.
+			("Sent", "Closed", "Reached", "Closed"),
+			# It was always ours.
+			("Not needed", "Contacted", "Reached", "Contacted"),
+			("Not needed", "Closed", "No reply", "Closed"),
 		)
-		with FakeChurchSite() as church:
-			for user, default, linked, _kept, _counts in cases:
-				church.link(user, age=linked)
-				frappe.defaults.set_user_default("eit_age", default, user)
+		names = [
+			add_reply(hand_over=hand_over, status=status, outcome=outcome, result_note="Kind", **contacted)
+			for hand_over, status, outcome, _after in cases
+		]
+		is_open = {"due_at": long_ago, "reminded_at": long_ago}
+		open_names = [
+			add_reply(hand_over="Waiting", status="Waiting", **is_open),
+			add_reply(hand_over="Queued", status="Assigned", helper=MEMBER_A, **is_open),
+		]
+		blanked = add_reply(hand_over="Sent", status="Contacted", first_name=None, **contacted)
 
-			connections.forget_church()
-			for user, _default, _linked, kept, _counts in cases:
-				connections.keep_last(user, kept)
+		for _run in range(2):
+			remove_app_connections.execute()
 
-			for _run in range(2):
-				move_connection_data.execute()
+		fields = ["status", "closed_at", "outcome", "result_note", "contacted_at"]
+		for name, (hand_over, status, outcome, after) in zip(names, cases, strict=True):
+			with self.subTest(hand_over=hand_over, status=status, outcome=outcome):
+				reply = frappe.db.get_value("Eit Response", name, fields, as_dict=True)
+				self.assertEqual(reply.status, after)
+				self.assertEqual((reply.outcome, reply.result_note), (outcome, "Kind"))
+				self.assertEqual(reply.contacted_at, get_datetime(str(long_ago)))
+				if after == back:
+					self.assertIsNone(reply.closed_at)
+				elif hand_over == "Failed":
+					# So its details stay for 30 days more.
+					self.assertGreater(reply.closed_at, add_days(now_datetime(), -1))
 
-		for user, *_words, counts in cases:
-			with self.subTest(user=user):
-				self.assertEqual(connections.keep_last(user, None), counts)
+		helpers = [frappe.db.get_value("Eit Response", name, ["status", "helper"]) for name in open_names]
+		self.assertEqual(helpers, [("Waiting", None), ("Assigned", MEMBER_A)])
+		self.assertEqual(frappe.db.get_value("Eit Response", blanked, "status"), "Contacted")
 
-		self.assertFalse(frappe.db.exists("DefaultValue", {"defkey": "eit_age"}))
+		with self.set_user(LEADER_USER):
+			waiting = [
+				reply for reply in follow_up.get_follow_up()["replies"] if reply["status"] == "Waiting"
+			]
+			self.assertLessEqual({*names[:5], open_names[0]}, {reply["name"] for reply in waiting})
+			# The leaders can work it again, also with the same outcome as before.
+			follow_up.assign(names[0], get_person_key(LEADER_USER))
+			follow_up.close(names[0], "Reached", "Coming on Sunday")
+		reply = frappe.db.get_value("Eit Response", names[0], ["status", "result_note"])
+		self.assertEqual(reply, ("Contacted", "Coming on Sunday"))
 
-	def test_a_withdrawal_that_nobody_can_get_is_over(self):
-		name = add_reply(hand_over="Withdrawing", church="CHR-01", record=None, queued_at="2026-12-20")
-		move_connection_data.execute()
-		self.assertEqual(frappe.db.get_value("Eit Response", name, "hand_over"), "Withdrawn")
+	def test_what_the_connections_kept_is_gone(self):
+		table = "Eit Church Site"
+		frappe.db.sql_ddl(f"create table if not exists `tab{table}` (name varchar(140) primary key)")
+		secret = ("Eit Church Link", "test-link", "facts_token", "secret", 1)
+		frappe.db.sql(
+			"insert into `__Auth` (doctype, name, fieldname, `password`, encrypted) values (%s, %s, %s, %s, %s)",
+			secret,
+		)
+		for parent, key in (
+			("eit_church_ages", MEMBER_A),
+			(MEMBER_A, "eit_age"),
+			(MEMBER_A, "eit_connect_hidden_until"),
+			(MEMBER_A, member.SAFE_MODE),
+		):
+			frappe.defaults.set_default(key, "1", parent)
+		for field in ("connect_people", "people_app", "hand_over_at_once"):
+			frappe.db.sql(
+				"insert into tabSingles (doctype, field, value) values ('Eit Settings', %s, '1')", field
+			)
+		hours = frappe.db.get_single_value("Eit Settings", "first_contact_hours")
+
+		for _run in range(2):
+			remove_app_connections.execute()
+
+		for doctype, columns in remove_app_connections.COLUMNS.items():
+			self.assertFalse({*columns} & {*frappe.db.get_table_columns(doctype)})
+		self.assertFalse(frappe.db.sql(f"show tables like 'tab{table}%%'"))
+		self.assertFalse(frappe.db.sql("select 1 from `__Auth` where doctype = %s", secret[0]))
+		self.assertFalse(frappe.db.exists("DefaultValue", {"parent": "eit_church_ages"}))
+		kept = frappe.get_all(
+			"DefaultValue", {"parent": MEMBER_A, "defkey": ("like", "eit_%")}, pluck="defkey"
+		)
+		self.assertIn(member.SAFE_MODE, kept)
+		self.assertFalse({"eit_age", "eit_connect_hidden_until"} & {*kept})
+		settings = frappe.db.get_singles_dict("Eit Settings")
+		self.assertFalse({*settings} & {*remove_app_connections.SETTINGS_FIELDS})
+		self.assertEqual(frappe.db.get_single_value("Eit Settings", "first_contact_hours"), hours)
+		member.set_value(MEMBER_A, member.SAFE_MODE, None)
+
+	def test_a_site_that_never_had_a_connection_stays_as_it_is(self):
+		change_table("drop column `hand_over`")
+		name = add_reply(status="Contacted", outcome="Reached", closed_at=now_datetime())
+		before = frappe.get_all("Eit Response", {"name": name}, ["*"])
+
+		remove_app_connections.execute()
+
+		self.assertEqual(frappe.get_all("Eit Response", {"name": name}, ["*"]), before)
 
 
 def change_table(change: str) -> None:
@@ -191,9 +229,10 @@ def change_table(change: str) -> None:
 	frappe.clear_cache(doctype="Eit Response")
 
 
-def add_reply(**values) -> str:
-	"""A row as it was, with a column that the doctype no longer has."""
+def add_reply(**given) -> str:
+	"""A row as it was, also with a column that the doctype no longer has."""
 	reply = frappe.qb.DocType("Eit Response")
-	values["name"] = str(uuid.uuid4())
+	values = {"name": str(uuid.uuid4()), "first_name": "Maria", "wants": WANTS}
+	values |= {"creation": now_datetime(), "modified": now_datetime()} | given
 	frappe.qb.into(reply).columns(*values).insert(*values.values()).run()
 	return values["name"]

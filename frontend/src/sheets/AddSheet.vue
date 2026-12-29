@@ -7,11 +7,7 @@
 			<Chip v-for="relation in RELATIONS" :key="relation.key" :pressed="howKnown === relation.key" @click="howKnown = relation.key">{{ relation.label }}</Chip>
 		</div>
 		<p class="mt-5 flex items-start gap-2.5 text-p-base text-ink-gray-6">
-			<span :class="isMinorMember ? 'lucide-smartphone' : 'lucide-lock'" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />{{
-				isMinorMember
-					? __("Under {0}, your list stays on this phone only.", [boot.member.adult_age])
-					: __("Your list is private. You can remove anyone at any time.")
-			}}
+			<span class="lucide-lock mt-0.5 size-4 shrink-0" aria-hidden="true" />{{ __("Your list is private. You can remove anyone at any time.") }}
 		</p>
 		<template #actions>
 			<Button size="lg" variant="solid" class="min-h-12 w-full text-lg-medium" :label="__('Add to my list')" :disabled="!canAdd" @click="add()" />
@@ -23,8 +19,7 @@
 import { Button, TextInput } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
-import { boot } from "@/data/boot";
-import { NOT_A_FIRST_NAME, addFriend, isMinorMember } from "@/data/friends";
+import { NOT_A_FIRST_NAME, addFriend } from "@/data/friends";
 import { __ } from "@/data/translate";
 import Chip from "@/parts/Chip.vue";
 import FormSheet from "@/parts/FormSheet.vue";

@@ -55,7 +55,7 @@ export interface Friend {
 	keep_until: string;
 	next_step: string | null;
 	next_on: string | null;
-	/** Kept on this phone only: the member is under the adult age, or was when they added the person. */
+	/** Kept on this phone only, as an earlier version of the app did for some members. */
 	is_phone_only: boolean;
 	/** What the member sees after "Ask the church to help", or null before. */
 	help_status: string | null;
@@ -86,14 +86,11 @@ export const isListAway = ref(false);
 /** The day that the screens show, as YYYY-MM-DD. It moves on when the app comes back the next day. */
 export const today = ref(dayjs().format("YYYY-MM-DD"));
 
-/** A member under the adult age keeps the whole list on this phone. */
-export const isMinorMember = computed(() => boot.member?.age === "minor");
-
 /** The member's list, newest first: the server's copy with the changes that wait, and the phone's own. */
 export const friends = reactive<Friend[]>([]);
 
 const rows = computed(() => {
-	const fromServer = isMinorMember.value ? [] : waitingItems.value.reduce(applyItem, serverRows.value);
+	const fromServer = waitingItems.value.reduce(applyItem, serverRows.value);
 	return [...phoneFriends.value, ...fromServer].sort((a, b) => b.creation.localeCompare(a.creation));
 });
 
@@ -148,14 +145,7 @@ export async function addFriend(firstName: string, howKnown: string): Promise<{ 
 		throw new ApiError(__("Write only a first name, with no email address or number."), 0, "ValidationError");
 	}
 	const how_known = howKnown || __("A friend");
-	if (!isMinorMember.value) {
-		return insert("Eit Friend", { first_name, how_known, on_prayer_list: 1 }, __("Add {0}", [first_name]));
-	}
-
-	refusePhoneOnlyInSafeMode();
-	const row = { ...emptyRow(newUuid(), today.value), first_name, how_known };
-	await savePhoneFriends([...phoneFriends.value, row]);
-	return { name: row.name, state: "sent" };
+	return insert("Eit Friend", { first_name, how_known, on_prayer_list: 1 }, __("Add {0}", [first_name]));
 }
 
 /** Change a person's name, how the member knows them, their verse or their place on the prayer list. */
@@ -213,7 +203,7 @@ export function noteHelp(friend: Friend, changes: Partial<Pick<FriendRow, "link_
 
 /** True for a record that never leaves this phone. */
 export function isPhoneOnly(friend: string | null): boolean {
-	return isMinorMember.value || phoneFriends.value.some((row) => row.name === friend);
+	return phoneFriends.value.some((row) => row.name === friend);
 }
 
 /** A log as the member writes it. */
@@ -230,7 +220,6 @@ export async function saveLog(log: NewLog, label: string): Promise<SaveState> {
 	const name = newUuid();
 	const occurred_at = dayjs().format("YYYY-MM-DD HH:mm:ss");
 	if (isPhoneOnly(log.friend)) {
-		refusePhoneOnlyInSafeMode();
 		const day = occurred_at.slice(0, 10);
 		const touched = phoneFriends.value.map((row) => (row.name === log.friend ? touch(row, day, log.kind === "Prayed") : row));
 		await savePhoneFriends(touched);
@@ -257,7 +246,7 @@ export async function loadFriends(): Promise<void> {
 	await removeExpiredPhoneFriends();
 	if (!isSafeMode.value) serverRows.value = (await read<FriendRow[]>("copy")) ?? [];
 	const hasCopy = serverRows.value.length > 0;
-	if (hasCopy || isMinorMember.value) isLoading.value = false;
+	if (hasCopy) isLoading.value = false;
 	await refreshFriends();
 	isLoading.value = false;
 }
@@ -269,7 +258,6 @@ function applyWaitingSettings(): void {
 
 /** Ask the server for the list again. With no signal, the copy stays. */
 export async function refreshFriends(): Promise<void> {
-	if (isMinorMember.value) return;
 	try {
 		for (let attempt = 0; attempt < 3; attempt++) {
 			const before = changes;
@@ -282,7 +270,7 @@ export async function refreshFriends(): Promise<void> {
 		}
 	} catch (error) {
 		if (!(error instanceof ApiError)) throw error;
-		isListAway.value = !serverRows.value.length && !isMinorMember.value;
+		isListAway.value = !serverRows.value.length;
 	}
 }
 
@@ -314,7 +302,7 @@ export function countLostBySafeMode(): number {
 
 /** Delete the whole list, on the server and on this phone. */
 export async function deleteList(): Promise<void> {
-	if (hasServerList()) await call(`${FRIEND_API}.delete_my_list`);
+	await call(`${FRIEND_API}.delete_my_list`);
 	await discardPrivate(LIST_DOCTYPES);
 	phoneFriends.value = [];
 	phoneLogs.value = [];
@@ -325,9 +313,7 @@ export async function deleteList(): Promise<void> {
 
 /** The whole list as a spreadsheet (CSV): the friends, what happened and the notes. */
 export async function getListFile(): Promise<Blob> {
-	const server = hasServerList()
-		? await call<{ friends: FriendRow[]; logs: LogRow[] }>(`${FRIEND_API}.get_my_list`, {}, "GET")
-		: { friends: [] as FriendRow[], logs: [] as LogRow[] };
+	const server = await call<{ friends: FriendRow[]; logs: LogRow[] }>(`${FRIEND_API}.get_my_list`, {}, "GET");
 	const people = [...phoneFriends.value, ...server.friends];
 	const logs: LogRow[] = [...phoneLogs.value, ...server.logs];
 	const names = new Map(people.map((row) => [row.name, row]));
@@ -341,14 +327,6 @@ export async function getListFile(): Promise<Blob> {
 	const text = [header, ...lines].map((line) => line.map(toCell).join(",")).join("\r\n");
 	// The byte order mark makes spreadsheet apps read the accents.
 	return new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" });
-}
-
-/**
- * A member under the adult age can still have friends on the server from before the church knew the age, so ask for
- * them with a signal. With none, the phone's own list is all that there is to act on.
- */
-function hasServerList(): boolean {
-	return !isMinorMember.value || !isOffline.value;
 }
 
 /** A CSV cell. A leading =, +, - or @ would run as a formula in a spreadsheet. */
@@ -470,17 +448,7 @@ function getHash(text: string): number {
 async function setServerRows(list: FriendRow[]): Promise<void> {
 	serverRows.value = list;
 	changes += 1;
-	if (!isSafeMode.value && !isMinorMember.value) await write("copy", list);
-}
-
-/** Refuse a record that would stay only on this phone while safe mode keeps nothing on it. */
-function refusePhoneOnlyInSafeMode(): void {
-	if (!isSafeMode.value) return;
-	throw new ApiError(
-		__("This would be kept on this phone only, and Keep nothing on this phone is on, so it cannot be saved."),
-		0,
-		"ValidationError",
-	);
+	if (!isSafeMode.value) await write("copy", list);
 }
 
 async function removeExpiredPhoneFriends(): Promise<void> {

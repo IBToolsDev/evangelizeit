@@ -9,7 +9,7 @@ The guest page (www/g.py) and Present in the member app use the same words, in t
 import frappe
 from frappe import _
 
-from evangelizeit import connections, member
+from evangelizeit import member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import is_safe_mode
 
 # The picture of each answer, in the order that the form shows them.
@@ -33,18 +33,9 @@ def get_sharer(key: str | None) -> str | None:
 	return user
 
 
-def has_name_on_links(user: str) -> bool:
-	"""The member's own choice. Until they choose, the name shows unless they are under the adult age."""
-	choice = member.get_value(user, member.NAME_ON_LINKS)
-	if choice:
-		return choice == "1"
-
-	return connections.get_age_status(user) != member.MINOR
-
-
 def get_sharer_name(user: str | None) -> str:
 	"""The member's first name, or "" when the member keeps it off links or uses safe mode."""
-	if not user or is_safe_mode(user) or not has_name_on_links(user):
+	if not user or is_safe_mode(user) or not member.get_settings(user)["name_on_links"]:
 		return ""
 
 	return member.get_first_name(user)
@@ -61,7 +52,7 @@ def get_consent_wording(language: str) -> str:
 	return f"{get_consent(language)} [{language}, {version}]"
 
 
-def get_words(language: str, adult_age: int, sharer_name: str = "", church_title: str = "") -> dict:
+def get_words(language: str, sharer_name: str = "", church_title: str = "") -> dict:
 	"""The words around a page and in its reply form."""
 	return {
 		"ask": _("Would you like to tell us?", lang=language),
@@ -79,11 +70,11 @@ def get_words(language: str, adult_age: int, sharer_name: str = "", church_title
 		"address": _("Where can we visit you?", lang=language),
 		"address_hint": _("Your address, or a place to meet", lang=language),
 		"message": _("Anything you want to say (optional)", lang=language),
-		"minor": _("Under {0}?", lang=language).format(adult_age),
+		"minor": _("Under {0}?", lang=language).format(member.ADULT_AGE),
 		"minor_hint": _(
 			"It's a good idea to talk with a parent or guardian first. You can give their phone number instead of yours. The church will see that you are under {0}.",
 			lang=language,
-		).format(adult_age),
+		).format(member.ADULT_AGE),
 		"news": _("Also send me news from {0}", lang=language).format(church_title)
 		if church_title
 		else _("Also send me news from the church", lang=language),

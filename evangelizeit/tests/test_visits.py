@@ -16,12 +16,11 @@ from evangelizeit.evangelizeit.doctype.eit_area.eit_area import get_door_key, ge
 from evangelizeit.evangelizeit.doctype.eit_do_not_visit.eit_do_not_visit import get_door_record_name
 from evangelizeit.member import get_person_key
 from evangelizeit.roles import LEADER
-from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import (
 	LEADER_USER,
 	MEMBER_A,
 	MEMBER_B,
-	NORTH_LEADER,
+	OTHER_LEADER,
 	SYSTEM_MANAGER_USER,
 	get_person_keys,
 	make_test_users,
@@ -329,115 +328,37 @@ class TestWhoSeesWhat(VisitsCase):
 				call()
 
 
-class TestSeveralChurches(VisitsCase):
-	"""Lydia leads Test Church and Nora leads Test North. Anna is of the first church, Ben of the second."""
-
-	@classmethod
-	def setUpClass(cls):
-		super().setUpClass()
-		make_user(NORTH_LEADER, "Nora", (LEADER,))
-
-	def setUp(self):
-		super().setUp()
-		people = {LEADER_USER: "TEST-01", MEMBER_A: "TEST-01", NORTH_LEADER: "TEST-02", MEMBER_B: "TEST-02"}
-		leaders = {LEADER_USER: ["TEST-01"], NORTH_LEADER: ["TEST-02"]}
-		self.enterContext(use_fake_people(member_churches=people, leader_churches=leaders))
-
-	def test_a_leader_works_the_areas_of_their_own_church(self):
+class TestLeaders(VisitsCase):
+	def test_every_leader_works_every_area(self):
+		make_user(OTHER_LEADER, "Nora", (LEADER,))
 		street = "Test Cedar Street"
-		area = make_area(street, self.team, church="TEST-01")
-		knock(area, street, 1, "Do not visit")
+		area = make_area(street, self.team)
+
+		frappe.set_user(OTHER_LEADER)
+
 		self.assertIn(area, [row["name"] for row in visits.get_areas()])
-
-		frappe.set_user(NORTH_LEADER)
-
-		self.assertNotIn(area, [row["name"] for row in visits.get_areas()])
-		self.assertNotIn(area, frappe.get_list("Eit Area", pluck="name", limit=0))
-		self.assertEqual(frappe.get_list("Eit Door Visit", filters={"area": area}), [])
-		doc = frappe.get_doc("Eit Area", area)
-		doc.church = "TEST-02"
-		calls = (
-			lambda: visits.get_area(area),
-			lambda: visits.get_area_form(area),
-			lambda: visits.save_area("Mine", TOWN, [], area=area, church="TEST-02"),
-			lambda: doc.save(),
-			lambda: visits.assign_area(area, get_person_keys(MEMBER_A), today()),
-			lambda: visits.delete_area(area),
-			lambda: knock(area, street, 3, "No answer"),
-		)
-		for call in calls:
-			with self.assertRaises(frappe.PermissionError):
-				call()
-
-		# It holds for every team of every church.
-		self.assertEqual(len(get_listed_refusals(street)), 1)
+		visits.save_area("Cedar", TOWN, [{"street": street, "extra_numbers": "1"}], area=area)
+		knock(area, street, 1, "Talked")
+		self.assertEqual(get_door(area, 1)["outcome"], "Talked")
 
 	def test_a_refused_area_says_why(self):
-		area = make_area("Test Rowan Street", self.team, church="TEST-01")
-		frappe.set_user(NORTH_LEADER)
+		area = make_area("Test Rowan Street", self.team)
+		frappe.set_user(OUTSIDER)
 		frappe.clear_messages()
 
 		with self.assertRaises(frappe.PermissionError):
 			visits.get_area(area)
 
 		# The app shows the first message.
-		self.assertIn("another church or team", frappe.get_message_log()[0].message)
+		self.assertIn("another team", frappe.get_message_log()[0].message)
 
-	def test_a_leader_in_a_team_of_another_church_only_walks_its_area(self):
-		area = make_area("Test Aspen Street", self.team, church="TEST-01")
-		frappe.set_user("Administrator")
-		visits.save_team(self.team, get_person_keys(MEMBER_A, NORTH_LEADER))
-
-		frappe.set_user(NORTH_LEADER)
-
-		knock(area, "Test Aspen Street", 1, "Talked")
-		self.assertEqual(get_door(area, 1)["outcome"], "Talked")
-		self.assertNotIn(area, [row["name"] for row in visits.get_areas()])
-		with self.assertRaises(frappe.PermissionError):
-			visits.get_area_form(area)
-
-	def test_an_area_with_no_church_is_for_every_leader_and_only_a_system_manager_makes_one(self):
-		with self.assertRaises(frappe.ValidationError):
-			make_area("Test Linden Street", self.team)
-
-		frappe.set_user(SYSTEM_MANAGER_USER)
-		area = make_area("Test Linden Street", self.team)
-
-		for leader in (LEADER_USER, NORTH_LEADER):
-			frappe.set_user(leader)
-			self.assertIn(area, [row["name"] for row in visits.get_areas()])
-			visits.save_area(
-				"Linden", TOWN, [{"street": "Test Linden Street", "extra_numbers": "1"}], area=area
-			)
-
-	def test_a_leader_chooses_from_their_own_church(self):
+	def test_a_leader_chooses_from_every_team_and_member(self):
 		form = visits.get_area_form()
 
-		self.assertTrue(form["needs_church"])
-		self.assertEqual([church["church"] for church in form["churches"]], ["TEST-01"])
+		self.assertLessEqual({self.team, self.other_team}, {team["name"] for team in form["teams"]})
 		people = {person["user"] for person in form["people"]}
-		self.assertIn(get_person_key(MEMBER_A), people)
-		self.assertNotIn(get_person_key(MEMBER_B), people)
-		teams = {team["name"] for team in form["teams"]}
-		self.assertIn(self.team, teams)
-		self.assertNotIn(self.other_team, teams)
-
-		with self.assertRaises(frappe.PermissionError):
-			make_area("Test Olive Street", self.team, church="TEST-02")
-		with self.assertRaises(frappe.PermissionError):
-			visits.save_team(self.other_team, get_person_keys(MEMBER_A))
-		with self.assertRaises(frappe.ValidationError):
-			visits.save_team(self.team, get_person_keys(MEMBER_A, MEMBER_B))
-
-	def test_a_team_of_two_churches_shows_everyone_in_it(self):
-		frappe.set_user("Administrator")
-		team = make_team([MEMBER_A, MEMBER_B])
-
-		frappe.set_user(LEADER_USER)
-		form = visits.get_area_form()
-
-		self.assertIn({"name": team, "members": get_person_keys(MEMBER_A, MEMBER_B)}, form["teams"])
-		self.assertIn(get_person_key(MEMBER_B), [person["user"] for person in form["people"]])
+		self.assertLessEqual({*get_person_keys(MEMBER_A, MEMBER_B)}, people)
+		self.assertNotIn(get_person_key("Administrator"), people)
 
 
 class TestMyVisits(VisitsCase):

@@ -16,8 +16,6 @@ from frappe import _
 from frappe.permissions import has_permission
 from frappe.utils import add_days, cint, get_system_timezone, getdate, today
 
-from evangelizeit import connections
-from evangelizeit.api.follow_up import is_in_church
 from evangelizeit.evangelizeit.doctype.eit_area.eit_area import (
 	get_refused_keys,
 	get_street_doors,
@@ -81,7 +79,7 @@ def get_checked_area(area: str, permission_type: str):
 	"""The area, or a refusal in words that a member understands, which Frappe's own check does not have."""
 	doc = frappe.get_doc("Eit Area", area)
 	if not has_permission("Eit Area", permission_type, doc, print_logs=False):
-		message = _("You cannot open this area. It belongs to another church or team.")
+		message = _("You cannot open this area. It belongs to another team.")
 		frappe.throw(message, frappe.PermissionError)
 
 	return doc
@@ -109,7 +107,6 @@ def get_pack(area, assignment: dict | None = None) -> dict:
 		"name": area.name,
 		"area_name": area.area_name,
 		"town": area.town or "",
-		"church_title": connections.get_church_title(area.church),
 		"since": to_utc(datetime.combine(getdate(since), datetime.min.time())),
 		"assignment": assignment,
 		"streets": [get_street(area, row, latest, refused, flagged) for row in area.streets],
@@ -243,7 +240,6 @@ def get_areas() -> list[dict]:
 				"area_name": area.area_name,
 				"town": area.town or "",
 				"team": area.team or "",
-				"church_title": connections.get_church_title(area.church),
 				"doors": len(area.get_doors()),
 				"next_on": min(days, default=None),
 			}
@@ -254,14 +250,12 @@ def get_areas() -> list[dict]:
 
 @frappe.whitelist(methods=["GET"])
 def get_area_form(area: str | None = None) -> dict:
-	"""What the area editor shows: the area, the churches, the teams and the people who can join a team."""
+	"""What the area editor shows: the area, the teams and the people who can join a team."""
 	check_leader()
 	doc = get_checked_area(area, "write") if area else None
-	teams, people = get_choices(doc and doc.team)
+	teams, people = get_choices()
 	return {
 		"area": doc and get_form_values(doc),
-		"churches": get_church_options(doc),
-		"needs_church": connections.get_leader_churches(frappe.session.user) is not None,
 		"teams": [
 			{"name": team, "members": [*map(get_person_key, members)]} for team, members in teams.items()
 		],
@@ -271,24 +265,17 @@ def get_area_form(area: str | None = None) -> dict:
 	}
 
 
-def get_choices(chosen_team: str | None = None) -> tuple[dict[str, list[str]], list[str]]:
-	"""The teams with their members, and the people, that the leader can choose from.
-
-	A leader of some churches gets the people of those churches, the teams that one of them is in, and the
-	team that the area has now. The others in such a team can be chosen too, also Administrator.
-	"""
+def get_choices() -> tuple[dict[str, list[str]], list[str]]:
+	"""The teams with their members, and the people, that the leader can choose from. Administrator only when
+	in a team already."""
 	filters = {"enabled": 1, "name": ("!=", "Guest")}
 	users = frappe.get_all("User", filters, pluck="name", order_by="full_name asc")
 	enabled = set(users)
-	churches = connections.get_leader_churches(frappe.session.user)
-	own = {user for user in users if churches is None or is_in_church(user, churches)} - {"Administrator"}
-	teams = {}
-	for team in frappe.get_all("User Group", pluck="name", order_by="name asc"):
-		members = [user for user in get_team_members(team) if user in enabled]
-		if churches is None or team == chosen_team or own.intersection(members):
-			teams[team] = members
-
-	known = own.union(*teams.values())
+	teams = {
+		team: [user for user in get_team_members(team) if user in enabled]
+		for team in frappe.get_all("User Group", pluck="name", order_by="name asc")
+	}
+	known = (enabled - {"Administrator"}).union(*teams.values())
 	return teams, [user for user in users if user in known]
 
 
@@ -298,7 +285,6 @@ def get_form_values(area) -> dict:
 		"name": area.name,
 		"area_name": area.area_name,
 		"town": area.town or "",
-		"church": area.church or "",
 		"team": area.team or "",
 		"streets": [{field: row.get(field) for field in STREET_FIELDS} for row in area.streets],
 		"assignment": {
@@ -311,26 +297,12 @@ def get_form_values(area) -> dict:
 	}
 
 
-def get_church_options(area) -> list[dict]:
-	"""The churches that the leader may pick, and the church that the area has now."""
-	churches = connections.get_churches(frappe.session.user)
-	options = [
-		{"church": row["church"], "title": row["title"], "site": row["site"] or ""} for row in churches
-	]
-	if area and area.church and all(option["church"] != area.church for option in options):
-		title = connections.get_church_title(area.church) or area.church
-		options.append({"church": area.church, "title": title, "site": ""})
-
-	return options
-
-
 @frappe.whitelist(methods=["POST"])
 def save_area(
 	area_name: str,
 	town: str,
 	streets: list[dict],
 	area: str | None = None,
-	church: str | None = None,
 	team: str | None = None,
 ) -> str:
 	"""Make or change an area. The order of the streets is the order of the walk."""
@@ -339,7 +311,7 @@ def save_area(
 	if not town.strip():
 		frappe.throw(_("Add the town, so that Do not visit also holds in other areas with this street."))
 
-	doc.update({"area_name": area_name, "town": town, "church": church or None, "team": team or None})
+	doc.update({"area_name": area_name, "town": town, "team": team or None})
 	rows = {row.name: row for row in doc.streets}
 	doc.set("streets", [])
 	for street in streets:

@@ -6,7 +6,6 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, today
 
 from evangelizeit.private import PrivateRecordError
-from evangelizeit.tests.fake_people import use_fake_people
 from evangelizeit.tests.users import MEMBER_A, make_test_users
 
 
@@ -81,11 +80,3 @@ class IntegrationTestEitLog(IntegrationTestCase):
 
 		with self.assertRaises(PrivateRecordError):
 			log.save(ignore_permissions=True)
-
-	def test_a_member_under_18_sends_no_log(self):
-		with (
-			use_fake_people(ages={MEMBER_A: "minor"}),
-			self.set_user(MEMBER_A),
-			self.assertRaises(PrivateRecordError),
-		):
-			add_log("Talked")

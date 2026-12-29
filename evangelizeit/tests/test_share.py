@@ -16,14 +16,12 @@ from frappe.utils.error import get_error_metadata
 from frappe.utils.verified_command import get_signed_params
 from frappe.website.serve import get_response
 
-from evangelizeit import connections, member, sharing
+from evangelizeit import member, sharing
 from evangelizeit.api import guest, pages
 from evangelizeit.api.boot import get_member
 from evangelizeit.evangelizeit.doctype.eit_page.eit_page import insert_starter_pages
 from evangelizeit.evangelizeit.doctype.eit_response.eit_response import EitResponse
 from evangelizeit.evangelizeit.doctype.eit_settings.eit_settings import CONSENT_TEXT
-from evangelizeit.tests.fake_church_site import FakeChurchSite
-from evangelizeit.tests.fake_people import APP, HOOKS, use_fake_people
 from evangelizeit.tests.transactions import use_savepoints
 from evangelizeit.tests.users import LEADER_USER, MEMBER_A, MEMBER_B, make_test_users
 
@@ -90,7 +88,7 @@ class ShareTestCase(IntegrationTestCase):
 		)
 		member.set_value(MEMBER_A, member.SHARE_KEY, KEY)
 		member.set_settings(MEMBER_A, safe_mode=False, name_on_links=True)
-		# A reply is saved before the church app hears of it.
+		# A reply is saved before the sharer gets it.
 		self.enterContext(use_savepoints())
 
 	def open(self, path: str, user: str = "Guest", **params) -> str:
@@ -164,27 +162,10 @@ class TestGuestPage(ShareTestCase):
 				self.assertNotIn("Shared by", html)
 				self.assertNotIn("Your friend", html)
 
-	def test_until_a_member_chooses_the_name_shows_unless_they_are_under_the_adult_age(self):
+	def test_until_a_member_chooses_the_name_shows(self):
 		member.set_value(MEMBER_A, member.NAME_ON_LINKS, None)
-		for age, is_shown in (("adult", True), ("minor", False), (None, True)):
-			with self.subTest(age=age), use_fake_people(ages={MEMBER_A: age}):
-				self.assertEqual(get_member(MEMBER_A)["name_on_links"], is_shown)
-				self.assertEqual("Shared by Anna" in self.open("/g/romans-road", k=KEY), is_shown)
-
-	def test_a_member_under_18_can_turn_the_name_on(self):
-		with use_fake_people(ages={MEMBER_A: "minor"}):
-			member.set_settings(MEMBER_A, name_on_links=True)
-			self.assertTrue(get_member(MEMBER_A)["name_on_links"])
-			self.assertIn("Shared by Anna", self.open("/g/romans-road", k=KEY))
-
-	def test_the_box_is_ticked_for_somebody_whom_the_church_counts_as_a_minor(self):
-		"""Only for the person who opens the page. Nothing asks the church app about a guest."""
-		minors = {MEMBER_A: "minor", "Guest": "minor"}
-		for user, is_ticked in ((MEMBER_A, True), (MEMBER_B, False), ("Guest", False)):
-			for path in ("/g/romans-road", "/g/yes"):
-				with self.subTest(user=user, path=path), use_fake_people(ages=minors):
-					box = re.search(r'<input[^>]*name="is_minor"[^>]*>', self.open(path, user=user, k=KEY))[0]
-					self.assertEqual("checked" in box, is_ticked)
+		self.assertTrue(get_member(MEMBER_A)["name_on_links"])
+		self.assertIn("Shared by Anna", self.open("/g/romans-road", k=KEY))
 
 	def test_after_new_link_the_old_link_has_no_sharer(self):
 		self.assertEqual(sharing.get_sharer(KEY), MEMBER_A)
@@ -229,28 +210,10 @@ class TestGuestPage(ShareTestCase):
 		frappe.db.set_value("Eit Page", {"name": ("like", "romans-road%")}, "is_published", 0)
 		self.assertIn("This page is no longer shared", self.open("/g/romans-road"))
 
-	def test_a_page_names_no_church_that_is_not_public(self):
-		"""Not above the page, beside the consent text, after the answer, or at the end."""
-		paths = ("/g/romans-road", "/g/reality", "/g/all-of-grace", "/g/all-of-grace/1", "/g/yes")
-		for church, name in (("TEST-01", "Test Church"), ("TEST-02", "Test Ministry")):
-			with self.subTest(church=church), use_fake_people(member_churches={MEMBER_A: church}):
-				for path in paths:
-					html = self.open(path, k=KEY)
-					self.assertIn(name, html)
-					self.assertNotIn("Test North", html)
-				self.assertNotIn("Test North", self.open("/g/no-such-page", k=KEY))
-
-				with self.set_user(MEMBER_A):
-					self.assertEqual(pages.get_share_tab()["church"]["name"], name)
-
-	def test_text_from_a_church_on_another_site_is_escaped(self):
-		self.enterContext(self.patch_hooks({"ibt_people_provider": []}))
-
-		with FakeChurchSite(
-			churches=[("CHR-01", "<b>Grace</b>")], contact_lines={"CHR-01": "<img src=x>"}
-		) as church:
-			church.link(MEMBER_A)
-			html = self.open("/g/romans-road", k=KEY)
+	def test_text_from_the_settings_is_escaped(self):
+		values = {"ministry_name": "<b>Grace</b>", "contact_line": "<img src=x>"}
+		frappe.db.set_single_value("Eit Settings", values)
+		html = self.open("/g/romans-road", k=KEY)
 		self.assertIn("&lt;b&gt;Grace&lt;/b&gt;", html)
 		self.assertNotIn("<b>Grace</b>", html)
 		self.assertNotIn("<img src=x>", html)
@@ -305,17 +268,17 @@ class TestReplyForm(ShareTestCase):
 			self.assertRaises(frappe.QueryDeadlockError, send)
 		self.assertEqual(frappe.db.count("Eit Response"), 0)
 
-	def test_a_reply_is_saved_before_anything_is_asked(self):
+	def test_a_reply_is_saved_before_it_goes_to_the_sharer(self):
 		"""The leaders have it, whatever happens after that. The friend sees nothing of a fault."""
 
-		def break_down(user):
-			frappe.msgprint("The church app broke.")
+		def break_down(reply):
+			frappe.msgprint("The assignment broke.")
 			raise frappe.QueryDeadlockError
 
 		form = make_form()
 		with (
-			patch.object(connections, "get_member_church", side_effect=break_down) as get_church,
-			patch.object(connections, "log_fault") as log_fault,
+			patch.object(EitResponse, "choose_helper", autospec=True, side_effect=break_down) as choose,
+			patch.object(guest, "log_fault") as log_fault,
 			self.set_user("Guest"),
 		):
 			for _tap in range(2):
@@ -323,21 +286,24 @@ class TestReplyForm(ShareTestCase):
 				self.assertEqual(frappe.local.message_log, [])
 
 		reply = frappe.get_doc("Eit Response", form["reference"])
-		self.assertEqual((reply.status, reply.church, reply.hand_over), ("Waiting", None, "Not needed"))
+		self.assertEqual((reply.status, reply.helper), ("Waiting", None))
 		log_fault.assert_called_once()
-		# The second submit asks nothing.
-		get_church.assert_called_once()
+		# The second submit finds the reply.
+		choose.assert_called_once()
 
 	def test_a_reply_that_the_friend_deletes_meanwhile_stays_deleted(self):
-		"""After a second submit the friend has the link, while the first one still asks for the church."""
+		"""After a second submit the friend has the link, while the first one still looks for its helper."""
 
-		def delete_now(user):
-			guest.withdraw_reply(frappe.get_last_doc("Eit Response").withdraw_token)
+		choose_helper = EitResponse.choose_helper
+
+		def delete_first(reply):
+			guest.withdraw_reply(reply.withdraw_token)
 			frappe.db.commit()
+			choose_helper(reply)
 
 		with (
-			patch.object(connections, "get_member_church", side_effect=delete_now),
-			patch.object(connections, "log_fault"),
+			patch.object(EitResponse, "choose_helper", autospec=True, side_effect=delete_first),
+			patch.object(guest, "log_fault"),
 			self.set_user("Guest"),
 		):
 			send()
@@ -431,10 +397,7 @@ class TestReplyForm(ShareTestCase):
 		self.assertEqual(frappe.db.count("Eit Response"), 1)
 
 	def test_a_friend_counts_as_an_adult_until_they_say_they_are_younger(self):
-		with use_fake_people(get_adult_age=lambda: 21):
-			html = self.open("/g/romans-road", k=KEY)
-		self.assertIn("Under 21?", html)
-		self.assertNotIn("Under 18", html)
+		self.assertIn("Under 18?", self.open("/g/romans-road", k=KEY))
 
 		send()
 		send(is_adult=False)
@@ -490,46 +453,6 @@ class TestReplyForm(ShareTestCase):
 			guest.withdraw_reply(token)
 		others.assert_called_once()
 		self.assertFalse(frappe.db.exists("Comment", {"reference_name": reply.name}))
-
-	def test_the_withdraw_page_says_who_is_asked_to_delete_the_answer_too(self):
-		"""Only a church that has the answer or may have it, by name only when it is public."""
-		with use_fake_people(member_churches={MEMBER_A: "TEST-01"}):
-			link = send_with_link(contact="maria@example.com")
-			reply = frappe.get_last_doc("Eit Response")
-			html = self.open(link)
-			self.assertIn("Your name and everything you wrote will be deleted.", html)
-
-			reply.db_set({"hand_over": "Failed", "record_app": APP})
-			html = self.open(link)
-			self.assertIn("will be deleted here, and Test Church will be asked to delete it too.", html)
-
-			guest.withdraw_reply(link.split("/")[-1])
-			html = self.open(link)
-			self.assertIn("It is deleted here, and Test Church is asked to delete it too.", html)
-			self.assertIn("You can also tell them: Test Church, 555 0100", html)
-
-			reply.db_set("church", "TEST-02")
-			html = self.open(link)
-			self.assertIn("It is deleted here, and the church is asked to delete it too.", html)
-			self.assertNotIn("Test North", html)
-
-			reply.db_set("hand_over", "Withdrawn")
-			html = self.open(link)
-			self.assertIn("We keep nothing that you wrote.", html)
-			self.assertNotIn("asked", html)
-
-	def test_churches_near_a_friend_come_only_from_a_connected_finder(self):
-		button = "Find a church near you"
-		self.assertRaises(frappe.ValidationError, guest.get_nearby_churches, 1.0, 2.0)
-		with use_fake_people({**HOOKS, "ibt_church_finder": [f"{APP}.get_nearby_churches"]}):
-			self.assertRaises(frappe.ValidationError, guest.get_nearby_churches, 1.0, 2.0)
-			self.assertNotIn(button, self.open("/g/romans-road"))
-			with (
-				patch.dict(frappe.local.flags),
-				self.change_settings("Eit Settings", {"connect_church_finder": 1}),
-			):
-				self.assertTrue(guest.get_nearby_churches(1.0, 2.0))
-				self.assertIn(button, self.open("/g/romans-road"))
 
 
 class TestShareTab(ShareTestCase):

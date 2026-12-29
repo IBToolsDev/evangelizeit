@@ -36,15 +36,6 @@
 				</button>
 			</div>
 		</template>
-		<TextInput
-			v-if="next === 'office'"
-			v-model="lastName"
-			class="mt-4"
-			size="lg"
-			:maxlength="100"
-			:label="__('Last name, if you know it')"
-			:description="__('It helps the church office find or add the person.')"
-		/>
 		<template #actions>
 			<Button size="lg" variant="solid" class="min-h-12 w-full text-lg-medium" :label="__('Save')" :disabled="!next" :loading="isSaving" @click="save()" />
 		</template>
@@ -52,44 +43,35 @@
 </template>
 
 <script setup lang="ts">
-import { Button, TextInput, Textarea } from "frappe-ui";
+import { Button, Textarea } from "frappe-ui";
 import { computed, ref, watch } from "vue";
 
 import { addFriend } from "@/data/friends";
-import { type NextAfterContact, OUTCOMES, type Outcome, markContacted } from "@/data/replies";
+import { OUTCOMES, type Outcome, markContacted } from "@/data/replies";
 import { __ } from "@/data/translate";
 import Chip from "@/parts/Chip.vue";
 import FormSheet from "@/parts/FormSheet.vue";
 import { closeSheet, sheet, showError, showSaved } from "@/ui";
 
 interface Option {
-	key: NextAfterContact;
+	key: "mine" | "close";
 	label: string;
 	summary: string;
 	icon: string;
 }
 
-const OFFICE: Option = {
-	key: "office",
-	label: __("Send to the church office"),
-	summary: __("They add the person to the church records and plan the next steps"),
-	icon: "lucide-church",
-};
 const MINE: Option = { key: "mine", label: __("Add to my list"), summary: __("First name only, private to you"), icon: "lucide-user-round-plus" };
 const CLOSE: Option = { key: "close", label: __("Close"), summary: __("Nothing more for now"), icon: "lucide-circle-check" };
 
 const reply = computed(() => sheet.reply);
 const outcome = ref<Outcome | "">("");
 const note = ref("");
-const next = ref<NextAfterContact | "">("");
-const lastName = ref("");
+const next = ref<Option["key"] | "">("");
 const isSaving = ref(false);
 
-/** The church takes a friend after a talk, or after no answer. A reply that is on its way already goes no second time. */
-const canSend = computed(() => Boolean(reply.value?.can_hand_over) && !["Queued", "Sent"].includes(reply.value!.hand_over));
 const options = computed<Option[]>(() => {
 	if (outcome.value !== "Reached" && outcome.value !== "No reply") return [];
-	return [...(canSend.value ? [OFFICE] : []), MINE, CLOSE];
+	return [MINE, CLOSE];
 });
 
 watch(
@@ -99,14 +81,12 @@ watch(
 		outcome.value = "";
 		note.value = "";
 		next.value = "";
-		lastName.value = reply.value?.last_name ?? "";
 	},
 );
 
 function choose(chosen: Outcome): void {
 	outcome.value = chosen;
-	if (!options.value.length) next.value = "close";
-	else next.value = canSend.value ? "office" : "";
+	next.value = options.value.length ? "" : "close";
 }
 
 async function save(): Promise<void> {
@@ -114,11 +94,10 @@ async function save(): Promise<void> {
 	if (!item || !outcome.value || !next.value) return;
 	isSaving.value = true;
 	try {
-		const state = await markContacted(item, outcome.value, note.value.trim(), next.value, lastName.value.trim());
+		const state = await markContacted(item, outcome.value, note.value.trim());
 		closeSheet();
 		if (next.value === "mine") await addFriend(item.first_name, __("Answered a page"));
-		const message = next.value === "office" ? __("Saved. {0} is on the way to the church office.", [item.first_name]) : __("Saved. Thank you.");
-		showSaved(state, message);
+		showSaved(state, __("Saved. Thank you."));
 	} catch (error) {
 		showError(error);
 	} finally {

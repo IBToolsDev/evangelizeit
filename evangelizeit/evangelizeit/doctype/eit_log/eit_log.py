@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, get_datetime, getdate, today
 
-from evangelizeit.evangelizeit.doctype.eit_friend.eit_friend import refuse_minor_member, touch_friend
+from evangelizeit.evangelizeit.doctype.eit_friend.eit_friend import touch_friend
 from evangelizeit.private import PrivateDocument, PrivateRecordError
 
 exclude_from_linked_with = True
@@ -19,9 +19,6 @@ class EitLog(PrivateDocument):
 	A log of a friend is a touch of the friend, and a prayer also sets the friend's last prayed date. A
 	friend gets one prayer log a day.
 	"""
-
-	def before_insert(self):
-		refuse_minor_member(self.owner)
 
 	def validate(self):
 		if not self.is_new():

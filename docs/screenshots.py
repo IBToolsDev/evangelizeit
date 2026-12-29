@@ -136,11 +136,6 @@ def open_refused_door(page):
 	page.get_by_role("button", name="Do not visit").first.click()
 
 
-def open_church_website(page):
-	page.get_by_role("button", name="Lydia Sample").click()
-	page.get_by_role("button", name="Connect a church website").click()
-
-
 def show_library(page):
 	page.locator("section[aria-label=Library]").evaluate(
 		"section => { section.style.scrollMarginTop = '24px'; section.scrollIntoView(); }"
@@ -206,14 +201,6 @@ MANUAL_SHOTS = [
 		(".form-section:visible >> nth=0", ".form-section:visible >> nth=1"),
 		user=EDITOR,
 		frame=DESK_BODY,
-	),
-	ManualShot(
-		"connections/churchit-on-its-own-website",
-		"/evangelize",
-		(DIALOG,),
-		open_church_website,
-		LEADER,
-		frame=DIALOG,
 	),
 ]
 
