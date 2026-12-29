@@ -12,6 +12,19 @@ from frappe.utils import now_datetime
 
 REPLY = "Eit Response"
 DOCTYPES = ("Eit Church Site", "Eit Church Site Church", "Eit Church Link")
+# Migrate removes the fields and leaves their columns.
+COLUMNS = {
+	REPLY: (
+		"church",
+		"hand_over",
+		"handed_over_at",
+		"queued_at",
+		"withdraw_asked_at",
+		"record_app",
+		"hand_over_error",
+	),
+	"Eit Area": ("church",),
+}
 SETTINGS_FIELDS = (
 	"hand_over_at_once",
 	"connect_people",
@@ -31,8 +44,17 @@ def execute() -> None:
 	frappe.db.delete("DefaultValue", {"defkey": ("in", ("eit_age", "eit_connect_hidden_until"))})
 	frappe.db.delete("__Auth", {"doctype": ("in", DOCTYPES)})
 	# Last, because MariaDB commits at each drop. Migrate then deletes the doctypes and leaves their tables.
+	drop_columns()
 	for doctype in DOCTYPES:
 		frappe.db.sql_ddl(f"drop table if exists `tab{doctype}`")
+
+
+def drop_columns() -> None:
+	for doctype, columns in COLUMNS.items():
+		if frappe.db.table_exists(doctype):
+			drops = ", ".join(f"drop column if exists `{column}`" for column in columns)
+			frappe.db.sql_ddl(f"alter table `tab{doctype}` {drops}")
+			frappe.clear_cache(doctype=doctype)
 
 
 def give_replies_back() -> None:
@@ -55,7 +77,6 @@ def give_replies_back() -> None:
 	for reply in frappe.get_all(REPLY, waiting, ["name", "outcome"], or_filters=not_processed):
 		is_done = reply.outcome in ("Wrong contact", "Not interested")
 		values = {
-			"hand_over": "Not needed",
 			"status": "Closed" if is_done else "Waiting",
 			# The 30 days of a reply that is done begin now, because it could not be blanked until now.
 			"closed_at": now_datetime() if is_done else None,

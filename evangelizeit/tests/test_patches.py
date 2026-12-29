@@ -98,7 +98,7 @@ class TestFillReplyEmail(IntegrationTestCase):
 
 
 class TestRemoveAppConnections(IntegrationTestCase):
-	"""What a site with a connection has left. The column is there, as on such a site."""
+	"""What a site with a connection has left. The patch drops the column, so each test starts with it again."""
 
 	@classmethod
 	def setUpClass(cls):
@@ -107,23 +107,19 @@ class TestRemoveAppConnections(IntegrationTestCase):
 
 	def setUp(self):
 		# MariaDB commits at each change of a table, so nothing here rolls back.
-		self.addCleanup(self.clean_up, frappe.db.has_column("Eit Response", "hand_over"))
-		if not frappe.db.has_column("Eit Response", "hand_over"):
-			change_table("add column `hand_over` varchar(140)")
+		self.addCleanup(self.clean_up)
+		change_table("add column if not exists `hand_over` varchar(140)")
 
-	def clean_up(self, had_column: bool) -> None:
+	def clean_up(self) -> None:
 		frappe.db.delete("Eit Response", {"wants": WANTS})
-		if not had_column:
-			change_table("drop column `hand_over`")
-
-		frappe.db.commit()
+		change_table("drop column if exists `hand_over`")
 
 	def test_every_reply_that_waits_for_a_church_goes_back_to_the_leaders(self):
 		long_ago = add_days(now_datetime(), -40)
 		contacted = {"contacted_at": long_ago, "closed_at": long_ago, "reminded_at": long_ago}
-		back, done = ("Waiting", "Not needed"), ("Closed", "Not needed")
+		back, done = "Waiting", "Closed"
 		cases = (
-			# hand_over, status, outcome, and the status and the hand_over after it
+			# hand_over, status, outcome, and the status after it
 			("Waiting", "Contacted", "Reached", back),
 			("Queued", "Contacted", "Reached", back),
 			("Sent", "Contacted", "No reply", back),
@@ -132,10 +128,10 @@ class TestRemoveAppConnections(IntegrationTestCase):
 			("Failed", "Closed", "Not interested", done),
 			("Failed", "Closed", "Wrong contact", done),
 			# The church processed it.
-			("Sent", "Closed", "Reached", ("Closed", "Sent")),
+			("Sent", "Closed", "Reached", "Closed"),
 			# It was always ours.
-			("Not needed", "Contacted", "Reached", ("Contacted", "Not needed")),
-			("Not needed", "Closed", "No reply", ("Closed", "Not needed")),
+			("Not needed", "Contacted", "Reached", "Contacted"),
+			("Not needed", "Closed", "No reply", "Closed"),
 		)
 		names = [
 			add_reply(hand_over=hand_over, status=status, outcome=outcome, result_note="Kind", **contacted)
@@ -151,11 +147,11 @@ class TestRemoveAppConnections(IntegrationTestCase):
 		for _run in range(2):
 			remove_app_connections.execute()
 
-		fields = ["status", "hand_over", "closed_at", "outcome", "result_note", "contacted_at"]
+		fields = ["status", "closed_at", "outcome", "result_note", "contacted_at"]
 		for name, (hand_over, status, outcome, after) in zip(names, cases, strict=True):
 			with self.subTest(hand_over=hand_over, status=status, outcome=outcome):
 				reply = frappe.db.get_value("Eit Response", name, fields, as_dict=True)
-				self.assertEqual((reply.status, reply.hand_over), after)
+				self.assertEqual(reply.status, after)
 				self.assertEqual((reply.outcome, reply.result_note), (outcome, "Kind"))
 				self.assertEqual(reply.contacted_at, get_datetime(str(long_ago)))
 				if after == back:
@@ -203,6 +199,8 @@ class TestRemoveAppConnections(IntegrationTestCase):
 		for _run in range(2):
 			remove_app_connections.execute()
 
+		for doctype, columns in remove_app_connections.COLUMNS.items():
+			self.assertFalse({*columns} & {*frappe.db.get_table_columns(doctype)})
 		self.assertFalse(frappe.db.sql(f"show tables like 'tab{table}%%'"))
 		self.assertFalse(frappe.db.sql("select 1 from `__Auth` where doctype = %s", secret[0]))
 		self.assertFalse(frappe.db.exists("DefaultValue", {"parent": "eit_church_ages"}))
@@ -217,9 +215,7 @@ class TestRemoveAppConnections(IntegrationTestCase):
 		member.set_value(MEMBER_A, member.SAFE_MODE, None)
 
 	def test_a_site_that_never_had_a_connection_stays_as_it_is(self):
-		if frappe.db.has_column("Eit Response", "hand_over"):
-			change_table("drop column `hand_over`")
-		self.addCleanup(change_table, "add column if not exists `hand_over` varchar(140)")
+		change_table("drop column `hand_over`")
 		name = add_reply(status="Contacted", outcome="Reached", closed_at=now_datetime())
 		before = frappe.get_all("Eit Response", {"name": name}, ["*"])
 
